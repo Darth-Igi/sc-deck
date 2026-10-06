@@ -5,6 +5,11 @@
     "pollMs": 750,
     "playerName": "TestPilot"
   },
+  "input": {
+    "keyboard": true,
+    "joystick": true,
+    "debug": true
+  },
   "pages": [
     {
       "id": "ship",
