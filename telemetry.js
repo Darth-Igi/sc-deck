@@ -299,7 +299,29 @@ function createTelemetryClient({
   return { stop, values: () => (differ ? differ.values() : {}) };
 }
 
+/**
+ * True if every toggle that physical input can change - a toggle with
+ * "action", or one an "effects" entry sets - also has a "telemetry"
+ * binding. Then live telemetry makes the keyboard hook redundant and it can
+ * pause (Phase 2). Without such toggles there is nothing to track either.
+ */
+function inputCoveredByTelemetry(config) {
+  const toggles = new Map();
+  for (const page of config?.pages || []) {
+    for (const panel of page.panels || []) {
+      for (const w of panel.widgets || []) if (w.type === "toggle") toggles.set(w.id, w);
+    }
+  }
+  const tracked = new Set();
+  for (const w of toggles.values()) if (w.action) tracked.add(w.id);
+  for (const sets of Object.values(config?.effects || {})) {
+    for (const id of Object.keys(sets || {})) if (toggles.has(id)) tracked.add(id);
+  }
+  return [...tracked].every((id) => toggles.get(id).telemetry !== undefined);
+}
+
 module.exports = {
+  inputCoveredByTelemetry,
   createFrameDiffer,
   createTelemetryClient,
   leafPathsOf,

@@ -5,6 +5,7 @@ import defaultTheme from "./default";
 import { SHIP_THEMES } from "./registry";
 import { LOGOS } from "./logos";
 import { resolveTheme, withLogo } from "./resolve";
+import { themeClassOf } from "../telemetryShip";
 
 // Builds the MUI theme from a resolved ship theme. The ship theme itself
 // travels along as `theme.ship`, so plain components (useShipTheme) and
@@ -62,7 +63,8 @@ export function useShipTheme() {
 
 // Re-themes the whole app whenever the current ship changes
 export default function ShipThemeProvider({ children }) {
-  const vehicleClass = useDeckStore((s) => s.themePreview ?? s.currentVehicleClass);
+  // seated ship (telemetry) > Game.log ship, see src/telemetryShip.js
+  const vehicleClass = useDeckStore(themeClassOf);
   const muiTheme = useMemo(
     () =>
       buildMuiTheme(

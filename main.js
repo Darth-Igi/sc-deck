@@ -16,6 +16,7 @@ const {
 const { createKeyboardHook } = require("./inputHook");
 const {
   createTelemetryClient,
+  inputCoveredByTelemetry,
   DEFAULT_ADDRESS: DEFAULT_TELEMETRY_ADDRESS,
 } = require("./telemetry");
 const { loadSchemaFromExeAsync, exePathFromGameLog } = require("./telemetrySchema");
@@ -276,6 +277,7 @@ let keyboardHook = null;
 let keyboardHookState = "off";
 
 function setKeyboardHookState(state) {
+  if (state === keyboardHookState) return;
   keyboardHookState = state;
   sendInputEvent({ type: "input-status", source: "keyboard", state });
 }
@@ -286,17 +288,27 @@ function sendInputEvent(payload) {
   }
 }
 
-// (Re)evaluated on startup and config hot reload; only touches the hook
-// when the setting actually changes (no gap in listening on every save).
+// (Re)evaluated on startup, config hot reload and telemetry connect/
+// disconnect; only touches the hook when the outcome actually changes (no
+// gap in listening on every save).
+// Phase 2: while the game's telemetry is connected and every input-driven
+// toggle is bound to it, the global hook is redundant - it pauses and only
+// comes back when the game goes away (no keyboard hook without need).
 function updateKeyboardHook() {
   const result = loadConfigSafe();
-  const wanted = Boolean(result.ok && result.config.input?.keyboard);
-  if (wanted === Boolean(keyboardHook)) return;
+  const configured = Boolean(result.ok && result.config.input?.keyboard);
+  const paused = configured && telemetryConnected && inputCoveredByTelemetry(result.config);
+  const wanted = configured && !paused;
+  if (wanted === Boolean(keyboardHook)) {
+    if (!wanted) setKeyboardHookState(paused ? "paused" : "off");
+    return;
+  }
 
   if (!wanted) {
     keyboardHook.stop();
     keyboardHook = null;
-    setKeyboardHookState("off");
+    setKeyboardHookState(paused ? "paused" : "off");
+    if (paused) console.log("[input] keyboard hook paused - telemetry is live");
     return;
   }
   try {
@@ -377,10 +389,20 @@ function sendTelemetryEvent(payload) {
   }
 }
 
+// "connected" = the game answers (live or waiting for frames). "waiting"
+// does not end it: that is also the short stall between frames, and the
+// hook must not flap. Only losing the game (connecting/off/no schema) does.
+let telemetryConnected = false;
+
 function setTelemetryStatus(state, detail) {
   telemetryStatus = detail ? { state, detail } : { state };
   if (detail) console.log("[telemetry]", state, detail);
   sendTelemetryEvent({ type: "telemetry-status", ...telemetryStatus });
+  const connected = state === "live" || state === "waiting";
+  if (connected !== telemetryConnected) {
+    telemetryConnected = connected;
+    updateKeyboardHook();
+  }
 }
 
 async function loadTelemetrySchema(exePath) {

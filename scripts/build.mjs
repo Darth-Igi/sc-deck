@@ -51,6 +51,7 @@ const UNIT_TESTS = [
   "test/telemetrySchema.test.js",
   "test/telemetry.test.js",
   "test/telemetryBinding.test.mjs",
+  "test/telemetryShip.test.mjs",
 ];
 
 let step = 0;

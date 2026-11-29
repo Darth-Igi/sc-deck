@@ -2,6 +2,7 @@ import { Box, Typography } from "@mui/material";
 import { useDeckStore } from "../store";
 import { useShipTheme } from "../themes/ShipThemeProvider";
 import { SHIP_THEMES } from "../themes/registry";
+import { seatInfoOf } from "../telemetryShip";
 
 // Dev-only (`npm run dev`, stripped from production builds): tap cycles
 // the theme preview through DEFAULT and every registered ship theme, so
@@ -82,6 +83,8 @@ export default function StatusBar() {
   const lastError = useDeckStore((s) => s.lastError);
   const gameStatus = useDeckStore((s) => s.gameStatus);
   const currentVehicleName = useDeckStore((s) => s.currentVehicleName);
+  // seated (telemetry): "SHIP: RSI Aurora Mk2 · PILOT" beats the Game.log ship
+  const seatInfo = useDeckStore((s) => seatInfoOf(s.telemetry));
   const gamelogState = useDeckStore((s) => s.gamelogState);
   const inputDebug = useDeckStore((s) => Boolean(s.inputConfig.debug));
   const telemetryState = useDeckStore((s) => s.telemetryState);
@@ -103,6 +106,8 @@ export default function StatusBar() {
   let gameInfo = null;
   if (gamelogState === "missing") {
     gameInfo = "GAME.LOG NOT FOUND";
+  } else if (seatInfo) {
+    gameInfo = seatInfo;
   } else if (currentVehicleName) {
     gameInfo = `SHIP: ${currentVehicleName}`;
   } else if (gameStatus) {

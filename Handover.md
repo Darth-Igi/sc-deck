@@ -102,6 +102,8 @@ sc-deck/
 │   │                      Button-Diff (1-basiert wie SC) + ID-Parser
 │   ├── inputActions.js    NEU v2.16: pure: Eingabe → Aktion (Matcher),
 │   │                      Aktion → Toggles (flip + effects)
+│   ├── telemetryShip.js   NEU v2.19: pure: Sitz/Schiff/Theme-Klasse aus
+│   │                      der Telemetrie, Eingabesperre zu Fuß
 │   ├── telemetryBinding.js NEU v2.18: pure: Telemetrie-Werte → Toggles
 │   │                      (live/pending/Sync in den vermuteten Zustand)
 │   ├── gameEvents.js      pure Logik Event → Toggle-Update, Cursor,
@@ -173,6 +175,7 @@ sc-deck/
     ├── telemetry.test.js         NEU v2.18: 10 Tests, Differ gegen echte
     │                             Aufnahme, Client gegen echten gRPC-Server
     ├── telemetryBinding.test.mjs NEU v2.18: 10 Unit-Tests live/pending/Sync
+    ├── telemetryShip.test.mjs    NEU v2.19: 6 Unit-Tests Sitz/Schiff/Theme
     ├── fixtures/telemetry/       NEU v2.18: Aurora-Mitschnitt (543 Frames,
     │                             ohne aUEC) + schema-4.10.201.48085.desc
     ├── telemetry.render.test.py  NEU v2.18: Playwright, eigene Config:
@@ -527,7 +530,8 @@ Config:
   `vehicleMemory` und Snapshot, verschwindet bei jedem Reset auf `initial`
   (frisches Schiff, ⟲). `loadConfig` (Hot-Reload) und `restoreSnapshot`
   behalten `once:`-Schlüssel ausdrücklich (`isFlagKey`).
-- **Aufstehen vom Pilotensitz** sperrt Eingaben bewusst **nicht**
+- **Aufstehen vom Pilotensitz** sperrt Eingaben bewusst **nicht** (seit
+  v2.19 mit Telemetrie doch: zu Fuß zählen Eingaben nicht, §6d Phase 2)
   (Nutzerentscheidung 2026-10-10): Hinsetzen steht nicht im Log (nur
   `ClearDriver` beim Aufstehen), und im Schiff drückt man die Power-Tasten
   selten. Reset erst beim Verlassen des Schiffs.
@@ -691,11 +695,57 @@ github.com/Purzifal/sc_make_proto.
   gRPC-Server**: live, Spiel weg → unbekannt + Reconnect, Stillstand →
   waiting, Schema fehlt), `test/telemetryBinding.test.mjs`,
   Config-Validierung, UI: `test/telemetry.render.test.py` (eigene Config).
-- **Noch nicht im Spiel getestet** (Praxistest Nutzer, siehe §11.0).
+- **Praxistest im Spiel bestanden** (Nutzer, 2026-11-29).
+
+### Phase 2 (v2.19, 2026-11-29): Schiff, Sitz und Tastatur-Hook
+
+- **`src/telemetryShip.js`** (pure): `seatOf` (actor-Block: sitzend,
+  Rolle PILOT/CREW, Sitzname; null = unbekannt), `vehicleOf` (Klasse +
+  Instanz-ID aus `vehicle.state.class_name`/`name`, nur im Sitz).
+- **Theme:** `themeClassOf` = Dev-Vorschau > **sitzend: Telemetrie-Klasse**
+  > Game.log-Schiff > zuletzt gesessenes Schiff (nur ohne Game.log-
+  Tracking; gelöscht, wenn das Spiel weg ist). Damit wechselt das Theme
+  beim Hinsetzen auch dann, wenn das Game.log den Ausstieg aus dem
+  vorigen Schiff verpasst hat.
+- **Mk2 vs. Mk_II:** gelöst ohne Alias-Tabelle. Die Telemetrie liefert die
+  **Entity-Klasse** – dieselbe wie in den `ClearDriver`-Zeilen des
+  Game.log. Neuer Test in `themes.test.mjs`: die Entity-Namen aller 11
+  Schiffe aus `session-2026-09-28.log` (`ANVL_Hornet_F7A_Mk2`,
+  `CRUS_Spirit_A1`, `KRIG_L22_AlphaWolf`, `ORIG_m80`, …) landen im selben
+  Theme wie die Kanal-Namen. **Wichtig für neue Modell-Themes:** Key muss
+  zu beiden Schreibweisen passen (Präfix, Groß/klein egal) – sonst greift
+  es nur stehend oder nur sitzend.
+- **Statusleiste:** sitzend `SHIP: RSI Aurora Mk2 · PILOT` (Klasse mit
+  Leerzeichen, die Telemetrie hat keinen Anzeigenamen), sonst wie bisher
+  der Game.log-Name.
+- **Eingaben:** Weiß die Telemetrie sicher, dass man **nicht sitzt**,
+  zählen Tasten/Stick nicht (P zu Fuß ändert nichts). Unbekannt (keine
+  Telemetrie) = alte Regel. Ändert die Entscheidung von 2026-10-10
+  (§6c „Aufstehen sperrt nicht“), deren Grund – Hinsetzen nicht
+  erkennbar – damit entfällt.
+- **Tastatur-Hook pausiert** (`main.js`, `updateKeyboardHook`), solange
+  die Telemetrie verbunden ist (`live`/`waiting`) **und** jeder per
+  Eingabe veränderbare Toggle (`action` oder Ziel eines `effects`-
+  Eintrags) eine `telemetry`-Bindung hat (`inputCoveredByTelemetry` in
+  `telemetry.js`). Erst wenn das Spiel weg ist (`connecting`/`off`),
+  läuft er wieder – `waiting` beendet die Pause nicht (kein Flattern).
+  Input-Debug zeigt dann `KB: PAUSED`. Joystick (Gamepad-API im Renderer)
+  läuft weiter, er ist kein globaler Hook.
+- **Bewusst nicht gebaut:** Schiffswechsel/Per-Schiff-Speicher aus der
+  Telemetrie. Der Speicher hängt am Game.log-Schlüssel `<Klasse>:<Besitzer>`
+  und an dessen Session/Cursor; die Telemetrie kennt keinen Besitzer, und
+  für alle gebundenen Toggles liefert sie im Sitz ohnehin den echten
+  Zustand. Ein verpasster Ausstieg im Game.log wirkt sich damit nur noch
+  stehend aus (Theme/Name des alten Schiffs).
+- **Tests:** `test/telemetryShip.test.mjs` (6), `inputCoveredByTelemetry`
+  in `telemetry.test.js`, Theme-Test oben, `telemetry.render.test.py`
+  Teil 2 (m80 laut Log → Aurora im Sitz → Theme/Status, gleicher Look mit
+  Log-Name, P sitzend zählt, P zu Fuß nicht). **Hook-Pause nur per
+  Logik-Test** – Electron-Main läuft nicht in den Tests.
 
 ### Plan danach (Vorschläge vom 2026-11-26, vom Nutzer noch nicht im Detail abgenommen)
 
-- **Phase 2:** Schiff/Theme aus `vehicle.state.name/class_name/manufacturer`,
+- ~~**Phase 2:**~~ erledigt in v2.19 (oben). Ursprünglich: Schiff/Theme aus `vehicle.state.name/class_name/manufacturer`,
   Sitz aus `ENTER_SEAT`/`LEAVE_SEAT` + `actor.state.crew_role` (schließt
   die Lücke „Hinsetzen steht nicht im Log“). Tastatur-Hook gar nicht erst
   starten, solange Telemetrie verbunden ist; Game.log + Eingaben bleiben
@@ -900,12 +950,12 @@ Hersteller (ARGO, CNOU, …) weiterhin beim ersten Einsteigen über StatusBar
 ## 10. Testing
 
 ```bash
-npm test        # 163 Unit-Tests: Config-Validierung (27), Game.log-Parser/
+npm test        # 171 Unit-Tests: Config-Validierung (27), Game.log-Parser/
                 # Pipeline/Tailer (36), Event→Toggle-Logik + Persistenz (21),
-                # Ship-Themes + Logos (15), Scancode (10), Input (9),
+                # Ship-Themes + Logos (16), Scancode (10), Input (9),
                 # actionmaps (8), Input-Aktionen (10), Telemetrie-Schema (7),
-                # Telemetrie-Client (10, mit lokalem gRPC-Server),
-                # Telemetrie-Bindung (10). Reines Node, plattformunabhängig.
+                # Telemetrie-Client (11, mit lokalem gRPC-Server),
+                # Telemetrie-Bindung (10), Telemetrie-Schiff/Sitz (6). Reines Node, plattformunabhängig.
 npm run test:ui # Headless-Playwright: Rendering/Toggle (Tap +
                 # Long-Press-Korrektur)/Nav/Reset/Quit/Error,
                 # Config-Hot-Reload, Game-Event-Pfad + Theme-Wechsel +
@@ -916,7 +966,7 @@ python test/screenshots.py <dir> [Klasse ...]
                 # Pixelvergleiche vor/nach Refactorings und Theme-Design
 ```
 Alle Suiten liefen beim Stand v2.17 grün (Playwright gegen frischen Build).
-**Stand v2.18:** Unit-Tests + `telemetry.render.test.py` grün.
+**Stand v2.19:** Unit-Tests + `telemetry.render.test.py` grün.
 `render.test.py`, `hotreload.test.py` und `gamelog.render.test.py` sind
 **schon seit dem Config-Update d05c52f rot**: Sie lesen die Nutzer-
 `config.json` und erwarten Panels/Widgets der alten Config (SAFETIES,
@@ -948,17 +998,15 @@ Hold ist kein zweites Toggle).
 
 ## 11. Offene/nächste Schritte
 
-0. **Als Nächstes: Praxistest Telemetrie Phase 1 (v2.18)**, Abschnitt 6d.
-   App starten (`npm run dev` oder Build), Spiel mit Telemetrie, ins
-   Schiff setzen → Statusleiste `TELEMETRY: LIVE (11)`; U/P/I/O, Licht,
-   ESP/CPL/G-Safe, Fahrwerk, Flight Ready **an der Tastatur/am Stick und
-   am Deck** schalten – das Deck muss immer dem Spiel folgen, auch bei
-   Tasten, die das Deck nicht kennt. Aufstehen → `LIVE` ohne Zahl, Widgets
-   behalten den letzten echten Stand. Danach Phase 2 (Schiff/Sitz aus der
-   Telemetrie, Mk2/Mk_II-Namen, Hook abschalten solange live) bzw.
-   Phase 3 (Anzeige für Radar/Kühler/Life Support – Felder sind da).
-   Außerdem: die drei alten Playwright-Suiten auf eigene Configs umstellen
-   (§10).
+0. **Als Nächstes: Praxistest Telemetrie Phase 2 (v2.19)**, Abschnitt 6d.
+   Mit `input.keyboard` + `input.debug`: Spiel starten → Input-Debug
+   `KB: PAUSED`; Spiel beenden → `KB: RUNNING`. Ins Schiff setzen →
+   `SHIP: <Klasse> · PILOT`, Theme passt (auch Aurora Mk II, m80);
+   aufstehen und P/U drücken → Deck ändert nichts. Ohne Telemetrie
+   (`telemetry.enabled: false`) muss alles wie v2.17 laufen.
+   Danach Phase 3 (Anzeige für Radar/Kühler/Life Support, Warnlampen,
+   Treibstoff) und die drei alten Playwright-Suiten auf eigene Configs
+   umstellen (§10).
 1. ~~Praxistest Default-Patterns~~ → Game.log-Tracking läuft produktiv
    (Config enabled mit echtem Pfad + Handle). Bei Patch-Drift: echte
    Log-Zeilen mit `DEFAULT_PATTERNS` abgleichen, per Config überschreiben.
@@ -1136,6 +1184,13 @@ Hold ist kein zweites Toggle).
     `src/telemetryBinding.js`, `telemetry`-Bindung an 11 Toggles,
     Statusleiste, Paket-Prüfung in `build.mjs`. 163 Unit-Tests +
     Telemetrie-UI-Suite grün, `dist:dir`-Build verifiziert.
+
+27. **v2.19 = Telemetrie Phase 2** (2026-11-29): Praxistest v2.18 vom
+    Nutzer bestanden. Theme/Statusleiste aus dem Sitz, Mk2/Mk_II über die
+    Entity-Klasse gelöst (Test mit allen 11 Schiffen), Eingaben zu Fuß
+    gesperrt, Tastatur-Hook pausiert bei verbundener Telemetrie.
+    Per-Schiff-Speicher bleibt beim Game.log. 171 Unit-Tests +
+    Telemetrie-UI-Suite grün, `dist:dir` verifiziert.
 
 ## 13. Hinweise für den nächsten Agenten
 
