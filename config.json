@@ -10,6 +10,9 @@
     "joystick": true,
     "debug": true
   },
+  "telemetry": {
+    "enabled": true
+  },
   "pages": [
     {
       "id": "ship",
@@ -52,7 +55,8 @@
               ],
               "action": "v_power_toggle_weapons",
               "requires": "pwr-all",
-              "initial": true
+              "initial": true,
+              "telemetry": "vehicle.state.power.weapons"
             },
             {
               "type": "button",
@@ -86,7 +90,8 @@
               ],
               "action": "v_power_toggle_thrusters",
               "requires": "pwr-all",
-              "initial": false
+              "initial": false,
+              "telemetry": "vehicle.state.power.engines"
             },
             {
               "type": "button",
@@ -120,7 +125,8 @@
               ],
               "action": "v_power_toggle_shields",
               "requires": "pwr-all",
-              "initial": true
+              "initial": true,
+              "telemetry": "vehicle.state.power.shield_generators"
             }
           ]
         },
@@ -137,7 +143,8 @@
                 "U"
               ],
               "action": "v_power_toggle",
-              "initial": false
+              "initial": false,
+              "telemetry": "vehicle.state.power.powerplants"
             },
             {
               "type": "button",
@@ -188,7 +195,8 @@
               "keys": [
                 "L"
               ],
-              "initial": false
+              "initial": false,
+              "telemetry": "vehicle.state.lights_enabled"
             },
             {
               "type": "toggle",
@@ -198,7 +206,8 @@
                 "RightAlt",
                 "L"
               ],
-              "initial": false
+              "initial": false,
+              "telemetry": "vehicle.state.flight.settings.flight_light_amplification"
             }
           ]
         }
@@ -221,7 +230,8 @@
                 "LeftControl",
                 "E"
               ],
-              "initial": true
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_esp.enabled"
             },
             {
               "type": "toggle",
@@ -231,7 +241,8 @@
                 "LeftAlt",
                 "C"
               ],
-              "initial": false
+              "initial": false,
+              "telemetry": "vehicle.state.flight.settings.ifcs_coupled.enabled"
             },
             {
               "type": "toggle",
@@ -241,7 +252,8 @@
                 "LeftControl",
                 "G"
               ],
-              "initial": true
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_g_safe.enabled"
             },
             {
               "type": "toggle",
@@ -267,7 +279,14 @@
               "keys": [
                 "N"
               ],
-              "initial": true
+              "initial": true,
+              "telemetry": {
+                "path": "vehicle.state.flight.state.gear",
+                "on": [
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED",
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"
+                ]
+              }
             },
             {
               "type": "toggle",
@@ -276,7 +295,8 @@
               "keys": [
                 "L"
               ],
-              "initial": false
+              "initial": false,
+              "telemetry": "vehicle.state.lights_enabled"
             },
             {
               "type": "button",

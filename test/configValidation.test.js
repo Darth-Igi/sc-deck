@@ -181,4 +181,30 @@ test("input.actionmaps: path string or null", () => {
   assert.ok(validateConfig(cfg(5), Key).errors.some((e) => e.includes('"input.actionmaps"')));
 });
 
+test("telemetry section: enabled, loopback address only, exe path", () => {
+  const cfg = (telemetry) => ({ ...wrap([widget()]), telemetry });
+  const errs = (t) => validateConfig(cfg(t), Key).errors;
+  assert.deepStrictEqual(errs({ enabled: true }), []);
+  assert.deepStrictEqual(errs({ enabled: true, address: "127.0.0.1:2942", exe: "C:\\x\\StarCitizen.exe" }), []);
+  assert.deepStrictEqual(errs({ address: "localhost:2942" }), []);
+  assert.ok(errs({ address: "192.168.1.5:2942" }).some((e) => e.includes('"telemetry.address"')));
+  assert.ok(errs({ address: "0.0.0.0:2942" }).length > 0);
+  assert.ok(errs({ enabled: "yes" }).some((e) => e.includes('"telemetry.enabled"')));
+  assert.ok(errs({ exe: 5 }).length > 0);
+  assert.ok(errs([]).some((e) => e.includes('"telemetry"')));
+});
+
+test("widget telemetry binding: toggles only, path or { path, on }", () => {
+  const toggle = (telemetry) => widget({ type: "toggle", telemetry });
+  const errs = (w) => validateConfig(wrap([w]), Key).errors;
+  assert.deepStrictEqual(errs(toggle("vehicle.state.power.weapons")), []);
+  assert.deepStrictEqual(errs(toggle({ path: "vehicle.state.flight.state.gear", on: ["A", "B"] })), []);
+  assert.deepStrictEqual(errs(toggle({ path: "vehicle.state.flight.state.gear", on: "A" })), []);
+  assert.ok(errs(toggle("weapons")).some((e) => e.includes('"telemetry"')), "needs a dotted path");
+  assert.ok(errs(toggle("vehicle.state.power.weapons[0]")).length > 0);
+  assert.ok(errs(toggle({ path: "vehicle.state.flight.state.gear", on: [] })).length > 0);
+  assert.ok(errs(toggle({ on: "A" })).length > 0);
+  assert.ok(errs(widget({ telemetry: "vehicle.state.power.weapons" })).some((e) => e.includes("only supported on toggles")));
+});
+
 console.log(`\n${passed} tests passed`);

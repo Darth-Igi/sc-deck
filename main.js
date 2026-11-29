@@ -15,6 +15,11 @@ const {
 } = require("./gamelog");
 const { createKeyboardHook } = require("./inputHook");
 const {
+  createTelemetryClient,
+  DEFAULT_ADDRESS: DEFAULT_TELEMETRY_ADDRESS,
+} = require("./telemetry");
+const { loadSchemaFromExeAsync, exePathFromGameLog } = require("./telemetrySchema");
+const {
   parseActionMaps,
   resolveBindings,
   actionmapsPathFor,
@@ -157,6 +162,9 @@ function createWindow() {
     updateInputBindings();
     // the hook may have started before the page could listen
     sendInputEvent({ type: "input-status", source: "keyboard", state: keyboardHookState });
+    // a (re)loaded page starts empty: hand it everything known so far
+    sendTelemetryEvent({ type: "telemetry-status", ...telemetryStatus });
+    sendTelemetryEvent({ type: "telemetry", changes: { ...telemetryValues }, events: [], full: true });
   });
 }
 
@@ -176,6 +184,7 @@ app.whenReady().then(() => {
   watchConfig();
   updateKeyboardHook();
   updateInputBindings();
+  updateTelemetry();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -206,6 +215,7 @@ function watchConfig() {
         restartGameLog();
         updateKeyboardHook();
         updateInputBindings();
+        updateTelemetry();
       }, 150);
     });
   } catch (err) {
@@ -349,7 +359,89 @@ function updateInputBindings() {
 
 ipcMain.handle("get-input-bindings", () => inputBindings);
 
+// ---- Telemetry (opt-in: config.telemetry.enabled) ----
+// Live ship state from the game's local gRPC API (telemetry.js). The main
+// process holds the current values and forwards only changes; widgets bound
+// via "telemetry" show the real state instead of the assumed one.
+// The schema is read from StarCitizen.exe (next to the Game.log) and cached
+// per exe size + mtime, so a game patch brings its new schema on reconnect.
+let telemetryClient = null;
+let telemetryKey = null;
+let telemetryValues = {};
+let telemetryStatus = { state: "off" };
+let schemaCache = null; // { key, root }
+
+function sendTelemetryEvent(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("telemetry-event", payload);
+  }
+}
+
+function setTelemetryStatus(state, detail) {
+  telemetryStatus = detail ? { state, detail } : { state };
+  if (detail) console.log("[telemetry]", state, detail);
+  sendTelemetryEvent({ type: "telemetry-status", ...telemetryStatus });
+}
+
+async function loadTelemetrySchema(exePath) {
+  const st = await fs.promises.stat(exePath);
+  const key = `${exePath}|${st.size}|${st.mtimeMs}`;
+  if (schemaCache?.key !== key) {
+    const { version, root } = await loadSchemaFromExeAsync(exePath);
+    console.log("[telemetry] schema", version, "from", exePath);
+    schemaCache = { key, root };
+  }
+  return schemaCache.root;
+}
+
+function updateTelemetry() {
+  const result = loadConfigSafe();
+  const cfg = result.ok ? result.config.telemetry : null;
+  const wanted = Boolean(cfg && cfg.enabled);
+  const gamelogPath = (result.ok && result.config.gamelog?.path) || DEFAULT_LOG_PATH;
+  const settings = wanted
+    ? {
+        address: cfg.address || DEFAULT_TELEMETRY_ADDRESS,
+        exe: cfg.exe || exePathFromGameLog(gamelogPath),
+      }
+    : null;
+  const key = JSON.stringify(settings);
+  if (key === telemetryKey) return; // unchanged: keep the stream running
+  telemetryKey = key;
+
+  if (telemetryClient) {
+    telemetryClient.stop();
+    telemetryClient = null;
+  }
+  if (Object.keys(telemetryValues).length) {
+    const unknown = Object.fromEntries(Object.keys(telemetryValues).map((p) => [p, null]));
+    telemetryValues = {};
+    sendTelemetryEvent({ type: "telemetry", changes: unknown, events: [] });
+  }
+  if (!settings) {
+    setTelemetryStatus("off");
+    return;
+  }
+  telemetryClient = createTelemetryClient({
+    address: settings.address,
+    loadSchema: () => loadTelemetrySchema(settings.exe),
+    onStatus: (state, detail) => {
+      if (state !== "stopped") setTelemetryStatus(state, detail);
+    },
+    onChange: ({ changes, events }) => {
+      for (const [p, v] of Object.entries(changes)) {
+        if (v === null) delete telemetryValues[p];
+        else telemetryValues[p] = v;
+      }
+      sendTelemetryEvent({ type: "telemetry", changes, events });
+    },
+  });
+}
+
+ipcMain.handle("get-telemetry", () => ({ status: telemetryStatus, values: telemetryValues }));
+
 app.on("will-quit", () => {
+  if (telemetryClient) telemetryClient.stop();
   globalShortcut.unregisterAll();
   clearTimeout(watchDebounce); // pending debounce must not fire into teardown
   if (configWatcher) configWatcher.close();

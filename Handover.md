@@ -44,7 +44,8 @@ Default-Look.
 - Struktur: **`config.json`** → optionaler Abschnitt `gamelog` +
   `pages[]` → `panels[]` → `widgets[]`. Zwei Widget-Typen: `button`
   (Momentan-Taste, optional mit `hold` für Tap/Halten, v2.14) und `toggle` (merkt sich lokalen On/Off-Zustand,
-  rein optisch/vermutet – das Spiel meldet nichts zurück).
+  vermutet – außer mit `telemetry`-Bindung, dann echter Zustand aus dem
+  Spiel, v2.18, Abschnitt 6d).
   **Key-Namen im nut-js-Schema** (`LeftControl`, `RightAlt`, `F5`, `Num0`,
   `NumPad0` …) – bewusst beibehalten, damit bestehende Configs beim
   nut.js-Ausbau nicht brechen; per Test gepinnt.
@@ -55,7 +56,15 @@ sc-deck/
 ├── main.js                Electron Main-Prozess (siehe Abschnitt 4)
 ├── preload.js             contextBridge: getConfig, sendHotkey, quitApp,
 │                          getDeckState, saveDeckState (v2.12),
-│                          onConfigChanged, onGameEvent
+│                          onConfigChanged, onGameEvent, onInputEvent,
+│                          getInputBindings, onTelemetryEvent +
+│                          getTelemetry (v2.18)
+├── telemetrySchema.js     Telemetrie-Schema aus StarCitizen.exe (Phase 0,
+│                          async-Variante v2.18; Electron-frei, getestet)
+├── telemetry.js           NEU v2.18: gRPC-Stream-Client mit Reconnect +
+│                          Frame-Differ → flache Pfade (Abschnitt 6d)
+├── scripts/telemetry-record.mjs  Phase 0: Mitschnitt-Werkzeug
+│                          (npm run telemetry:record → recordings/)
 ├── scancodeSender.js      NEU v2.8: Scancode-Tabelle (Set 1) + SendInput
 │                          via koffi; pure Teile (Mapping, Event-Sequenz)
 │                          Electron-frei und unit-getestet (Abschnitt 5)
@@ -93,6 +102,8 @@ sc-deck/
 │   │                      Button-Diff (1-basiert wie SC) + ID-Parser
 │   ├── inputActions.js    NEU v2.16: pure: Eingabe → Aktion (Matcher),
 │   │                      Aktion → Toggles (flip + effects)
+│   ├── telemetryBinding.js NEU v2.18: pure: Telemetrie-Werte → Toggles
+│   │                      (live/pending/Sync in den vermuteten Zustand)
 │   ├── gameEvents.js      pure Logik Event → Toggle-Update, Cursor,
 │   │                      Snapshot (snapshotOf/restoreSnapshot)
 │   ├── useLongPress.js    useLongPress (Guard für Quit/Reset) +
@@ -158,6 +169,14 @@ sc-deck/
     │                             Reset, Power-Seite (Spalten, Tap/Hold),
     │                             Input-Debug-Zeile, Eingaben → Power-
     │                             Toggles (v2.16), Quit, Error-Screen
+    ├── telemetrySchema.test.js   7 Unit-Tests: Descriptor finden/schneiden
+    ├── telemetry.test.js         NEU v2.18: 10 Tests, Differ gegen echte
+    │                             Aufnahme, Client gegen echten gRPC-Server
+    ├── telemetryBinding.test.mjs NEU v2.18: 10 Unit-Tests live/pending/Sync
+    ├── fixtures/telemetry/       NEU v2.18: Aurora-Mitschnitt (543 Frames,
+    │                             ohne aUEC) + schema-4.10.201.48085.desc
+    ├── telemetry.render.test.py  NEU v2.18: Playwright, eigene Config:
+    │                             Live-Werte, Tap bestätigt/zurück, Fallback
     ├── hotreload.test.py         Playwright: Hot-Reload behält Seite/Toggle
     ├── gamelog.render.test.py    Game-Events + Theme-Wechsel in der UI,
     │                             Persistenz (Queue, Restore, Cursor, Save)
@@ -571,62 +590,111 @@ github.com/Purzifal/sc_make_proto.
   shield_generators, shield_emitters (alles bool, **keine Pip-Stufen**).
   Warnlampen pwr/wpn/thr/shld/cool/qdrv/**radr**/prox/hit/misl. Noch nicht in
   4.10: shields, health, master_mode, TriggerGameAction (erst 5.0).
-- **Stand 2026-11-26:** Recorder nur gegen einen Fake-Server getestet
-  (Schema aus der echten Exe, Live-Ausgabe/Marken/summary ok). Im echten
-  Spiel noch **nicht** gelaufen – beim Nutzer war die Telemetrie noch aus
-  (kein `GameTelemetryService` im Game.log).
+- **Stand 2026-11-29:** drei Mitschnitte im echten Spiel ausgewertet
+  (`recordings/2026-11-29-*`, gitignored): Starlancer TAC (Power-Teil
+  unbrauchbar – beim Nutzer waren Tasten vertauscht), ORIG m80, RSI Aurora
+  Mk2. Telemetrie lief stabil mit ~15–18 Hz.
 
-### Nächste Sitzung: Phase 0 im Spiel (Nutzer)
+### Ergebnis Phase 0 (2026-11-29)
 
-1. `setx GRPC_CLIENT_SERVER_ENABLED true` (einmalig), RSI Launcher komplett
-   beenden (Tray!) und neu starten.
-2. `npm run telemetry:record` in eigenem Terminal starten (wartet aufs Spiel,
-   verbindet automatisch neu).
-3. Schiff ausparken, hinsetzen, nacheinander mit ~2 s Pause schalten:
-   - U (POWER), P, I, O, Flight Ready (`RightAlt+R`)
-   - **im MFD:** Radar/Sensoren, Kühler, Life Support, Quantum
-   - Türen auf/zu + Schloss, Licht, Fahrwerk, ESP, CPL, G-Safe, PROX,
-     Lichtverstärkung, HUD (F4)
-   - aufstehen, aussteigen, wieder einsteigen
-   - optional per Alt+Tab Marken tippen („Radar aus im MFD“ + Enter)
-4. Strg+C → Ordner `recordings/<Zeit>/` dem Agenten nennen.
+| Widget | Feld (`vehicle.state.…`) | Befund |
+|---|---|---|
+| POWER (U) | `power.powerplants` | bestätigt; aus = Kühler, Life Support, Radar, Schilde, THR, WPN mit aus |
+| WPN / THR / SHLD | `power.weapons` / `power.engines` / `power.shield_generators` (+ `shield_emitters`) | bestätigt; THR kommt nach POWER/Flight Ready ~2 s später (Hochlaufen) |
+| Radar / Kühler / Life Support (MFD) | `power.sensors` / `power.coolers` / `power.life_support` | bestätigt – **kein Widget bisher** (keine Keybinds) |
+| HEADLIGHTS / LIGHTS | `lights_enabled` | bestätigt |
+| LIGHT AMPLIFICATION | `flight.settings.flight_light_amplification` | bestätigt |
+| ESP / CPL / G-SF | `flight.settings.ifcs_esp/ifcs_coupled/ifcs_g_safe` **`.enabled`** | bestätigt; `.active` fällt mit THR aus → nicht verwenden |
+| GEAR | `flight.state.gear` | bestätigt inkl. DEPLOYING/RETRACTING; VTOL analog `flight.state.vtol` |
+| QNTM (Button) | Warnlampe `annunciators.qdrv` = NOMINAL im Quantum-Modus | bestätigt; Schilde gehen dabei automatisch aus (wird gemeldet) |
+| DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` | **nie gesetzt** (m80 Rampe/Kofferraum, Aurora) → bleiben vermutet |
+| Power-Verteilung (+1/−1, Sensor-Wert) | – | **kein Feld** (nur kurz Warnlampe `wpn`) |
+| PROX, HUD | – | nicht getestet, laut Nutzer aktuell nicht relevant |
+| PTT, ITCOM, ALARM, SIL | – | kein Feld → bleiben vermutet |
 
-### Danach: Auswertung (Agent)
+- **Sitz/Schiff:** `actor.state.seat_name` + `locomotion` sofort beim
+  Hinsetzen; der `vehicle`-Block (und Event `ACTOR_ENTER_SEAT`) kommt 5–7 s
+  später und **nur im Sitz** – stehend im Schiff gibt es keine
+  Schiffsdaten (auch keine Türen). Remote-Turret-Sitz: Daten ja, aber
+  **kein** `ENTER_SEAT`-Event. `crew_role` PILOT/CREW, flackert beim
+  Hinsetzen einmal kurz auf UNSPECIFIED.
+- **Wirksam oder gespeichert?** Bei m80/Aurora fallen bei POWER aus alle
+  Power-Bools inkl. `weapons` → wirksamer Zustand. (Abweichung bei der
+  Starlancer = vertauschte Tasten beim Nutzer.) `requires` bleibt trotzdem
+  für den Fallback ohne Telemetrie.
+- **Vollständigkeit:** Felder mit Standardwert fehlen im Frame (proto3),
+  Blöcke fehlen ganz, wenn sie nicht zutreffen (vehicle/weapons nur im Sitz).
+  Einzelne Frames ohne Block kommen vor → erst nach 10 Frames als „weg“
+  werten.
+- **Vergleich Game.log:** Aufstehen (`ClearDriver`) und `ACTOR_LEAVE_SEAT`
+  auf < 0,2 s gleich. Game.log kennt **kein Hinsetzen**, aber dafür das
+  Betreten des Schiffs schon beim Öffnen von außen (Comms-Kanal) – die
+  Telemetrie erst im Sitz. Game.log hat den Ausstieg aus der m80 zweimal
+  **nicht** gemeldet (kein „left the channel“). Keine Power/Gear/Quantum-
+  Infos im Log.
+- **Schiffsnamen weichen ab:** Telemetrie `RSI_Aurora_Mk2` / `ORIG_m80`,
+  Game.log-Kanal `RSI_Aurora_Mk_II` / `ORIG_M80`. Groß/klein fängt
+  `resolve.js` ab, **Mk2 vs. Mk_II nicht** → in Phase 2 lösen.
+- Boost-Spitzen in den Mitschnitten = Nutzer streift Shift (ignorieren).
 
-- `changes.log`/`summary.json` auswerten und die vermutete Zuordnung prüfen:
+### Phase 1 (v2.18, 2026-11-29): Widgets zeigen den echten Zustand
 
-  | Widget | vermutetes Feld (`vehicle.state.…`) |
-  |---|---|
-  | POWER (U) | `power.powerplants` ← **unklar, prüfen** |
-  | WPN / THR / SHLD | `power.weapons` / `power.engines` / `power.shield_generators` |
-  | DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` |
-  | HEADLIGHTS / LIGHTS | `lights_enabled` |
-  | LIGHT AMPLIFICATION | `flight.settings.flight_light_amplification` |
-  | ESP / CPL / G-SF / PROX | `flight.settings.ifcs_esp/ifcs_coupled/ifcs_g_safe/ifcs_proximity_assist` (`.active`) |
-  | GEAR | `flight.state.gear` (inkl. DEPLOYING/RETRACTING) |
-  | QNTM | Warnlampe `annunciators.qdrv` |
-  | Radar / Kühler / Life Support (bisher ohne Keybind) | `power.sensors` / `power.coolers` / `power.life_support`, Lampen `radr`/`cool` |
-  | PTT, ITCOM, ALARM, SIL, +1/−1 | kein Feld → bleiben vermutet |
-
-- Klären: Sind die Power-Bools der **wirksame** Zustand (schon `&& POWER`)
-  oder der gespeicherte? Davon hängt ab, ob `requires` entfallen kann.
-- Prüfen: Kommt jeder Frame vollständig, oder fehlen Blöcke zeitweise?
-  Fehlende Felder = Standardwert (proto3), „kein Frame/nicht im Sitz“ muss
-  davon unterscheidbar sein.
-- Ein kurzes Stück von `frames.bin` + `schema.desc` als Fixture nach
-  `test/fixtures/` (vorher prüfen: enthält aUEC-Stand und Schiffsnamen).
+- **`telemetry.js`** (Main, Electron-frei): `createFrameDiffer(root)`
+  dekodiert Rohframes, füllt proto3-Standardwerte innerhalb vorhandener
+  Blöcke auf und liefert nur Änderungen als flache Pfade
+  (`{ "vehicle.state.power.weapons": true }`); `null` = unbekannt (Block
+  ≥ 10 Frames weg, Stream weg, 2 s keine Frames). Weitergeleitet werden nur
+  diskrete, nicht-wiederholte Felder (bool/enum/string/int) – keine Floats,
+  keine Listen (`weapons[]`), kein `force_feedback`, **kein aUEC-Stand**.
+  `createTelemetryClient` verbindet neu mit Backoff 1 s → 15 s und lädt vor
+  jedem Verbinden das Schema (gecacht nach Größe+mtime der Exe, ~100 ms
+  beim ersten Mal, nicht blockierend) → nach einem Patch passt es
+  automatisch. Status: `schema` / `connecting` (kein Spiel) / `waiting`
+  (verbunden, keine Frames) / `live` / `schema-failed`.
+- **`main.js`**: `updateTelemetry()` bei Start und Config-Hot-Reload
+  (`config.telemetry.enabled`, optional `address` – **nur Loopback**,
+  Validierung erzwingt das – und `exe`, Default `Bin64\StarCitizen.exe`
+  neben dem Game.log). Eigener IPC-Kanal **`telemetry-event`** (nicht
+  `game-event`: dort würde der Game.log-Cursor zurückgesetzt) +
+  `get-telemetry` für eine neu geladene Seite.
+- **`src/telemetryBinding.js`** (pure) + Store: Toggle-Option
+  `"telemetry": "<pfad>"` oder `{ "path": …, "on": [Enum-Werte] }` (GEAR:
+  DEPLOYED/DEPLOYING = an). Regeln:
+  - bekannter Wert gewinnt immer (`liveToggles`), unbekannt = vermuteter
+    Zustand wie bisher (Game.log + Eingaben);
+  - der Live-Wert wird in `toggleStates` zurückgeschrieben (Store-
+    Subscription, idempotent), damit Fallback und Per-Schiff-Speicher
+    vom echten Zustand weitermachen. Ausnahme: Subsystem „aus“ bei Master
+    „aus“ überschreibt den gemerkten Wert nicht (SC bringt WPN mit POWER
+    zurück);
+  - Deck-Tap zeigt den erwarteten Wert sofort (`pendingToggles`), bis das
+    Spiel bestätigt oder **1 s** vergeht (`PENDING_MS`; 500 ms aus dem Plan
+    erschien knapp) – dann wieder der Live-Wert;
+  - Long-Press auf einen Live-Toggle korrigiert nichts, meldet nur
+    `LIVE: <Label> IS ON/OFF (TELEMETRY)`.
+- **Statusleiste:** `TELEMETRY: LIVE (n)` (n = Widgets mit Live-Wert) /
+  `NO GAME` / `WAITING` / `READING SCHEMA` / `NO SCHEMA`.
+- **config.json:** `"telemetry": { "enabled": true }` + Bindungen an 11
+  Toggles (POWER, WPN, THR, SHLD, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION,
+  ESP, CPL, G-SF, GEAR). Ohne Bindung (unverändert vermutet): DOORS ×2,
+  PROX, HUD, PTT, ITCOM, ALARM, SIL.
+- **Paket:** `@grpc/grpc-js` + `protobufjs` in `dependencies`;
+  `telemetry.js`/`telemetrySchema.js` in `electron-builder.yml`, und der
+  node_modules-Filter lässt `@grpc`, `@js-sdsl`, `protobufjs`,
+  `@protobufjs`, `long` durch. `scripts/build.mjs` prüft jetzt nach dem
+  Build, dass alle Main-Module und diese Abhängigkeiten in `app.asar`
+  liegen (Lehre aus v2.17.2). Aus der gebauten asar per
+  `ELECTRON_RUN_AS_NODE` geladen und gegen die echte Exe getestet.
+- **Tests:** `test/telemetry.test.js` (Differ gegen echte, bereinigte
+  Aurora-Aufnahme `test/fixtures/telemetry/` – Hinsetzen, Flight Ready,
+  POWER aus/an, Aufstehen; Client gegen einen **echten lokalen
+  gRPC-Server**: live, Spiel weg → unbekannt + Reconnect, Stillstand →
+  waiting, Schema fehlt), `test/telemetryBinding.test.mjs`,
+  Config-Validierung, UI: `test/telemetry.render.test.py` (eigene Config).
+- **Noch nicht im Spiel getestet** (Praxistest Nutzer, siehe §11.0).
 
 ### Plan danach (Vorschläge vom 2026-11-26, vom Nutzer noch nicht im Detail abgenommen)
 
-- **Phase 1:** `telemetry.js` im Main (Electron-frei, testbar): gRPC-Client
-  mit Reconnect/Backoff, Schema über `telemetrySchema.js`, Diff im Main →
-  nur Änderungen per `game-event` an den Renderer. Widget-Bindung
-  `"telemetry": "vehicle.state.power.weapons"`: Telemetrie gewinnt immer
-  gegen den vermuteten Zustand; Deck-Tap zeigt optimistisch an und springt
-  nach ~500 ms ohne Bestätigung zurück. Dann `@grpc/grpc-js` +
-  `protobufjs` von devDependencies nach dependencies verschieben und
-  `telemetrySchema.js`/`telemetry.js` in `electron-builder.yml` aufnehmen
-  (vgl. v2.17.2: `actionmaps.js` fehlte im Paket).
 - **Phase 2:** Schiff/Theme aus `vehicle.state.name/class_name/manufacturer`,
   Sitz aus `ENTER_SEAT`/`LEAVE_SEAT` + `actor.state.crew_role` (schließt
   die Lücke „Hinsetzen steht nicht im Log“). Tastatur-Hook gar nicht erst
@@ -832,11 +900,12 @@ Hersteller (ARGO, CNOU, …) weiterhin beim ersten Einsteigen über StatusBar
 ## 10. Testing
 
 ```bash
-npm test        # 133 Unit-Tests: Config-Validierung (25), Game.log-Parser/
+npm test        # 163 Unit-Tests: Config-Validierung (27), Game.log-Parser/
                 # Pipeline/Tailer (36), Event→Toggle-Logik + Persistenz (21),
                 # Ship-Themes + Logos (15), Scancode (10), Input (9),
-                # actionmaps (8), Input-Aktionen (9). Reines Node,
-                # plattformunabhängig.
+                # actionmaps (8), Input-Aktionen (10), Telemetrie-Schema (7),
+                # Telemetrie-Client (10, mit lokalem gRPC-Server),
+                # Telemetrie-Bindung (10). Reines Node, plattformunabhängig.
 npm run test:ui # Headless-Playwright: Rendering/Toggle (Tap +
                 # Long-Press-Korrektur)/Nav/Reset/Quit/Error,
                 # Config-Hot-Reload, Game-Event-Pfad + Theme-Wechsel +
@@ -847,6 +916,12 @@ python test/screenshots.py <dir> [Klasse ...]
                 # Pixelvergleiche vor/nach Refactorings und Theme-Design
 ```
 Alle Suiten liefen beim Stand v2.17 grün (Playwright gegen frischen Build).
+**Stand v2.18:** Unit-Tests + `telemetry.render.test.py` grün.
+`render.test.py`, `hotreload.test.py` und `gamelog.render.test.py` sind
+**schon seit dem Config-Update d05c52f rot**: Sie lesen die Nutzer-
+`config.json` und erwarten Panels/Widgets der alten Config (SAFETIES,
+OVRCLK). Offen: auf eigene Test-Configs umstellen wie
+`telemetry.render.test.py`.
 `render.test.py` entfernt `input` aus der geladenen Nutzer-Config – die ist
 lokal oft zum Testen aktiv und brach sonst den Opt-in-Check.
 **Windows-Konsole:** Die Suiten geben `✓` aus – ohne
@@ -873,10 +948,17 @@ Hold ist kein zweites Toggle).
 
 ## 11. Offene/nächste Schritte
 
-0. **Als Nächstes: Telemetrie-Mitschnitt im Spiel** (Phase 0, Abschnitt 6d
-   „Nächste Sitzung“) → Zuordnung prüfen → Phase 1. Könnte Teile von 4.
-   (Radar/Kühler/Life Support als echte Anzeige) und das Eingaben-Mitlesen
-   (6b/6c) ablösen.
+0. **Als Nächstes: Praxistest Telemetrie Phase 1 (v2.18)**, Abschnitt 6d.
+   App starten (`npm run dev` oder Build), Spiel mit Telemetrie, ins
+   Schiff setzen → Statusleiste `TELEMETRY: LIVE (11)`; U/P/I/O, Licht,
+   ESP/CPL/G-Safe, Fahrwerk, Flight Ready **an der Tastatur/am Stick und
+   am Deck** schalten – das Deck muss immer dem Spiel folgen, auch bei
+   Tasten, die das Deck nicht kennt. Aufstehen → `LIVE` ohne Zahl, Widgets
+   behalten den letzten echten Stand. Danach Phase 2 (Schiff/Sitz aus der
+   Telemetrie, Mk2/Mk_II-Namen, Hook abschalten solange live) bzw.
+   Phase 3 (Anzeige für Radar/Kühler/Life Support – Felder sind da).
+   Außerdem: die drei alten Playwright-Suiten auf eigene Configs umstellen
+   (§10).
 1. ~~Praxistest Default-Patterns~~ → Game.log-Tracking läuft produktiv
    (Config enabled mit echtem Pfad + Handle). Bei Patch-Drift: echte
    Log-Zeilen mit `DEFAULT_PATTERNS` abgleichen, per Config überschreiben.
@@ -1045,6 +1127,16 @@ Hold ist kein zweites Toggle).
     `electron-builder.yml`, im Dev-Modus fiel das nicht auf. Eingetragen.
     Neue Main-Process-Module müssen immer dort ergänzt werden.
 
+26. **Telemetrie Phase 0 → 1 (2026-11-26/29)**: Schema aus der Exe +
+    Recorder (Phase 0, Commit ae1486e). Nutzer hat die Telemetrie
+    eingeschaltet und drei Mitschnitte mit Marken gemacht (Starlancer mit
+    vertauschten Tasten, m80, Aurora Mk2); Auswertung + Game.log-Vergleich
+    in §6d. Türen und Power-Verteilung liefert 4.10 nicht, PROX/HUD laut
+    Nutzer nicht relevant. **v2.18** = Phase 1: `telemetry.js`,
+    `src/telemetryBinding.js`, `telemetry`-Bindung an 11 Toggles,
+    Statusleiste, Paket-Prüfung in `build.mjs`. 163 Unit-Tests +
+    Telemetrie-UI-Suite grün, `dist:dir`-Build verifiziert.
+
 ## 13. Hinweise für den nächsten Agenten
 
 - Nutzer ist **fit in JavaScript**, etwas Erfahrung mit AutoHotkey. Mag
@@ -1092,6 +1184,15 @@ Hold ist kein zweites Toggle).
   `COLOR_SLOTS`/`NULLABLE_SLOTS` von `test/themes.test.mjs` eintragen.
 - MUI-Falle: in `sx` bedeuten Zahlen ≤ 1 bei width/height **Prozent**
   (`height: 1` = 100 %) – Pixel explizit als String (`"1px"`) angeben.
+- **Telemetrie hat einen eigenen IPC-Kanal** (`telemetry-event`), weil
+  Events ohne `session` im `game-event`-Pfad den Game.log-Cursor
+  zurücksetzen würden. Neue Main-Module **und deren node_modules** in
+  `electron-builder.yml` eintragen; `scripts/build.mjs` prüft die Liste
+  `required` – dort mitpflegen.
+- Telemetrie-Mitschnitte (`recordings/`) enthalten den aUEC-Stand; vor
+  einer Übernahme als Fixture `actor.state.uec_balance` entfernen (siehe
+  `test/fixtures/telemetry/`). Bei Patch-Drift: `npm run
+  telemetry:record`, dann `schema.txt` mit der alten Fassung vergleichen.
 - Game.log-Patterns sind datengetrieben (`DEFAULT_PATTERNS`); bei neuem
   Patch zuerst eine echte Log-Datei auf die Signale aus Abschnitt 6
   prüfen (grep nach `joined channel`, `ClearDriver`,

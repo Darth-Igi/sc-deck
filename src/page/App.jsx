@@ -49,6 +49,15 @@ export default function App() {
     }
   }, [handleGameEvent]);
 
+  const handleTelemetryEvent = useDeckStore((s) => s.handleTelemetryEvent);
+  useEffect(() => {
+    // Live ship state (config.telemetry.enabled): overrides the assumed
+    // state of widgets bound via "telemetry"
+    if (window.scDeck.onTelemetryEvent) {
+      return window.scDeck.onTelemetryEvent((event) => handleTelemetryEvent(event));
+    }
+  }, [handleTelemetryEvent]);
+
   useEffect(() => {
     // Physical keyboard (main process hook, config.input.keyboard)
     if (window.scDeck.onInputEvent) {

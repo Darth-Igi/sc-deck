@@ -84,7 +84,19 @@ export default function StatusBar() {
   const currentVehicleName = useDeckStore((s) => s.currentVehicleName);
   const gamelogState = useDeckStore((s) => s.gamelogState);
   const inputDebug = useDeckStore((s) => Boolean(s.inputConfig.debug));
+  const telemetryState = useDeckStore((s) => s.telemetryState);
+  const liveCount = useDeckStore((s) => Object.keys(s.liveToggles).length);
   const hud = useShipTheme().colors;
+
+  // Telemetry: LIVE (n widgets follow the game) / waiting for the game
+  const telemetryInfo = {
+    off: null,
+    schema: "TELEMETRY: READING SCHEMA",
+    connecting: "TELEMETRY: NO GAME",
+    waiting: "TELEMETRY: WAITING",
+    live: `TELEMETRY: LIVE${liveCount ? ` (${liveCount})` : ""}`,
+    "schema-failed": "TELEMETRY: NO SCHEMA",
+  }[telemetryState] ?? null;
 
   // Game.log info: current ship if known, otherwise the last event;
   // "missing" warns that the log file was not found (wrong path / game off).
@@ -110,6 +122,7 @@ export default function StatusBar() {
       <Typography sx={{ fontSize: "0.6rem", letterSpacing: "0.15em", color: hud.textDim }}>
         SC DECK · QUIT: CTRL+ALT+Q OR ⏻
         {gameInfo ? ` · ${gameInfo}` : ""}
+        {telemetryInfo ? ` · ${telemetryInfo}` : ""}
       </Typography>
       {inputDebug && <InputDebug />}
       {import.meta.env.DEV && <DevThemePicker />}
