@@ -302,14 +302,19 @@ function createTelemetryClient({
 /**
  * True if every toggle that physical input can change - a toggle with
  * "action", or one an "effects" entry sets - also has a "telemetry"
- * binding. Then live telemetry makes the keyboard hook redundant and it can
+ * binding, and no cycle widget tracks an action. Then live telemetry makes the keyboard hook redundant and it can
  * pause (Phase 2). Without such toggles there is nothing to track either.
  */
 function inputCoveredByTelemetry(config) {
   const toggles = new Map();
   for (const page of config?.pages || []) {
     for (const panel of page.panels || []) {
-      for (const w of panel.widgets || []) if (w.type === "toggle") toggles.set(w.id, w);
+      for (const w of panel.widgets || []) {
+        if (w.type === "toggle") toggles.set(w.id, w);
+        // a cycle with "action" (camera view on F4) has no telemetry field:
+        // it needs the hook, so it keeps it running (v2.21)
+        if (w.type === "cycle" && w.action) return false;
+      }
     }
   }
   const tracked = new Set();

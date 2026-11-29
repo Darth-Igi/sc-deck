@@ -5,6 +5,8 @@ import {
   describeGameEvent,
   initialToggleStates,
   isAlreadyApplied,
+  mergeRemembered,
+  nextCycleIndex,
   restoreSnapshot,
   snapshotOf,
 } from "./gameEvents";
@@ -12,7 +14,6 @@ import {
   applyActions,
   createActionMatcher,
   describeChanges,
-  isFlagKey,
   isToggleOn,
 } from "./inputActions";
 import {
@@ -79,7 +80,8 @@ export const useDeckStore = create((set, get) => ({
   telemetryEvents: [],       // newest first, last few game events (ENTER_SEAT, ...)
   liveToggles: {},           // { [toggleId]: boolean } bound toggles with a known value
   pendingToggles: {},        // { [toggleId]: boolean } deck tap waiting for confirmation
-  lastSeatedClass: null,     // ship of the last seat (theme without Game.log, src/telemetryShip.js)
+  lastSeatedClass: null,
+  annunciatorConfig: null,   // config.annunciators (warning lamp row, src/annunciators.js)     // ship of the last seat (theme without Game.log, src/telemetryShip.js)
 
   // Status + changed values from the main process. Bound toggles follow
   // the live values; the assumed state is synced along (store subscription
@@ -251,19 +253,9 @@ export const useDeckStore = create((set, get) => ({
     // Toggle states: known widgets keep their current state (important
     // for config hot reload), new ones start with "initial". Once-flags
     // (Flight Ready done) belong to the ship and are kept too.
-    const prev = get().toggleStates;
-    const toggleStates = {};
-    for (const key of Object.keys(prev)) if (isFlagKey(key)) toggleStates[key] = prev[key];
-    for (const page of result.config.pages) {
-      for (const panel of page.panels) {
-        for (const w of panel.widgets) {
-          if (w.type === "toggle") {
-            toggleStates[w.id] =
-              w.id in prev ? prev[w.id] : Boolean(w.initial);
-          }
-        }
-      }
-    }
+    // Cycles (v2.21) the same way; a value that no longer fits the widget
+    // (type changed, fewer states) falls back to "initial".
+    const toggleStates = mergeRemembered(result.config.pages, get().toggleStates);
 
     // Keep the current page, but clamp to the valid range
     // (in case the new config has fewer pages)
@@ -275,6 +267,7 @@ export const useDeckStore = create((set, get) => ({
       // bindings may have changed with the config
       liveToggles: liveTogglesOf(result.config.pages, get().telemetry),
       inputConfig: result.config.input ?? {},
+      annunciatorConfig: result.config.annunciators ?? null,
       effects: result.config.effects ?? {},
       toggleStates,
       loaded: true,
@@ -372,6 +365,11 @@ export const useDeckStore = create((set, get) => ({
   // With a live telemetry value the expected state shows at once (pending)
   // and is confirmed or reverted by the game, see src/telemetryBinding.js.
   triggerToggle: async (widget) => {
+    // indicator (telemetry, no keys - v2.22): shows the game state only
+    if (!widget.keys) {
+      set({ gameStatus: { message: `${widget.label}: DISPLAY ONLY (SET IN THE GAME)`, time: new Date().toLocaleTimeString() } });
+      return;
+    }
     const masterOn = !widget.requires || displayedValue(get(), widget.requires);
     const expected = !displayedValue(get(), widget.id);
     const ok = await get()._sendKeys(widget);
@@ -421,6 +419,35 @@ export const useDeckStore = create((set, get) => ({
       toggleStates: { ...state.toggleStates, [widgetId]: value },
     })),
 
+  // Cycle (v2.21, e.g. camera view 1ST/3RD on F4): each tap sends the key
+  // and steps to the next state - assumed, the game reports no camera view.
+  // Like toggles: only on successful dispatch (and not while locked).
+  triggerCycle: async (widget) => {
+    const ok = await get()._sendKeys(widget);
+    if (!ok) return;
+    if (widget.action) {
+      get()._applyWidgetAction(widget); // steps this cycle (and anything else on the action)
+      return;
+    }
+    set((state) => ({
+      toggleStates: { ...state.toggleStates, [widget.id]: nextCycleIndex(state.toggleStates, widget) },
+    }));
+  },
+
+  // Long press on a cycle: step WITHOUT sending keys (drift correction,
+  // e.g. the view was changed on the physical keyboard)
+  correctCycle: (widget) =>
+    set((state) => {
+      const next = nextCycleIndex(state.toggleStates, widget);
+      return {
+        toggleStates: { ...state.toggleStates, [widget.id]: next },
+        gameStatus: {
+          message: `MANUAL: ${widget.label} → ${widget.states[next]}`,
+          time: new Date().toLocaleTimeString(),
+        },
+      };
+    }),
+
   // Long press on a toggle: flip the LOCAL assumed state WITHOUT sending
   // any keys. Covers per-widget drift (ship power-off resets components
   // in-game, keys pressed on the physical keyboard) without the shotgun
@@ -431,6 +458,7 @@ export const useDeckStore = create((set, get) => ({
   // A live (telemetry) toggle needs no correction: only report its state.
   correctToggle: (widget) =>
     set((state) => {
+      if (!widget.keys) return {}; // indicator: nothing to correct
       if (widget.id in state.liveToggles) {
         return {
           gameStatus: {

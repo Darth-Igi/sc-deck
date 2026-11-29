@@ -230,11 +230,67 @@ with sync_playwright() as p:
     assert keys()[-1] == "L", "onFoot ship toggle sends its key"
     assert on3("LIGHTS") == lights_before, "but the ship state does not change on foot"
 
+    # indicator toggle (telemetry, no keys): not dimmed on foot, tap sends nothing
+    # (checked on page 4 below with the real power panel layout)
+
     # sitting down unlocks at once (before the vehicle block)
     tm({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED"})
     assert opacity("POWER") == "1"
     tap3("POWER")
     assert keys()[-1] == "U" and on3("POWER")
+
+    assert not errors, errors
+
+    # ---- v2.22: indicators (telemetry, no keys) + warning lamp row ----
+    cfg4 = {"telemetry": {"enabled": True},
+            "annunciators": {"enabled": True, "lamps": ["pwr", "shld", {"key": "qdrv", "label": "QT"}, "misl"]},
+            "pages": [{"id": "p", "title": "P", "panels": [{"id": "pm", "title": "POWER MANAGEMENT", "rows": 3, "widgets": [
+                {"type": "toggle", "id": "pwr-wpn", "label": "WPN", "keys": ["P"], "telemetry": P + "weapons"},
+                {"type": "toggle", "id": "pwr-radar", "label": "RADAR", "telemetry": P + "sensors", "initial": False},
+                {"type": "toggle", "id": "pwr-cool", "label": "COOLER", "telemetry": P + "coolers", "initial": False},
+            ]}]}]}
+    p4 = browser.new_page(viewport={"width": 2560, "height": 720})
+    p4.add_init_script(f"""
+      window.__tm = []; window.__keys = [];
+      window.scDeck = {{
+        getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg4)}, warnings: [] }}),
+        sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
+        quitApp: async () => {{}},
+        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+      }};
+    """)
+    p4.on("pageerror", lambda e: errors.append(str(e)))
+    p4.goto("http://127.0.0.1:8126/")
+    p4.wait_for_timeout(800)
+    tm4 = lambda ch: (p4.evaluate("c => window.__tm.forEach((cb) => cb({type: 'telemetry', changes: c}))", ch), p4.wait_for_timeout(150))
+    lamp = lambda k: p4.locator(f"[data-lamp={k}]").get_attribute("data-state")
+    on4 = lambda label: p4.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
+    AN = "vehicle.state.annunciators."
+
+    # lamp row: configured selection + custom label, unknown without data
+    assert p4.locator("[data-lamp]").count() == 4
+    assert p4.locator("[data-lamp=qdrv]").inner_text() == "QT"
+    assert lamp("pwr") == "unknown"
+    tm4({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", AN + "pwr": "ANNUNCIATOR_STATE_NOMINAL",
+         AN + "shld": "ANNUNCIATOR_STATE_MINOR_ON", AN + "qdrv": "ANNUNCIATOR_STATE_OFF",
+         AN + "misl": "ANNUNCIATOR_STATE_MAJOR_ON", P + "sensors": True, P + "coolers": False})
+    assert [lamp(k) for k in ("pwr", "shld", "qdrv", "misl")] == ["nominal", "minor", "off", "major"]
+    assert p4.evaluate("getComputedStyle(document.querySelector('[data-lamp=misl]')).animationName") != "none", "major blinks"
+
+    # indicators follow the game, a tap sends nothing and changes nothing
+    assert on4("RADAR") and not on4("COOLER")
+    for label in ("RADAR", "COOLER"):
+        el = p4.locator(f'label:has-text("{label}")')
+        el.dispatch_event("pointerdown"); el.dispatch_event("pointerup"); p4.wait_for_timeout(120)
+    assert on4("RADAR") and not on4("COOLER") and p4.evaluate("window.__keys") == []
+    assert p4.get_by_text("COOLER: DISPLAY ONLY (SET IN THE GAME)").count() > 0
+    tm4({P + "sensors": False})
+    assert not on4("RADAR"), "MFD switched radar off"
+
+    # on foot: ship widgets dimmed, indicators not (they send nothing)
+    tm4({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT"})
+    op = lambda l: p4.evaluate("l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", l)
+    assert op("WPN") == "0.35" and op("RADAR") == "1", (op("WPN"), op("RADAR"))
 
     assert not errors, errors
     browser.close()

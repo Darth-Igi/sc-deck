@@ -3,10 +3,12 @@ import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
 import ButtonWidget from "./ButtonWidget";
 import ToggleWidget from "./ToggleWidget";
+import CycleWidget from "./CycleWidget";
 
 const WIDGETS = {
   button: ButtonWidget,
   toggle: ToggleWidget,
+  cycle: CycleWidget,
 };
 
 // Grouped panel with cyan border and title, like SAFETIES /

@@ -5,6 +5,7 @@ import { useShipTheme } from "../themes/ShipThemeProvider";
 import Panel from "./../component/Panel";
 import PageNav from "./../component/PageNav";
 import StatusBar from "./../component/StatusBar";
+import AnnunciatorBar from "./../component/AnnunciatorBar";
 import { startJoystickPolling } from "../joystick";
 
 // Columns a panel occupies: column-flow panels ("rows") get one column per
@@ -159,6 +160,7 @@ export default function App() {
       }}
     >
       <PageNav />
+      <AnnunciatorBar />
 
       {/* Weight panel widths by column count, minimum factor 1 */}
       <Box

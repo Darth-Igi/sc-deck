@@ -11,17 +11,55 @@
 
 import { isFlagKey } from "./inputActions.js";
 
-// Initial toggle states as declared in the config
+// Initial widget states as declared in the config: toggles -> boolean,
+// cycles (v2.21) -> state index. Both live in `toggleStates`, so per-ship
+// memory, snapshot and resets cover cycles without extra plumbing.
 export function initialToggleStates(pages) {
   const states = {};
   for (const page of pages || []) {
     for (const panel of page.panels || []) {
       for (const w of panel.widgets || []) {
         if (w.type === "toggle") states[w.id] = Boolean(w.initial);
+        else if (w.type === "cycle") states[w.id] = Number.isInteger(w.initial) ? w.initial : 0;
       }
     }
   }
   return states;
+}
+
+// Number of states per cycle id (to validate remembered indexes)
+function cycleSizes(pages) {
+  const sizes = {};
+  for (const page of pages || []) {
+    for (const panel of page.panels || []) {
+      for (const w of panel.widgets || []) {
+        if (w.type === "cycle" && Array.isArray(w.states)) sizes[w.id] = w.states.length;
+      }
+    }
+  }
+  return sizes;
+}
+
+/**
+ * Remembered states over the config's initial values. A remembered value
+ * only counts if it still fits the widget (the config may have changed
+ * since: toggle became cycle, fewer cycle states, ...); once-flags are
+ * kept as they are.
+ */
+export function mergeRemembered(pages, saved) {
+  const initial = initialToggleStates(pages);
+  const sizes = cycleSizes(pages);
+  const out = { ...initial };
+  for (const [id, v] of Object.entries(saved || {})) {
+    if (isFlagKey(id)) {
+      if (typeof v === "boolean") out[id] = v;
+    } else if (id in sizes) {
+      if (Number.isInteger(v) && v >= 0 && v < sizes[id]) out[id] = v;
+    } else if (id in initial && typeof v === "boolean") {
+      out[id] = v;
+    }
+  }
+  return out;
 }
 
 // Store fields describing the current ship (drive status bar + ship theme)
@@ -46,6 +84,35 @@ function currentVehicleFrom(event) {
  * @returns {object|null} partial state update, or null if nothing changes
  */
 export function applyGameEvent(prev, event, pages) {
+  const update = applyShipEvent(prev, event, pages);
+  // "global" widgets (v2.21, e.g. the camera view: SC keeps it when you
+  // stand up and take it into the next ship) are player state, not ship
+  // state: ship changes leave them alone. Death and game restart still
+  // reset them (the game does too).
+  if (update?.toggleStates && SHIP_EVENTS.has(event.type)) {
+    update.toggleStates = keepGlobal(pages, prev.toggleStates, update.toggleStates);
+  }
+  return update;
+}
+
+const SHIP_EVENTS = new Set(["vehicle-changed", "vehicle-left", "vehicle-destroyed"]);
+
+function keepGlobal(pages, from, to) {
+  let out = to;
+  for (const page of pages || []) {
+    for (const panel of page.panels || []) {
+      for (const w of panel.widgets || []) {
+        if (w.global && w.id in (from || {}) && out[w.id] !== from[w.id]) {
+          if (out === to) out = { ...to };
+          out[w.id] = from[w.id];
+        }
+      }
+    }
+  }
+  return out;
+}
+
+function applyShipEvent(prev, event, pages) {
   const { toggleStates, currentVehicleId, vehicleMemory } = prev;
 
   switch (event.type) {
@@ -59,9 +126,7 @@ export function applyGameEvent(prev, event, pages) {
       return {
         ...currentVehicleFrom(event),
         vehicleMemory: memory,
-        toggleStates: restored
-          ? { ...initialToggleStates(pages), ...restored }
-          : initialToggleStates(pages),
+        toggleStates: restored ? mergeRemembered(pages, restored) : initialToggleStates(pages),
       };
     }
 
@@ -151,10 +216,13 @@ export function snapshotOf(state) {
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const strOrNull = (v) => (typeof v === "string" ? v : null);
 
-function booleanMap(v) {
+// booleans (toggles, once-flags) and state indexes (cycles)
+function stateMap(v) {
   const out = {};
   if (isObject(v)) {
-    for (const [k, b] of Object.entries(v)) if (typeof b === "boolean") out[k] = b;
+    for (const [k, b] of Object.entries(v)) {
+      if (typeof b === "boolean" || (Number.isInteger(b) && b >= 0)) out[k] = b;
+    }
   }
   return out;
 }
@@ -173,17 +241,13 @@ export function restoreSnapshot(snapshot, event, pages) {
   if (!isObject(cursor) || typeof cursor.session !== "string") return null;
   if (!Number.isInteger(cursor.line) || cursor.session !== event.session) return null;
 
-  const initial = initialToggleStates(pages);
-  const saved = booleanMap(snapshot.toggleStates);
-  const toggleStates = { ...initial };
-  for (const id of Object.keys(initial)) if (id in saved) toggleStates[id] = saved[id];
-  // once-flags (Flight Ready done) are no widgets, keep them as well
-  for (const id of Object.keys(saved)) if (isFlagKey(id)) toggleStates[id] = saved[id];
+  // once-flags (Flight Ready done) are no widgets, mergeRemembered keeps them
+  const toggleStates = mergeRemembered(pages, stateMap(snapshot.toggleStates));
 
   const vehicleMemory = {};
   if (isObject(snapshot.vehicleMemory)) {
     for (const [id, states] of Object.entries(snapshot.vehicleMemory)) {
-      vehicleMemory[id] = booleanMap(states);
+      vehicleMemory[id] = stateMap(states);
     }
   }
 
@@ -213,4 +277,17 @@ export function describeGameEvent(event) {
     default:
       return null;
   }
+}
+
+/** Current state index of a cycle widget (0 if unknown/out of range). */
+export function cycleIndexOf(toggleStates, widget) {
+  const i = toggleStates?.[widget.id];
+  const n = widget.states?.length || 0;
+  return Number.isInteger(i) && i >= 0 && i < n ? i : 0;
+}
+
+/** Index after one press of the cycle's key (wraps around). */
+export function nextCycleIndex(toggleStates, widget) {
+  const n = widget.states?.length || 1;
+  return (cycleIndexOf(toggleStates, widget) + 1) % n;
 }

@@ -65,7 +65,9 @@ test("themeClassOf: preview > seated > Game.log > last seat (only without Game.l
   assert.strictEqual(themeClassOf({ ...base, telemetry: seated, themePreview: "DRAK" }), "DRAK");
   assert.strictEqual(themeClassOf({ ...base, currentVehicleClass: null }), null, "log says: no ship");
   assert.strictEqual(themeClassOf({ ...base, gamelogState: null, currentVehicleClass: null }), "RSI_Aurora_Mk2");
-  assert.strictEqual(themeClassOf({ ...base, gamelogState: null, lastSeatedClass: null }), null);
+  assert.strictEqual(themeClassOf({ ...base, gamelogState: null, currentVehicleClass: null, lastSeatedClass: null }), null);
+  // Game.log ship before the watcher status arrived (separate IPC messages)
+  assert.strictEqual(themeClassOf({ ...base, gamelogState: null }), "ORIG_M80");
 });
 
 test("inputsBlockedBySeat: only when the telemetry knows we stand", () => {
@@ -83,8 +85,10 @@ test("seatInfoOf: status bar text", () => {
 });
 
 test("isLockedOnFoot: ship widgets locked only when known standing, onFoot exempt", () => {
-  const thr = { id: "pwr-thr", label: "THR" };
-  const ptt = { id: "ptt", label: "PTT", onFoot: true };
+  const thr = { id: "pwr-thr", label: "THR", keys: ["I"] };
+  const ptt = { id: "ptt", label: "PTT", keys: ["LeftAlt", "P"], onFoot: true };
+  const radar = { id: "pwr-radar", label: "RADAR", telemetry: "vehicle.state.power.sensors" };
+  assert.strictEqual(isLockedOnFoot({ telemetry: onFoot }, radar), false, "indicator sends nothing");
   assert.strictEqual(isLockedOnFoot({ telemetry: onFoot }, thr), true);
   assert.strictEqual(isLockedOnFoot({ telemetry: onFoot }, ptt), false);
   assert.strictEqual(isLockedOnFoot({ telemetry: sitting }, thr), false, "unlocked right on sitting down");

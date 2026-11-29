@@ -194,6 +194,52 @@ test("telemetry section: enabled, loopback address only, exe path", () => {
   assert.ok(errs([]).some((e) => e.includes('"telemetry"')));
 });
 
+test("cycle: 2-6 unique state labels, initial = index, action allowed", () => {
+  const cycle = (over = {}) => widget({ type: "cycle", states: ["1ST", "3RD"], ...over });
+  const errs = (w) => validateConfig(wrap([w]), Key).errors;
+  assert.deepStrictEqual(errs(cycle()), []);
+  assert.deepStrictEqual(errs(cycle({ initial: 1, states: ["A", "B", "C"] })), []);
+  assert.ok(errs(cycle({ states: ["ONLY"] })).some((e) => e.includes('"states"')));
+  assert.ok(errs(cycle({ states: undefined })).some((e) => e.includes('"states"')));
+  assert.ok(errs(cycle({ states: ["A", "A"] })).some((e) => e.includes("duplicates")));
+  assert.ok(errs(cycle({ states: ["A", ""] })).length > 0);
+  assert.ok(errs(cycle({ initial: 2 })).some((e) => e.includes('"initial"')));
+  assert.ok(errs(cycle({ initial: true })).some((e) => e.includes('"initial"')));
+  assert.deepStrictEqual(errs(cycle({ action: "v_view_cycle_fwd", global: true })), [], "F4 sync (v2.21)");
+  assert.ok(errs(cycle({ telemetry: "vehicle.state.x.y" })).some((e) => e.includes("only supported on toggles")));
+  assert.ok(errs(widget({ states: ["A", "B"] })).some((e) => e.includes("only supported on cycles")));
+  assert.ok(errs(cycle({ keys: [] })).some((e) => e.includes('"keys"')));
+});
+
+test("indicator: toggle with telemetry may omit keys, nothing else may", () => {
+  const errs = (w) => validateConfig(wrap([w]), Key).errors;
+  const ind = { type: "toggle", id: "radar", label: "RADAR", telemetry: "vehicle.state.power.sensors" };
+  assert.deepStrictEqual(errs(ind), []);
+  assert.ok(errs({ ...ind, action: "v_power_toggle" }).some((e) => e.includes('"action" needs "keys"')));
+  assert.ok(errs({ type: "toggle", id: "t", label: "T" }).some((e) => e.includes('"keys"')), "toggle without telemetry needs keys");
+  assert.ok(errs({ type: "button", id: "b", label: "B", telemetry: "vehicle.state.x.y" }).length > 0);
+});
+
+test("global: boolean, toggles and cycles only", () => {
+  const errs = (w) => validateConfig(wrap([w]), Key).errors;
+  assert.deepStrictEqual(errs(widget({ type: "toggle", global: true })), []);
+  assert.deepStrictEqual(errs(widget({ type: "cycle", states: ["A", "B"], global: true })), []);
+  assert.ok(errs(widget({ global: true })).some((e) => e.includes('"global" is only supported')));
+  assert.ok(errs(widget({ type: "toggle", global: "yes" })).some((e) => e.includes('"global" must be')));
+});
+
+test("annunciators: enabled, known lamps, labels, no duplicates", () => {
+  const errs = (a) => validateConfig({ ...wrap([widget()]), annunciators: a }, Key).errors;
+  assert.deepStrictEqual(errs({ enabled: true }), []);
+  assert.deepStrictEqual(errs({ enabled: true, lamps: ["pwr", { key: "qdrv", label: "QT" }] }), []);
+  assert.ok(errs({ lamps: ["pwr", "fuel"] }).some((e) => e.includes("unknown lamp")));
+  assert.ok(errs({ lamps: ["pwr", "pwr"] }).some((e) => e.includes("twice")));
+  assert.ok(errs({ lamps: [] }).length > 0);
+  assert.ok(errs({ lamps: [{ key: "pwr", label: "" }] }).length > 0);
+  assert.ok(errs({ enabled: "yes" }).length > 0);
+  assert.ok(errs([]).some((e) => e.includes('"annunciators"')));
+});
+
 test("onFoot: boolean on buttons and toggles", () => {
   const errs = (w) => validateConfig(wrap([w]), Key).errors;
   assert.deepStrictEqual(errs(widget({ onFoot: true })), []);

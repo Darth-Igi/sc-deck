@@ -1,0 +1,467 @@
+{
+  "gamelog": {
+    "enabled": true,
+    "path": "C:/Games/StarCitizen/LIVE/Game.log",
+    "pollMs": 750,
+    "playerName": "TestPilot"
+  },
+  "input": {
+    "keyboard": true,
+    "joystick": true,
+    "debug": true
+  },
+  "pages": [
+    {
+      "id": "ship",
+      "title": "SHIP",
+      "panels": [
+        {
+          "id": "safeties",
+          "title": "SAFETIES",
+          "columns": 3,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "wpn-safety",
+              "label": "WPN",
+              "keys": [
+                "F5"
+              ],
+              "initial": true
+            },
+            {
+              "type": "toggle",
+              "id": "heat-safety",
+              "label": "HEAT",
+              "keys": [
+                "F6"
+              ],
+              "initial": true
+            },
+            {
+              "type": "toggle",
+              "id": "ovrclk",
+              "label": "OVRCLK",
+              "keys": [
+                "F7"
+              ],
+              "initial": false
+            }
+          ]
+        },
+        {
+          "id": "doors",
+          "title": "DOORS",
+          "columns": 2,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "dr-open",
+              "label": "DOORS OPENED",
+              "keys": [
+                "RightShift",
+                "D"
+              ],
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "dr-lock",
+              "label": "DOORS LOCKED",
+              "keys": [
+                "RightControl",
+                "D"
+              ],
+              "initial": true
+            }
+          ]
+        },
+        {
+          "id": "lights",
+          "title": "LIGHTS",
+          "columns": 2,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "lg-headlights",
+              "label": "HEADLIGHTS",
+              "keys": [
+                "L"
+              ],
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "lg-amplifier",
+              "label": "LIGHT AMPLIFICATION",
+              "keys": [
+                "RightAlt",
+                "L"
+              ],
+              "initial": false
+            }
+          ]
+        },
+        {
+          "id": "self-destruct",
+          "title": "SELF DESTRUCT",
+          "columns": 1,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "slf-dest",
+              "label": "SELF DESTRUCT",
+              "keys": [
+                "Backspace"
+              ],
+              "accent": "danger"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flight",
+      "title": "FLIGHT / IFCS",
+      "panels": [
+        {
+          "id": "ifcs",
+          "title": "IFCS",
+          "columns": 3,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "esp",
+              "label": "ESP",
+              "keys": [
+                "LeftControl",
+                "E"
+              ],
+              "initial": true
+            },
+            {
+              "type": "toggle",
+              "id": "cpl",
+              "label": "CPL",
+              "keys": [
+                "LeftAlt",
+                "C"
+              ],
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "gsaf",
+              "label": "G-SF",
+              "keys": [
+                "LeftControl",
+                "G"
+              ],
+              "initial": true
+            },
+            {
+              "type": "toggle",
+              "id": "prox",
+              "label": "PROX",
+              "keys": [
+                "LeftControl",
+                "P"
+              ],
+              "initial": true
+            }
+          ]
+        },
+        {
+          "id": "ship",
+          "title": "SHIP",
+          "columns": 3,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "gear",
+              "label": "GEAR",
+              "keys": [
+                "N"
+              ],
+              "initial": true
+            },
+            {
+              "type": "toggle",
+              "id": "lights",
+              "label": "LIGHTS",
+              "keys": [
+                "L"
+              ],
+              "initial": false
+            },
+            {
+              "type": "button",
+              "id": "qdrive",
+              "label": "QNTM",
+              "keys": [
+                "B"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "display",
+          "title": "DISPLAY",
+          "columns": 2,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "hud",
+              "label": "HUD",
+              "keys": [
+                "F4"
+              ],
+              "initial": true
+            },
+            {
+              "type": "button",
+              "id": "navf",
+              "label": "NAV F",
+              "keys": [
+                "F2"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comms",
+      "title": "COMMS / SENSORS",
+      "panels": [
+        {
+          "id": "comms-panel",
+          "title": "COMMS",
+          "columns": 4,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "hail",
+              "label": "HAIL",
+              "keys": [
+                "F11"
+              ]
+            },
+            {
+              "type": "button",
+              "id": "hail-ls",
+              "label": "HAIL LS",
+              "keys": [
+                "LeftShift",
+                "F11"
+              ]
+            },
+            {
+              "type": "toggle",
+              "id": "ptt",
+              "label": "PTT",
+              "keys": [
+                "LeftAlt",
+                "P"
+              ],
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "itcom",
+              "label": "ITCOM",
+              "keys": [
+                "LeftAlt",
+                "F11"
+              ],
+              "initial": true
+            }
+          ]
+        },
+        {
+          "id": "sensors",
+          "title": "SENSORS",
+          "columns": 3,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "sen",
+              "label": "SEN",
+              "keys": [
+                "V"
+              ]
+            },
+            {
+              "type": "toggle",
+              "id": "alarm",
+              "label": "ALARM",
+              "keys": [
+                "LeftAlt",
+                "A"
+              ],
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "sil",
+              "label": "SIL",
+              "keys": [
+                "LeftAlt",
+                "S"
+              ],
+              "initial": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "power",
+      "title": "POWER",
+      "panels": [
+        {
+          "id": "power-mgmt",
+          "title": "POWER MANAGEMENT",
+          "rows": 3,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "pwr-wpn-up",
+              "label": "+1",
+              "keys": [
+                "F5"
+              ],
+              "hold": {
+                "label": "MAX"
+              }
+            },
+            {
+              "type": "button",
+              "id": "pwr-wpn-down",
+              "label": "-1",
+              "keys": [
+                "LeftAlt",
+                "F5"
+              ],
+              "hold": {
+                "label": "MIN"
+              }
+            },
+            {
+              "type": "toggle",
+              "id": "pwr-wpn",
+              "label": "WPN",
+              "keys": [
+                "P"
+              ],
+              "action": "v_power_toggle_weapons",
+              "requires": "pwr-all",
+              "initial": true
+            },
+            {
+              "type": "button",
+              "id": "pwr-thr-up",
+              "label": "+1",
+              "keys": [
+                "F6"
+              ],
+              "hold": {
+                "label": "MAX"
+              }
+            },
+            {
+              "type": "button",
+              "id": "pwr-thr-down",
+              "label": "-1",
+              "keys": [
+                "LeftAlt",
+                "F6"
+              ],
+              "hold": {
+                "label": "MIN"
+              }
+            },
+            {
+              "type": "toggle",
+              "id": "pwr-thr",
+              "label": "THR",
+              "keys": [
+                "I"
+              ],
+              "action": "v_power_toggle_thrusters",
+              "requires": "pwr-all",
+              "initial": false
+            },
+            {
+              "type": "button",
+              "id": "pwr-shld-up",
+              "label": "+1",
+              "keys": [
+                "F7"
+              ],
+              "hold": {
+                "label": "MAX"
+              }
+            },
+            {
+              "type": "button",
+              "id": "pwr-shld-down",
+              "label": "-1",
+              "keys": [
+                "LeftAlt",
+                "F7"
+              ],
+              "hold": {
+                "label": "MIN"
+              }
+            },
+            {
+              "type": "toggle",
+              "id": "pwr-shld",
+              "label": "SHLD",
+              "keys": [
+                "O"
+              ],
+              "action": "v_power_toggle_shields",
+              "requires": "pwr-all",
+              "initial": true
+            }
+          ]
+        },
+        {
+          "id": "power-system",
+          "title": "SYSTEM",
+          "columns": 1,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "pwr-all",
+              "label": "POWER",
+              "keys": [
+                "U"
+              ],
+              "action": "v_power_toggle",
+              "initial": false
+            },
+            {
+              "type": "button",
+              "id": "pwr-reset",
+              "label": "RESET",
+              "keys": [
+                "F8"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "effects": {
+    "v_flightready": {
+      "pwr-all": true,
+      "pwr-wpn": true,
+      "pwr-thr": true,
+      "pwr-shld": true
+    }
+  }
+}

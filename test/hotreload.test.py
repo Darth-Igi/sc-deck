@@ -9,7 +9,9 @@ handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dis
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8125), handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
-config = json.load(open("config.json"))
+# fixed test config (state of v2.17.2): the suites must not depend on the
+# panels of the user's config.json, which changes with every setup tweak
+config = json.load(open("test/fixtures/ui-config.json", encoding="utf-8"))
 # Second version: new widget in SAFETIES, rest unchanged
 config2 = json.loads(json.dumps(config))
 config2["pages"][0]["panels"][0]["widgets"].append(

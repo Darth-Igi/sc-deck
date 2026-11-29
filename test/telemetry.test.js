@@ -140,7 +140,12 @@ test("inputCoveredByTelemetry: hook may pause only if all input toggles are boun
   assert.strictEqual(inputCoveredByTelemetry(cfg([wpn], { v_flightready: { once: true, wpn: true } })), true);
   assert.strictEqual(inputCoveredByTelemetry(cfg([doors])), true, "nothing to track");
   const real = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "config.json"), "utf8"));
-  assert.strictEqual(inputCoveredByTelemetry(real), true, "bundled config");
+  // the HUD cycle tracks F4 (v_view_cycle_fwd) - no telemetry field, so
+  // the hook has to keep running for it
+  assert.strictEqual(inputCoveredByTelemetry(real), false, "bundled config: HUD needs the hook");
+  const view = { type: "cycle", id: "hud", keys: ["F4"], action: "v_view_cycle_fwd", states: ["1ST", "3RD"] };
+  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, view])), false);
+  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, { ...view, action: undefined }])), true, "cycle without action");
 });
 
 // ---- client against a real gRPC server -----------------------------------

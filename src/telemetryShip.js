@@ -53,7 +53,10 @@ export function themeClassOf(state) {
   if (state.themePreview) return state.themePreview;
   const seated = vehicleOf(state.telemetry);
   if (seated) return seated.vehicleClass;
-  if (state.gamelogState) return state.currentVehicleClass;
+  // a Game.log ship always counts - even before the watcher status arrived
+  // (events and status travel separately; found by gamelog.render.test.py)
+  if (state.currentVehicleClass) return state.currentVehicleClass;
+  if (state.gamelogState) return null; // the log says: no ship
   return state.lastSeatedClass ?? null;
 }
 
@@ -82,5 +85,6 @@ export function seatInfoOf(values) {
  * HAIL, HUD, lights). Unknown seat (no telemetry, game off) = never locked.
  */
 export function isLockedOnFoot(state, widget) {
-  return !widget.onFoot && inputsBlockedBySeat(state.telemetry);
+  // an indicator (no keys) sends nothing, so there is nothing to lock
+  return Boolean(widget.keys) && !widget.onFoot && inputsBlockedBySeat(state.telemetry);
 }

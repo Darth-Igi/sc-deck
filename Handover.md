@@ -45,7 +45,8 @@ Default-Look.
   `pages[]` → `panels[]` → `widgets[]`. Zwei Widget-Typen: `button`
   (Momentan-Taste, optional mit `hold` für Tap/Halten, v2.14) und `toggle` (merkt sich lokalen On/Off-Zustand,
   vermutet – außer mit `telemetry`-Bindung, dann echter Zustand aus dem
-  Spiel, v2.18, Abschnitt 6d).
+  Spiel, v2.18, Abschnitt 6d) und `cycle` (NEU v2.21: mehrere Zustände,
+  die eine Taste der Reihe nach durchschaltet, z. B. Kameraansicht; §8).
   **Key-Namen im nut-js-Schema** (`LeftControl`, `RightAlt`, `F5`, `Num0`,
   `NumPad0` …) – bewusst beibehalten, damit bestehende Configs beim
   nut.js-Ausbau nicht brechen; per Test gepinnt.
@@ -102,6 +103,7 @@ sc-deck/
 │   │                      Button-Diff (1-basiert wie SC) + ID-Parser
 │   ├── inputActions.js    NEU v2.16: pure: Eingabe → Aktion (Matcher),
 │   │                      Aktion → Toggles (flip + effects)
+│   ├── annunciators.js    NEU v2.22: pure: Lampenliste + Zustand je Lampe
 │   ├── telemetryShip.js   NEU v2.19: pure: Sitz/Schiff/Theme-Klasse aus
 │   │                      der Telemetrie, Eingabesperre zu Fuß
 │   ├── telemetryBinding.js NEU v2.18: pure: Telemetrie-Werte → Toggles
@@ -134,6 +136,8 @@ sc-deck/
 │       │                  Grid zeilenweise (`columns`) oder spaltenweise
 │       │                  (`rows`, v2.14)
 │       ├── ButtonWidget.jsx  pointerdown; mit `hold`: Tap-oder-Hold (v2.14)
+│       ├── CycleWidget.jsx   NEU v2.21: Mehrfachzustand (Segmente), Tap/Hold
+│       ├── AnnunciatorBar.jsx NEU v2.22: Warnlampen-Reihe unter der PageNav
 │       ├── ToggleWidget.jsx  MUI-Switch; Tap-oder-Hold
 │       ├── DeckButton.jsx    (ungenutzt, Altbestand)
 │       └── StatusBar.jsx  Letzter Fehler + Game.log-Info (SHIP: …) +
@@ -175,9 +179,14 @@ sc-deck/
     ├── telemetry.test.js         NEU v2.18: 10 Tests, Differ gegen echte
     │                             Aufnahme, Client gegen echten gRPC-Server
     ├── telemetryBinding.test.mjs NEU v2.18: 10 Unit-Tests live/pending/Sync
-    ├── telemetryShip.test.mjs    NEU v2.19: 6 Unit-Tests Sitz/Schiff/Theme
+    ├── telemetryShip.test.mjs    NEU v2.19: Unit-Tests Sitz/Schiff/Theme
+    ├── annunciators.test.mjs     NEU v2.22: Lampenliste/-zustände
     ├── fixtures/telemetry/       NEU v2.18: Aurora-Mitschnitt (543 Frames,
     │                             ohne aUEC) + schema-4.10.201.48085.desc
+    ├── fixtures/ui-config.json   NEU v2.21: feste Config (Stand v2.17.2,
+    │                             Handle → TestPilot) für render/hotreload/
+    │                             gamelog.render – unabhängig von config.json
+    ├── cycle.render.test.py      NEU v2.21: Playwright, Cycle-Widget
     ├── telemetry.render.test.py  NEU v2.18: Playwright, eigene Config:
     │                             Live-Werte, Tap bestätigt/zurück, Fallback
     ├── hotreload.test.py         Playwright: Hot-Reload behält Seite/Toggle
@@ -766,10 +775,42 @@ per Config.
 - `config.json`: zuerst `onFoot` an PTT, HAIL, HAIL LS, HUD, HEADLIGHTS,
   LIGHTS; nach dem Praxistest (Nutzer): **keine Ausnahmen** – zu Fuß ergibt
   keine der Tasten Sinn. Die Option `onFoot` bleibt für spätere Widgets.
-- Bekannt/offen: Ob Stühle/Bänke/Bett als „sitzt“ gemeldet werden, ist
-  ungeprüft (dann wäre das Deck dort entsperrt). Turret-/Copilot-Sitz
+- **Bett** (Aurora, m80) zählt laut Praxistest **nicht** als „sitzt“ –
+  das Deck bleibt dort gesperrt (gewollt). Bänke/Stühle in Stationen
+  ungeprüft. Turret-/Copilot-Sitz
   gelten als sitzend. Physische Tastatur/Stick werden nicht blockiert –
   nur das Deck.
+
+### Phase 3 (v2.22, 2026-11-29): Anzeige-Widgets aus der Telemetrie
+
+Nutzerentscheidungen: nicht steuerbare Power-Elemente aussehen **wie die
+anderen** (Toggle-Optik), **neben** die anderen im Panel POWER MANAGEMENT;
+Warnlampen als **eigene Reihe zwischen App-Leiste und Panels**, alle
+zehn, aber konfigurierbar.
+
+- **Indikator** = Toggle mit `telemetry` und **ohne `keys`**
+  (`configValidation.js` erlaubt das nur so; `action` dann verboten).
+  Tap sendet nichts (`COOLER: DISPLAY ONLY (SET IN THE GAME)`), Halten
+  korrigiert nichts, zu Fuß **nicht** abgedunkelt (`isLockedOnFoot`: ohne
+  Keys nichts zu sperren). Ohne Daten (stehend, kein Spiel) zeigt er
+  `initial`.
+- `config.json`: RADAR (`power.sensors`), COOLER (`power.coolers`),
+  LIFE SUP (`power.life_support`) als vierte Spalte im Panel POWER
+  MANAGEMENT (`rows: 3`).
+- **Pips/Slots** (Nutzerwunsch): **nicht möglich** – 4.10 meldet nur
+  an/aus je System, keine Verteilung (Phase 0, Powermanagement-Test). Bei
+  jedem Patch im neuen `schema.txt` nach Pip-/Slot-Feldern suchen.
+  `gravity_generators` war in allen Mitschnitten false → nicht gebaut.
+- **Warnlampen-Reihe** (`src/annunciators.js` pure, `AnnunciatorBar.jsx`):
+  `"annunciators": { "enabled": true, "lamps": ["pwr", …] }`, Einträge
+  auch `{ "key": "qdrv", "label": "QT" }`; ohne `lamps` alle zehn in
+  Cockpit-Reihenfolge, `enabled: false` oder fehlender Abschnitt = keine
+  Reihe. Zustände: unbekannt (gestrichelt, blass – nicht im Sitz), OFF
+  (dunkler Rahmen), NOMINAL (Theme-Farbe `active`), MINOR (gefüllt
+  `warn`), MAJOR (gefüllt `danger`, blinkt). Farben folgen dem
+  Schiffs-Theme. Gilt auf allen Seiten.
+- Tests: `test/annunciators.test.mjs`, Validierung (Indikator, Lampen),
+  `telemetry.render.test.py` Teil 4 (Lampen, Indikatoren, Dimmen zu Fuß).
 
 ### Plan danach (Vorschläge vom 2026-11-26, vom Nutzer noch nicht im Detail abgenommen)
 
@@ -923,6 +964,33 @@ Hersteller (ARGO, CNOU, …) weiterhin beim ersten Einsteigen über StatusBar
 ## 8. Interaktionsmodell der Widgets (Stand v2.9)
 
 - **Momentan-Buttons**: feuern auf **pointerdown** (minimale Latenz).
+- **Cycles** (NEU v2.21, `CycleWidget.jsx`): `"states": ["1ST", "3RD"]`
+  (2–6 Labels), `"initial"` = Index. Tap (pointerup) = Taste senden + zum
+  nächsten Zustand (rundum), Halten = weiterschalten **ohne** Taste
+  (Korrektur, Meldung `MANUAL: HUD → 3RD`). Zustand vermutet (kein
+  Telemetrie-Feld für die Kamera), liegt als **Index in `toggleStates`**
+  → Per-Schiff-Speicher, Snapshot, ⟲-Reset und Hot-Reload gelten
+  automatisch; `mergeRemembered` (`gameEvents.js`) verwirft Werte, die
+  nicht mehr zum Widget passen (Typ geändert, weniger Zustände). Kein
+  `telemetry`/`requires`. Zu Fuß gesperrt wie alle Widgets.
+  **HUD (F4):** im Schiff laut Nutzer nur 2 Zustände (1ST/3RD), zu Fuß 3 –
+  zu Fuß ist das Deck gesperrt, also `["1ST", "3RD"]`. Das Spiel behält
+  die Ansicht beim Aufstehen → kein Reset beim Hinsetzen.
+  **Nach dem Praxistest (v2.22):**
+  - `"action": "v_view_cycle_fwd"` – F4 auf der Tastatur **und**
+    Stick-Button 16 (laut `actionmaps.xml` des Nutzers) schalten das Deck
+    mit (`applyActions` steppt Cycles; Tastatur-Default F4 in
+    `DEFAULT_KEYBOARD_BINDINGS`). Deck-Tap steppt genau einmal.
+    **Folge:** `inputCoveredByTelemetry` ist mit dieser Config `false` →
+    der **Tastatur-Hook pausiert nicht mehr** bei Telemetrie (sonst sähe
+    das Deck F4 nicht). Zu Fuß zählen Eingaben weiterhin nicht – F4 zu
+    Fuß (3 Ansichten) wird also nicht mitgezählt; Abweichung per Halten
+    korrigieren.
+  - `"global": true` (Toggles/Cycles): Zustand gehört dem Spieler, nicht
+    dem Schiff – Schiffswechsel/Aussteigen/Zerstörung lassen ihn stehen
+    (`keepGlobal` in `applyGameEvent`); Tod und Spielneustart setzen ihn
+    zurück. Grund: Praxistest zeigte nach Schiffswechsel wieder 1ST,
+    das Spiel nimmt die Ansicht aber mit.
 - **Toggles** (`useTapOrHold`, geändert in v2.9):
   - **Tap** (loslassen vor 600 ms): Keys senden + vermuteten Zustand
     flippen. Feuert jetzt auf **pointerUP** – bewusster Trade-off, ohne
@@ -978,8 +1046,8 @@ Hersteller (ARGO, CNOU, …) weiterhin beim ersten Einsteigen über StatusBar
 ## 10. Testing
 
 ```bash
-npm test        # 173 Unit-Tests: Config-Validierung (28), Game.log-Parser/
-                # Pipeline/Tailer (36), Event→Toggle-Logik + Persistenz (21),
+npm test        # 184 Unit-Tests: Config-Validierung (32), Game.log-Parser/
+                # Pipeline/Tailer (36), Event→Toggle-Logik + Persistenz (24),
                 # Ship-Themes + Logos (16), Scancode (10), Input (9),
                 # actionmaps (8), Input-Aktionen (10), Telemetrie-Schema (7),
                 # Telemetrie-Client (11, mit lokalem gRPC-Server),
@@ -994,12 +1062,13 @@ python test/screenshots.py <dir> [Klasse ...]
                 # Pixelvergleiche vor/nach Refactorings und Theme-Design
 ```
 Alle Suiten liefen beim Stand v2.17 grün (Playwright gegen frischen Build).
-**Stand v2.20:** Unit-Tests + `telemetry.render.test.py` grün.
-`render.test.py`, `hotreload.test.py` und `gamelog.render.test.py` sind
-**schon seit dem Config-Update d05c52f rot**: Sie lesen die Nutzer-
-`config.json` und erwarten Panels/Widgets der alten Config (SAFETIES,
-OVRCLK). Offen: auf eigene Test-Configs umstellen wie
-`telemetry.render.test.py`.
+**Stand v2.22:** alle Unit-Tests und **alle fünf** Playwright-Suiten grün.
+`render`/`hotreload`/`gamelog.render` waren seit dem Config-Update d05c52f
+rot (lasen die Nutzer-`config.json`, erwarteten SAFETIES/OVRCLK) und laden
+jetzt `test/fixtures/ui-config.json`. Neue Suiten immer mit eigener
+Config bauen. Die Reparatur deckte einen echten v2.19-Fehler auf:
+`themeClassOf` ignorierte das Game.log-Schiff, solange der Watcher-Status
+noch nicht angekommen war (getrennte IPC-Nachrichten) → behoben, Test.
 `render.test.py` entfernt `input` aus der geladenen Nutzer-Config – die ist
 lokal oft zum Testen aktiv und brach sonst den Opt-in-Check.
 **Windows-Konsole:** Die Suiten geben `✓` aus – ohne
@@ -1026,20 +1095,32 @@ Hold ist kein zweites Toggle).
 
 ## 11. Offene/nächste Schritte
 
-0. **Als Nächstes: Praxistest Deck-Sperre (v2.20)**, Abschnitt 6d: zu
-   Fuß sind alle Widgets außer PTT/HAIL/HUD/Lichtern abgedunkelt, ein Tap
-   schickt nichts; hinsetzen → sofort frei. Dabei prüfen, ob eine Bank/ein
-   Stuhl als „sitzt“ zählt. Offen aus v2.19: Test mit
-   `telemetry.enabled: false`. Phase 2 (v2.19) im Spiel bestanden.
-   Ursprünglicher Text v2.19:
-   Mit `input.keyboard` + `input.debug`: Spiel starten → Input-Debug
-   `KB: PAUSED`; Spiel beenden → `KB: RUNNING`. Ins Schiff setzen →
-   `SHIP: <Klasse> · PILOT`, Theme passt (auch Aurora Mk II, m80);
-   aufstehen und P/U drücken → Deck ändert nichts. Ohne Telemetrie
-   (`telemetry.enabled: false`) muss alles wie v2.17 laufen.
-   Danach Phase 3 (Anzeige für Radar/Kühler/Life Support, Warnlampen,
-   Treibstoff) und die drei alten Playwright-Suiten auf eigene Configs
-   umstellen (§10).
+0. **Stand 2026-11-29 – hier weitermachen.** v2.20 committet (`ef5ff6f`).
+   **v2.22 gebaut, nicht committet** (enthält das nie einzeln committete
+   v2.21: Cycle-Widget, reparierte UI-Suiten; dazu Fixes aus dem
+   Praxistest und Phase 3). 184 Unit-Tests + 5 UI-Suiten grün.
+
+   Praxistest v2.21 (Nutzer): Tap ok; Halten korrigiert ohne Taste (so
+   gewollt); **F4 auf der Tastatur nicht synchron** → v2.22 `action`;
+   **nach Schiffswechsel wieder 1ST** → v2.22 `global`. Bett zählt nicht
+   als Sitz (Aurora, m80).
+
+   **Aufgaben Nutzer:**
+   - [ ] Praxistest v2.22: F4 auf Tastatur/Stick im Sitz → HUD wechselt
+     mit; Schiffswechsel behält die Ansicht; Indikatoren RADAR/COOLER/
+     LIFE SUP folgen dem MFD, Tap macht nichts; Warnlampen-Reihe zeigt den
+     Cockpit-Zustand (stehend blass/gestrichelt).
+   - [ ] Test mit `"telemetry": { "enabled": false }`.
+   - [ ] Entscheiden: Tastatur-Hook läuft wegen F4 jetzt auch bei
+     Telemetrie dauerhaft – ok, oder lieber nur Stick-Button 16 nutzen
+     und `action` am HUD weglassen (dann pausiert der Hook wieder)?
+
+   **Aufgaben Agent:**
+   - [ ] Nach bestandenem Test v2.22 committen (nur auf Zuruf).
+   - [ ] Später: Treibstoff H₂ (`flight.instruments.hydrogen_fuel`,
+     Float – Differ muss Floats gedrosselt weiterreichen, bisher werden
+     sie übersprungen), Boost, Gegenmaßnahmen; Pips, falls ein Patch sie
+     liefert.
 1. ~~Praxistest Default-Patterns~~ → Game.log-Tracking läuft produktiv
    (Config enabled mit echtem Pfad + Handle). Bei Patch-Drift: echte
    Log-Zeilen mit `DEFAULT_PATTERNS` abgleichen, per Config überschreiben.
@@ -1232,6 +1313,20 @@ Hold ist kein zweites Toggle).
     HUD, Lichter. `onFoot` an Widgets. 173 Unit-Tests + Telemetrie-UI-Suite
     grün.
 
+29. **v2.21 = Cycle-Widget + UI-Tests repariert** (2026-11-29): Praxistest
+    v2.20 bestanden; Nutzer: zu Fuß ergibt keine Taste Sinn → alle
+    `onFoot`-Ausnahmen entfernt (v2.20 so committet). HUD wird Cycle
+    (Nutzer: 1ST/3RD, im Schiff nur 2 Zustände, Ansicht bleibt beim
+    Aufstehen). Alte Playwright-Suiten auf `test/fixtures/ui-config.json`
+    umgestellt, dabei Theme-Fallback-Fehler aus v2.19 gefunden und
+    behoben. 176 Unit-Tests + 5 UI-Suiten grün.
+
+30. **v2.22 = Praxistest-Fixes + Phase 3** (2026-11-29): HUD-Cycle synchron
+    mit F4/Stick (`action`), Ansicht spielerweit (`global`); Indikatoren
+    RADAR/COOLER/LIFE SUP (Toggle ohne Keys) im Powermanagement; Pips
+    nicht verfügbar (kein Feld); Warnlampen-Reihe, konfigurierbar. v2.21
+    ging nie als eigener Commit raus. 184 Unit-Tests + 5 UI-Suiten grün.
+
 ## 13. Hinweise für den nächsten Agenten
 
 - Nutzer ist **fit in JavaScript**, etwas Erfahrung mit AutoHotkey. Mag
@@ -1265,7 +1360,7 @@ Hold ist kein zweites Toggle).
   einzige Quelle gültiger Key-Namen; Ergänzungen immer mit Test in
   `test/scancode.test.js` (und daran denken: nut-js-Namensschema
   beibehalten, `Return` vs. `Enter` beachten).
-- Nach UI-Verhaltensänderungen: `dist/` neu bauen und **alle drei**
+- Nach UI-Verhaltensänderungen: `dist/` neu bauen und **alle fünf**
   Playwright-Suiten laufen lassen – die interagieren mit echten
   Pointer-Events und brechen (gewollt) bei Interaktionsänderungen.
 - Nutzer arbeitet gern **in Phasen mit Abstimmung vorher** („erst Fragen,
