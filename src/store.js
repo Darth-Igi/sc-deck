@@ -15,6 +15,16 @@ import {
   isFlagKey,
   isToggleOn,
 } from "./inputActions";
+import {
+  confirmPending,
+  displayedValue,
+  isDisplayedOn,
+  liveTogglesOf,
+  mergeTelemetry,
+  PENDING_MS,
+  sameStates,
+  syncToggleStates,
+} from "./telemetryBinding";
 
 // Default key hold for a button's "hold" action. SC's hold threshold is not
 // documented; per widget overridable via "hold.holdMs" (config.json).
@@ -60,6 +70,35 @@ export const useDeckStore = create((set, get) => ({
   ready: false,
   eventQueue: [],
   pendingSnapshot: null,
+
+  // ---- Telemetry (see src/telemetryBinding.js) ----
+  telemetryState: "off",     // "off" | "schema" | "connecting" | "waiting" | "live" | "schema-failed"
+  telemetryDetail: null,     // reason text of the last state (error, decode problem)
+  telemetry: {},             // { [path]: value } known values, flat paths
+  telemetryEvents: [],       // newest first, last few game events (ENTER_SEAT, ...)
+  liveToggles: {},           // { [toggleId]: boolean } bound toggles with a known value
+  pendingToggles: {},        // { [toggleId]: boolean } deck tap waiting for confirmation
+
+  // Status + changed values from the main process. Bound toggles follow
+  // the live values; the assumed state is synced along (store subscription
+  // below), so the Game.log/input fallback continues from the real state.
+  handleTelemetryEvent: (event) => {
+    if (event.type === "telemetry-status") {
+      set({ telemetryState: event.state, telemetryDetail: event.detail ?? null });
+      return;
+    }
+    if (event.type !== "telemetry") return;
+    const telemetry = mergeTelemetry(get().telemetry, event);
+    const update = { telemetry };
+    const live = liveTogglesOf(get().pages, telemetry);
+    if (!sameStates(live, get().liveToggles)) update.liveToggles = live;
+    const pending = confirmPending(get().pendingToggles, live);
+    if (pending !== get().pendingToggles) update.pendingToggles = pending;
+    if (event.events?.length) {
+      update.telemetryEvents = [...[...event.events].reverse(), ...get().telemetryEvents].slice(0, 4);
+    }
+    set(update);
+  },
 
   // ---- Physical input (see src/inputActions.js) ----
   inputConfig: {},           // config.input: { keyboard, joystick, debug, actionmaps }
@@ -164,6 +203,16 @@ export const useDeckStore = create((set, get) => ({
     } catch (err) {
       console.error("Failed to load input bindings:", err);
     }
+    try {
+      // values that arrived before the page listened
+      const t = await window.scDeck.getTelemetry?.();
+      if (t) {
+        get().handleTelemetryEvent({ type: "telemetry-status", ...t.status });
+        get().handleTelemetryEvent({ type: "telemetry", changes: t.values, full: true });
+      }
+    } catch (err) {
+      console.error("Failed to load telemetry:", err);
+    }
     const queued = get().eventQueue;
     set({ ready: true, eventQueue: [], pendingSnapshot: snapshot || null });
     for (const event of queued) get().handleGameEvent(event);
@@ -214,6 +263,8 @@ export const useDeckStore = create((set, get) => ({
 
     set({
       pages: result.config.pages,
+      // bindings may have changed with the config
+      liveToggles: liveTogglesOf(result.config.pages, get().telemetry),
       inputConfig: result.config.input ?? {},
       effects: result.config.effects ?? {},
       toggleStates,
@@ -298,11 +349,24 @@ export const useDeckStore = create((set, get) => ({
 
   // Toggle: state only flips on successful dispatch, so the UI and the
   // (assumed) game state don't drift apart when key dispatch fails.
+  // With a live telemetry value the expected state shows at once (pending)
+  // and is confirmed or reverted by the game, see src/telemetryBinding.js.
   triggerToggle: async (widget) => {
+    const masterOn = !widget.requires || displayedValue(get(), widget.requires);
+    const expected = !displayedValue(get(), widget.id);
     const ok = await get()._sendKeys(widget);
+    if (ok && masterOn && widget.id in get().liveToggles) {
+      set((state) => ({ pendingToggles: { ...state.pendingToggles, [widget.id]: expected } }));
+      setTimeout(() => {
+        const { pendingToggles } = get();
+        if (pendingToggles[widget.id] !== expected) return;
+        const { [widget.id]: _drop, ...rest } = pendingToggles;
+        set({ pendingToggles: rest });
+      }, PENDING_MS);
+    }
     if (ok && widget.action) {
       get()._applyWidgetAction(widget); // flips this toggle too
-    } else if (ok && (!widget.requires || get().toggleStates[widget.requires])) {
+    } else if (ok && masterOn) {
       set((state) => ({
         toggleStates: {
           ...state.toggleStates,
@@ -341,8 +405,17 @@ export const useDeckStore = create((set, get) => ({
   // hold is noticeable.
   // A toggle whose "requires" master is off keeps showing OFF - the hint
   // tells why nothing visible happened.
+  // A live (telemetry) toggle needs no correction: only report its state.
   correctToggle: (widget) =>
     set((state) => {
+      if (widget.id in state.liveToggles) {
+        return {
+          gameStatus: {
+            message: `LIVE: ${widget.label} IS ${isDisplayedOn(state, widget) ? "ON" : "OFF"} (TELEMETRY)`,
+            time: new Date().toLocaleTimeString(),
+          },
+        };
+      }
       const next = !state.toggleStates[widget.id];
       const masterOff = widget.requires && !state.toggleStates[widget.requires];
       return {
@@ -371,6 +444,17 @@ function flushDeckState() {
     console.error("Failed to save deck state:", err)
   );
 }
+
+// ---- Telemetry beats the assumed state ----
+// Whenever the assumed states change (Game.log reset, physical input, deck
+// tap, config reload) or new live values arrive, the live values are written
+// back. syncToggleStates returns the same object when nothing differs, so
+// this settles after one round.
+useDeckStore.subscribe((state, prev) => {
+  if (state.toggleStates === prev.toggleStates && state.liveToggles === prev.liveToggles) return;
+  const synced = syncToggleStates(state.toggleStates, state.pages, state.liveToggles);
+  if (synced !== state.toggleStates) useDeckStore.setState({ toggleStates: synced });
+});
 
 useDeckStore.subscribe((state, prev) => {
   const changed =

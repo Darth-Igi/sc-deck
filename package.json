@@ -1,6 +1,6 @@
 {
   "name": "sc-deck",
-  "version": "2.17.2",
+  "version": "2.18.0",
   "description": "Custom touch control surface for the CORSAIR XENEON EDGE (React + Zustand + MUI); sends key combinations to the system (e.g. for Star Citizen)",
   "main": "main.js",
   "scripts": {
@@ -11,8 +11,8 @@
     "dist:portable": "node scripts/build.mjs --portable",
     "dist:installer": "node scripts/build.mjs --installer",
     "dist:dir": "node scripts/build.mjs --dir --skip-tests",
-    "test": "node test/configValidation.test.js && node test/gamelog.test.js && node test/gameEvents.test.mjs && node test/themes.test.mjs && node test/scancode.test.js && node test/input.test.mjs && node test/actionmaps.test.js && node test/inputActions.test.mjs && node test/telemetrySchema.test.js",
-    "test:ui": "npm run build && python test/render.test.py && python test/hotreload.test.py && python test/gamelog.render.test.py",
+    "test": "node test/configValidation.test.js && node test/gamelog.test.js && node test/gameEvents.test.mjs && node test/themes.test.mjs && node test/scancode.test.js && node test/input.test.mjs && node test/actionmaps.test.js && node test/inputActions.test.mjs && node test/telemetrySchema.test.js && node test/telemetry.test.js && node test/telemetryBinding.test.mjs",
+    "test:ui": "npm run build && python test/render.test.py && python test/hotreload.test.py && python test/gamelog.render.test.py && python test/telemetry.render.test.py",
     "telemetry:record": "node scripts/telemetry-record.mjs"
   },
   "dependencies": {
@@ -20,22 +20,22 @@
     "@emotion/styled": "^11.13.0",
     "@fontsource/share-tech-mono": "^5.3.0",
     "@fontsource/vt323": "^5.3.0",
+    "@grpc/grpc-js": "^1.14.7",
     "@mui/icons-material": "^5.16.0",
     "@mui/material": "^5.16.0",
     "koffi": "^2.9.0",
+    "protobufjs": "^8.8.1",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
     "zustand": "^4.5.0"
   },
   "devDependencies": {
-    "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
     "@vitejs/plugin-react": "^4.3.0",
     "concurrently": "^8.2.0",
     "cross-env": "^7.0.3",
     "electron": "^31.0.0",
     "electron-builder": "^26.15.3",
-    "protobufjs": "^8.8.1",
     "vite": "^5.4.0",
     "wait-on": "^7.2.0"
   }

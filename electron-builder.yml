@@ -24,6 +24,8 @@ files:
   - inputHook.js
   - inputHookWorker.js
   - actionmaps.js
+  - telemetry.js
+  - telemetrySchema.js
   # Default config, copied to userData on first launch (see main.js)
   - config.json
   # Renderer bundle produced by "vite build"
@@ -34,10 +36,13 @@ files:
   - "!test/**"
   - "!**/*.md"
   - "!vite.config.js"
-  # The renderer is bundled by Vite, so at runtime only koffi (loaded by the
-  # main process) is needed from node_modules. React/MUI/emotion/@babel are
-  # build-time only and would add ~48 MB of dead weight to the asar.
-  - "!node_modules/!(koffi)/**"
+  # The renderer is bundled by Vite, so at runtime only the main process
+  # modules are needed from node_modules: koffi (key dispatch) and the
+  # telemetry client (@grpc/grpc-js + @js-sdsl/ordered-map, protobufjs +
+  # @protobufjs/* + long). React/MUI/emotion/@babel are build-time only and
+  # would add ~48 MB of dead weight to the asar. @grpc/proto-loader comes
+  # along inside @grpc but is only loaded lazily by grpc-js (channelz/orca).
+  - "!node_modules/!(koffi|@grpc|@js-sdsl|protobufjs|@protobufjs|long)/**"
   # koffi ships prebuilds for 18 platforms (~26 MB); keep only Windows x64
   - "!node_modules/koffi/build/koffi/!(win32_x64)/**"
   - "!node_modules/koffi/doc/**"

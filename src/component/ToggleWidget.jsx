@@ -1,6 +1,6 @@
 import { FormControlLabel, styled, Switch } from '@mui/material'
 import { useDeckStore } from '../store'
-import { isToggleOn } from '../inputActions'
+import { isDisplayedOn } from '../telemetryBinding'
 import { useShipTheme } from '../themes/ShipThemeProvider'
 import { themeColor } from '../themes/resolve'
 import { HOLD_MS, useTapOrHold } from '../useLongPress'
@@ -90,8 +90,9 @@ const ToggleSwitch = styled(Switch, {
 
 
 // Toggle styled after the ON/OFF switches in the cockpit (WPN, HEAT,
-// OVRCLK). Note: the state is purely local ("assumed") - the game does not
-// report anything back.
+// OVRCLK). The state is "assumed" (local) unless the widget has a
+// "telemetry" binding and the game reports the value - then it shows the
+// live state (src/telemetryBinding.js).
 //
 // Interaction (changed for the long-press correction feature):
 // - TAP (release before HOLD_MS): send keys + flip assumed state. Fires on
@@ -108,7 +109,7 @@ export default function ToggleWidget({ widget }) {
   const triggerToggle = useDeckStore((s) => s.triggerToggle)
   const correctToggle = useDeckStore((s) => s.correctToggle)
   // displayed state: OFF while a "requires" master toggle is off
-  const isOn = useDeckStore((s) => isToggleOn(s.toggleStates, widget))
+  const isOn = useDeckStore((s) => isDisplayedOn(s, widget))
   const hasError = useDeckStore((s) => s.errorId === widget.id)
 
   const { holding, handlers } = useTapOrHold(

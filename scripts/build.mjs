@@ -48,6 +48,9 @@ const UNIT_TESTS = [
   "test/input.test.mjs",
   "test/actionmaps.test.js",
   "test/inputActions.test.mjs",
+  "test/telemetrySchema.test.js",
+  "test/telemetry.test.js",
+  "test/telemetryBinding.test.mjs",
 ];
 
 let step = 0;
@@ -149,6 +152,30 @@ if (fs.existsSync(unpackedRoot)) {
         "electron-builder.yml (the app would start but send no keys)"
     );
   }
+  // Main process modules + their runtime dependencies inside app.asar: a
+  // missing one only shows on the user's machine (v2.17.2: actionmaps.js).
+  // The list follows the require() calls of the telemetry client.
+  const { createRequire } = await import("node:module");
+  const asar = createRequire(import.meta.url)("@electron/asar");
+  const inAsar = new Set(
+    asar
+      .listPackage(path.join(unpackedRoot, "resources/app.asar"))
+      .map((p) => p.replace(/\\/g, "/").replace(/^\//, ""))
+  );
+  const required = [
+    "main.js", "preload.js", "configValidation.js", "gamelog.js", "scancodeSender.js",
+    "inputHook.js", "inputHookWorker.js", "actionmaps.js", "telemetry.js", "telemetrySchema.js",
+    "node_modules/@grpc/grpc-js/package.json",
+    "node_modules/@js-sdsl/ordered-map/package.json",
+    "node_modules/protobufjs/package.json",
+    "node_modules/protobufjs/ext/descriptor/index.js",
+    "node_modules/@protobufjs/utf8/package.json",
+  ];
+  const missing = required.filter((f) => !inAsar.has(f));
+  if (missing.length) {
+    fail(`missing from app.asar (check "files" in electron-builder.yml): ${missing.join(", ")}`);
+  }
+  console.log("    main process modules + telemetry dependencies are packaged");
 } else {
   console.log("    skipped (no win-unpacked directory for this target)");
 }

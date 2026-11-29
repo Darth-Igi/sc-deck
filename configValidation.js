@@ -11,6 +11,27 @@ const isPositiveInt = (v) => Number.isInteger(v) && v > 0;
 const isActionName = (v) => typeof v === "string" && /^[A-Za-z0-9_]+$/.test(v);
 const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 
+// Telemetry: loopback only (the game's API has no authentication), and
+// field paths like "vehicle.state.power.weapons"
+const isLoopbackAddress = (v) =>
+  typeof v === "string" && /^(127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/.test(v);
+const isTelemetryPath = (v) => typeof v === "string" && /^[a-z_]+(\.[a-z0-9_]+)+$/.test(v);
+
+/** Error text for a widget "telemetry" binding, or null if valid. */
+function telemetryBindingProblem(b) {
+  if (typeof b === "string") {
+    return isTelemetryPath(b) ? null : `must be a field path like "vehicle.state.power.weapons".`;
+  }
+  if (!isPlainObject(b)) return 'must be a field path or { "path": ..., "on": ... }.';
+  if (!isTelemetryPath(b.path)) return '"path" must be a field path like "vehicle.state.flight.state.gear".';
+  if (b.on !== undefined) {
+    const list = Array.isArray(b.on) ? b.on : [b.on];
+    const scalar = (v) => ["string", "number", "boolean"].includes(typeof v);
+    if (!list.length || !list.every(scalar)) return '"on" must be a value or a list of values.';
+  }
+  return null;
+}
+
 /** Unknown key names in a combo (hasOwnProperty, not `in`: `in` would also
  * accept prototype members like "toString" as valid key names). */
 function unknownKeys(keys, keyEnum) {
@@ -94,6 +115,25 @@ function validateConfig(config, keyEnum) {
     }
   }
 
+  // Optional telemetry (game's local gRPC API, see telemetry.js)
+  if (config.telemetry !== undefined) {
+    const t = config.telemetry;
+    if (!isPlainObject(t)) {
+      errors.push('"telemetry" must be an object.');
+    } else {
+      if (t.enabled !== undefined && typeof t.enabled !== "boolean") {
+        errors.push('"telemetry.enabled" must be true or false.');
+      }
+      // The API has no authentication - never talk to it across the network
+      if (t.address !== undefined && !isLoopbackAddress(t.address)) {
+        errors.push('"telemetry.address" must be a local address like "127.0.0.1:2942".');
+      }
+      if (t.exe !== undefined && t.exe !== null && typeof t.exe !== "string") {
+        errors.push('"telemetry.exe" must be a string (path to StarCitizen.exe).');
+      }
+    }
+  }
+
   const seenIds = new Map(); // id -> location where it was first used
   const toggleIds = new Set();
   const requiring = []; // [wRef, widget] - "requires" is checked after all ids are known
@@ -143,6 +183,13 @@ function validateConfig(config, keyEnum) {
         // of its bindings flip the toggle, "effects" of it apply
         if (w?.action !== undefined && !isActionName(w.action)) {
           errors.push(`${wRef}: "action" must be an SC action name (e.g. "v_power_toggle_weapons").`);
+        }
+
+        // "telemetry": live value that overrides the assumed toggle state
+        if (w?.telemetry !== undefined) {
+          const problem = telemetryBindingProblem(w.telemetry);
+          if (w.type !== "toggle") errors.push(`${wRef}: "telemetry" is only supported on toggles.`);
+          else if (problem) errors.push(`${wRef}: "telemetry" ${problem}`);
         }
 
         // "requires": master toggle id (WPN -> POWER). The toggle keeps its

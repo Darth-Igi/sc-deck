@@ -28,4 +28,12 @@ contextBridge.exposeInMainWorld("scDeck", {
     ipcRenderer.on("game-event", listener);
     return () => ipcRenderer.removeListener("game-event", listener);
   },
+  // Telemetry (config.telemetry.enabled): status + changed values as flat
+  // paths ({ "vehicle.state.power.weapons": true }, null = unknown)
+  onTelemetryEvent: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on("telemetry-event", listener);
+    return () => ipcRenderer.removeListener("telemetry-event", listener);
+  },
+  getTelemetry: () => ipcRenderer.invoke("get-telemetry"),
 });

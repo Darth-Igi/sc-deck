@@ -108,11 +108,19 @@ function toDescriptorSet(files) {
  * root is a protobufjs Root; throws if no telemetry schema is found.
  */
 function loadSchemaFromExe(exePath) {
-  const buf = fs.readFileSync(exePath);
+  return loadSchemaFromBuffer(fs.readFileSync(exePath), exePath);
+}
+
+/** Same as loadSchemaFromExe, but reads the (~175 MB) exe without blocking. */
+async function loadSchemaFromExeAsync(exePath) {
+  return loadSchemaFromBuffer(await fs.promises.readFile(exePath), exePath);
+}
+
+function loadSchemaFromBuffer(buf, label = "buffer") {
   const version = fileVersionOf(buf);
   const files = findDescriptors(buf);
   if (!Object.keys(files).length) {
-    throw new Error(`no telemetry schema in ${exePath} (version ${version})`);
+    throw new Error(`no telemetry schema in ${label} (version ${version})`);
   }
   const descriptorSet = toDescriptorSet(files);
   const root = protobuf.Root.fromDescriptor(
@@ -164,6 +172,8 @@ module.exports = {
   findDescriptors,
   toDescriptorSet,
   loadSchemaFromExe,
+  loadSchemaFromExeAsync,
+  loadSchemaFromBuffer,
   exePathFromGameLog,
   describeSchema,
 };
