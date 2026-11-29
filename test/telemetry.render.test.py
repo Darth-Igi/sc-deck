@@ -180,6 +180,63 @@ with sync_playwright() as p:
     assert pg.get_by_text("INPUT: WPN").count() == 0
 
     assert not errors, errors
+
+    # ---- v2.20: deck locked on foot, "onFoot" widgets stay usable ----
+    cfg3 = json.loads(json.dumps(config))
+    w3 = cfg3["pages"][0]["panels"][0]["widgets"]
+    w3[2]["onFoot"] = True  # PTT
+    w3.append({"type": "button", "id": "qdrive", "label": "QNTM", "keys": ["B"]})
+    w3.append({"type": "toggle", "id": "lights", "label": "LIGHTS", "keys": ["L"], "onFoot": True,
+               "telemetry": "vehicle.state.lights_enabled"})
+    p3 = browser.new_page(viewport={"width": 2560, "height": 720})
+    p3.add_init_script(f"""
+      window.__tm = []; window.__keys = [];
+      window.scDeck = {{
+        getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg3)}, warnings: [] }}),
+        sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
+        quitApp: async () => {{}},
+        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+      }};
+    """)
+    p3.on("pageerror", lambda e: errors.append(str(e)))
+    p3.goto("http://127.0.0.1:8126/")
+    p3.wait_for_timeout(800)
+    tm = lambda ch: (p3.evaluate("c => window.__tm.forEach((cb) => cb({type: 'telemetry', changes: c}))", ch), p3.wait_for_timeout(120))
+    keys = lambda: p3.evaluate("window.__keys.slice()")
+    def tap3(label, button=False):
+        el = p3.locator(f'label:has-text("{label}")') if not button else p3.get_by_text(label, exact=True)
+        el.dispatch_event("pointerdown")
+        el.dispatch_event("pointerup")
+        p3.wait_for_timeout(120)
+    opacity = lambda label: p3.evaluate(
+        "l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", label)
+    on3 = lambda label: p3.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
+
+    # no telemetry: nothing locked
+    tap3("QNTM", button=True)
+    assert keys() == ["B"], keys()
+
+    tm({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT"})
+    assert opacity("POWER") == "0.35" and opacity("PTT") == "1", (opacity("POWER"), opacity("PTT"))
+    tap3("POWER")
+    tap3("QNTM", button=True)
+    assert keys() == ["B"], f"locked widgets sent keys: {keys()}"
+    assert not on3("POWER")
+    assert p3.get_by_text("ON FOOT - SHIP CONTROLS LOCKED").count() > 0
+    tap3("PTT")
+    assert keys()[-1] == "LeftAlt+P" and on3("PTT"), "onFoot toggle works and flips"
+    lights_before = on3("LIGHTS")
+    tap3("LIGHTS")
+    assert keys()[-1] == "L", "onFoot ship toggle sends its key"
+    assert on3("LIGHTS") == lights_before, "but the ship state does not change on foot"
+
+    # sitting down unlocks at once (before the vehicle block)
+    tm({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED"})
+    assert opacity("POWER") == "1"
+    tap3("POWER")
+    assert keys()[-1] == "U" and on3("POWER")
+
+    assert not errors, errors
     browser.close()
 
 srv.shutdown()

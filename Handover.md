@@ -743,6 +743,34 @@ github.com/Purzifal/sc_make_proto.
   Log-Name, P sitzend zählt, P zu Fuß nicht). **Hook-Pause nur per
   Logik-Test** – Electron-Main läuft nicht in den Tests.
 
+### Deck-Sperre zu Fuß (v2.20, 2026-11-29)
+
+Anlass (Praxistest v2.19): Zu Fuß öffnete ein Deck-Tap auf THR (`I`) das
+Inventar – dieselben Tasten machen außerhalb des Sitzes etwas anderes.
+**Nutzerentscheidung:** alles sperren, solange man nicht sitzt; Ausnahmen
+per Config.
+
+- `isLockedOnFoot(state, widget)` (`src/telemetryShip.js`): gesperrt, wenn
+  die Telemetrie **sicher** „nicht sitzend“ meldet (zu Fuß, EVA, Leiter …)
+  und das Widget kein `"onFoot": true` hat. Sitz unbekannt (keine
+  Telemetrie, Spiel aus, Stillstand) = **nie gesperrt**. Entsperrt sofort
+  beim Hinsetzen (`locomotion`), nicht erst mit dem Schiffsblock 5–7 s
+  später.
+- Gesperrt: `_sendKeys` schickt nichts (auch Halten bei +1/−1), Widget
+  blinkt kurz rot, Statusleiste `ON FOOT - SHIP CONTROLS LOCKED`;
+  gesperrte Widgets sind abgedunkelt (Opacity 0.35). Long-Press-Korrektur,
+  Seiten, ⟲ und Quit bleiben (schicken keine Tasten).
+- `onFoot`-Toggle **mit** `telemetry`-Bindung (Lichter): schickt zu Fuß die
+  Taste, ändert aber den Schiffszustand nicht – die Taste erreicht das
+  Schiff ja nicht. Ohne Bindung (PTT, HUD) flippt er wie gewohnt.
+- `config.json`: zuerst `onFoot` an PTT, HAIL, HAIL LS, HUD, HEADLIGHTS,
+  LIGHTS; nach dem Praxistest (Nutzer): **keine Ausnahmen** – zu Fuß ergibt
+  keine der Tasten Sinn. Die Option `onFoot` bleibt für spätere Widgets.
+- Bekannt/offen: Ob Stühle/Bänke/Bett als „sitzt“ gemeldet werden, ist
+  ungeprüft (dann wäre das Deck dort entsperrt). Turret-/Copilot-Sitz
+  gelten als sitzend. Physische Tastatur/Stick werden nicht blockiert –
+  nur das Deck.
+
 ### Plan danach (Vorschläge vom 2026-11-26, vom Nutzer noch nicht im Detail abgenommen)
 
 - ~~**Phase 2:**~~ erledigt in v2.19 (oben). Ursprünglich: Schiff/Theme aus `vehicle.state.name/class_name/manufacturer`,
@@ -950,12 +978,12 @@ Hersteller (ARGO, CNOU, …) weiterhin beim ersten Einsteigen über StatusBar
 ## 10. Testing
 
 ```bash
-npm test        # 171 Unit-Tests: Config-Validierung (27), Game.log-Parser/
+npm test        # 173 Unit-Tests: Config-Validierung (28), Game.log-Parser/
                 # Pipeline/Tailer (36), Event→Toggle-Logik + Persistenz (21),
                 # Ship-Themes + Logos (16), Scancode (10), Input (9),
                 # actionmaps (8), Input-Aktionen (10), Telemetrie-Schema (7),
                 # Telemetrie-Client (11, mit lokalem gRPC-Server),
-                # Telemetrie-Bindung (10), Telemetrie-Schiff/Sitz (6). Reines Node, plattformunabhängig.
+                # Telemetrie-Bindung (10), Telemetrie-Schiff/Sitz (7). Reines Node, plattformunabhängig.
 npm run test:ui # Headless-Playwright: Rendering/Toggle (Tap +
                 # Long-Press-Korrektur)/Nav/Reset/Quit/Error,
                 # Config-Hot-Reload, Game-Event-Pfad + Theme-Wechsel +
@@ -966,7 +994,7 @@ python test/screenshots.py <dir> [Klasse ...]
                 # Pixelvergleiche vor/nach Refactorings und Theme-Design
 ```
 Alle Suiten liefen beim Stand v2.17 grün (Playwright gegen frischen Build).
-**Stand v2.19:** Unit-Tests + `telemetry.render.test.py` grün.
+**Stand v2.20:** Unit-Tests + `telemetry.render.test.py` grün.
 `render.test.py`, `hotreload.test.py` und `gamelog.render.test.py` sind
 **schon seit dem Config-Update d05c52f rot**: Sie lesen die Nutzer-
 `config.json` und erwarten Panels/Widgets der alten Config (SAFETIES,
@@ -998,7 +1026,12 @@ Hold ist kein zweites Toggle).
 
 ## 11. Offene/nächste Schritte
 
-0. **Als Nächstes: Praxistest Telemetrie Phase 2 (v2.19)**, Abschnitt 6d.
+0. **Als Nächstes: Praxistest Deck-Sperre (v2.20)**, Abschnitt 6d: zu
+   Fuß sind alle Widgets außer PTT/HAIL/HUD/Lichtern abgedunkelt, ein Tap
+   schickt nichts; hinsetzen → sofort frei. Dabei prüfen, ob eine Bank/ein
+   Stuhl als „sitzt“ zählt. Offen aus v2.19: Test mit
+   `telemetry.enabled: false`. Phase 2 (v2.19) im Spiel bestanden.
+   Ursprünglicher Text v2.19:
    Mit `input.keyboard` + `input.debug`: Spiel starten → Input-Debug
    `KB: PAUSED`; Spiel beenden → `KB: RUNNING`. Ins Schiff setzen →
    `SHIP: <Klasse> · PILOT`, Theme passt (auch Aurora Mk II, m80);
@@ -1191,6 +1224,13 @@ Hold ist kein zweites Toggle).
     gesperrt, Tastatur-Hook pausiert bei verbundener Telemetrie.
     Per-Schiff-Speicher bleibt beim Game.log. 171 Unit-Tests +
     Telemetrie-UI-Suite grün, `dist:dir` verifiziert.
+
+28. **v2.20 = Deck-Sperre zu Fuß** (2026-11-29): Praxistest v2.19
+    bestanden; dabei THR-Tap zu Fuß → Inventar. Konsequenzen besprochen
+    (sperrt nur bei sicherem „steht“, Hinsetzen entsperrt sofort, Bänke
+    ungeprüft, nur das Deck), Nutzer: alles sperren, Ausnahmen PTT, HAIL,
+    HUD, Lichter. `onFoot` an Widgets. 173 Unit-Tests + Telemetrie-UI-Suite
+    grün.
 
 ## 13. Hinweise für den nächsten Agenten
 

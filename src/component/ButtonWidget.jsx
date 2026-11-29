@@ -4,6 +4,7 @@ import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
 import { shapeSx } from "../themes/shape";
 import { HOLD_MS, useTapOrHold } from "../useLongPress";
+import { isLockedOnFoot } from "../telemetryShip";
 
 // Momentary button in HUD style: pill shape with cyan border,
 // lights up briefly while pressed.
@@ -17,6 +18,8 @@ export default function ButtonWidget({ widget }) {
   const triggerButtonHold = useDeckStore((s) => s.triggerButtonHold);
   const pressed = useDeckStore((s) => s.pressedId === widget.id);
   const hasError = useDeckStore((s) => s.errorId === widget.id);
+  // on foot: ship controls dimmed, a tap only flashes (src/telemetryShip.js)
+  const locked = useDeckStore((s) => isLockedOnFoot(s, widget));
   const t = useShipTheme();
   const c = (v) => themeColor(t, v);
 
@@ -77,6 +80,7 @@ export default function ButtonWidget({ widget }) {
             : "none",
         px: 1,
         textAlign: "center",
+        opacity: locked ? 0.35 : 1,
       }}
     >
       {widget.label}

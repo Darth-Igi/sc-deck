@@ -185,6 +185,12 @@ function validateConfig(config, keyEnum) {
           errors.push(`${wRef}: "action" must be an SC action name (e.g. "v_power_toggle_weapons").`);
         }
 
+        // "onFoot": widget stays usable while the telemetry says the player
+        // is not seated (all others are locked then, v2.20)
+        if (w?.onFoot !== undefined && typeof w.onFoot !== "boolean") {
+          errors.push(`${wRef}: "onFoot" must be true or false.`);
+        }
+
         // "telemetry": live value that overrides the assumed toggle state
         if (w?.telemetry !== undefined) {
           const problem = telemetryBindingProblem(w.telemetry);

@@ -194,6 +194,13 @@ test("telemetry section: enabled, loopback address only, exe path", () => {
   assert.ok(errs([]).some((e) => e.includes('"telemetry"')));
 });
 
+test("onFoot: boolean on buttons and toggles", () => {
+  const errs = (w) => validateConfig(wrap([w]), Key).errors;
+  assert.deepStrictEqual(errs(widget({ onFoot: true })), []);
+  assert.deepStrictEqual(errs(widget({ type: "toggle", onFoot: false })), []);
+  assert.ok(errs(widget({ onFoot: "yes" })).some((e) => e.includes('"onFoot"')));
+});
+
 test("widget telemetry binding: toggles only, path or { path, on }", () => {
   const toggle = (telemetry) => widget({ type: "toggle", telemetry });
   const errs = (w) => validateConfig(wrap([w]), Key).errors;
