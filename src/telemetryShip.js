@@ -74,3 +74,13 @@ export function seatInfoOf(values) {
   if (!seat?.seated || !vehicle) return null;
   return `SHIP: ${displayNameOf(vehicle.vehicleClass)}${seat.role ? ` · ${seat.role}` : ""}`;
 }
+
+/**
+ * Deck lock (v2.20): while the telemetry KNOWS the player is not seated,
+ * ship widgets send no keys - on foot the same keys do other things (THR on
+ * I opens the inventory). Widgets with "onFoot": true stay usable (PTT,
+ * HAIL, HUD, lights). Unknown seat (no telemetry, game off) = never locked.
+ */
+export function isLockedOnFoot(state, widget) {
+  return !widget.onFoot && inputsBlockedBySeat(state.telemetry);
+}

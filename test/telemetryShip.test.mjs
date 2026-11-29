@@ -8,6 +8,7 @@ import {
   themeClassOf,
   inputsBlockedBySeat,
   seatInfoOf,
+  isLockedOnFoot,
 } from "../src/telemetryShip.js";
 
 let passed = 0;
@@ -79,6 +80,18 @@ test("seatInfoOf: status bar text", () => {
   assert.strictEqual(seatInfoOf({ ...seated, "actor.state.crew_role": "UNSPECIFIED" }), "SHIP: RSI Aurora Mk2");
   assert.strictEqual(seatInfoOf(sitting), null);
   assert.strictEqual(seatInfoOf(onFoot), null);
+});
+
+test("isLockedOnFoot: ship widgets locked only when known standing, onFoot exempt", () => {
+  const thr = { id: "pwr-thr", label: "THR" };
+  const ptt = { id: "ptt", label: "PTT", onFoot: true };
+  assert.strictEqual(isLockedOnFoot({ telemetry: onFoot }, thr), true);
+  assert.strictEqual(isLockedOnFoot({ telemetry: onFoot }, ptt), false);
+  assert.strictEqual(isLockedOnFoot({ telemetry: sitting }, thr), false, "unlocked right on sitting down");
+  assert.strictEqual(isLockedOnFoot({ telemetry: seated }, thr), false);
+  assert.strictEqual(isLockedOnFoot({ telemetry: {} }, thr), false, "no telemetry: never locked");
+  const eva = { ...onFoot, "actor.state.locomotion": "ACTOR_LOCOMOTION_STATE_EVA" };
+  assert.strictEqual(isLockedOnFoot({ telemetry: eva }, thr), true, "anything but seated");
 });
 
 console.log(`\n${passed} passed`);

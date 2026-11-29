@@ -25,7 +25,7 @@ import {
   sameStates,
   syncToggleStates,
 } from "./telemetryBinding";
-import { inputsBlockedBySeat, vehicleOf } from "./telemetryShip";
+import { inputsBlockedBySeat, isLockedOnFoot, vehicleOf } from "./telemetryShip";
 
 // Default key hold for a button's "hold" action. SC's hold threshold is not
 // documented; per widget overridable via "hold.holdMs" (config.json).
@@ -308,6 +308,17 @@ export const useDeckStore = create((set, get) => ({
   // ---- Shared trigger logic: send keys + pressed/error feedback ----
   // `keys`/`holdMs` override the widget's combo (button long press)
   _sendKeys: async (widget, keys = widget.keys, holdMs) => {
+    // on foot (telemetry): ship controls send nothing, see isLockedOnFoot
+    if (isLockedOnFoot(get(), widget)) {
+      set({
+        errorId: widget.id,
+        gameStatus: { message: "ON FOOT - SHIP CONTROLS LOCKED", time: new Date().toLocaleTimeString() },
+      });
+      setTimeout(() => {
+        if (get().errorId === widget.id) set({ errorId: null });
+      }, 500);
+      return false;
+    }
     set({ pressedId: widget.id, errorId: null });
 
     const result = await window.scDeck.sendHotkey(keys, holdMs);
@@ -364,6 +375,9 @@ export const useDeckStore = create((set, get) => ({
     const masterOn = !widget.requires || displayedValue(get(), widget.requires);
     const expected = !displayedValue(get(), widget.id);
     const ok = await get()._sendKeys(widget);
+    // an "onFoot" toggle bound to ship state: on foot the key does not reach
+    // the ship, so its (assumed) ship state must not change either
+    if (ok && widget.telemetry && inputsBlockedBySeat(get().telemetry)) return;
     if (ok && masterOn && widget.id in get().liveToggles) {
       set((state) => ({ pendingToggles: { ...state.pendingToggles, [widget.id]: expected } }));
       setTimeout(() => {

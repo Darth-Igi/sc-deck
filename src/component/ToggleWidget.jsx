@@ -1,6 +1,7 @@
 import { FormControlLabel, styled, Switch } from '@mui/material'
 import { useDeckStore } from '../store'
 import { isDisplayedOn } from '../telemetryBinding'
+import { isLockedOnFoot } from '../telemetryShip'
 import { useShipTheme } from '../themes/ShipThemeProvider'
 import { themeColor } from '../themes/resolve'
 import { HOLD_MS, useTapOrHold } from '../useLongPress'
@@ -111,6 +112,8 @@ export default function ToggleWidget({ widget }) {
   // displayed state: OFF while a "requires" master toggle is off
   const isOn = useDeckStore((s) => isDisplayedOn(s, widget))
   const hasError = useDeckStore((s) => s.errorId === widget.id)
+  // on foot: ship controls dimmed, a tap only flashes (src/telemetryShip.js)
+  const locked = useDeckStore((s) => isLockedOnFoot(s, widget))
 
   const { holding, handlers } = useTapOrHold(
     () => triggerToggle(widget),
@@ -152,6 +155,7 @@ export default function ToggleWidget({ widget }) {
       />}
       label={widget.label}
       labelPlacement="bottom"
+      sx={locked ? { opacity: 0.35 } : undefined}
     />
   )
 }
