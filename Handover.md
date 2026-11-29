@@ -1096,7 +1096,7 @@ Hold ist kein zweites Toggle).
 ## 11. Offene/nächste Schritte
 
 0. **Stand 2026-11-29 – hier weitermachen.** v2.20 committet (`ef5ff6f`).
-   **v2.22 gebaut, nicht committet** (enthält das nie einzeln committete
+   **v2.22 committet (`8a7b07c`)** (enthält das nie einzeln committete
    v2.21: Cycle-Widget, reparierte UI-Suiten; dazu Fixes aus dem
    Praxistest und Phase 3). 184 Unit-Tests + 5 UI-Suiten grün.
 
@@ -1116,7 +1116,7 @@ Hold ist kein zweites Toggle).
      und `action` am HUD weglassen (dann pausiert der Hook wieder)?
 
    **Aufgaben Agent:**
-   - [ ] Nach bestandenem Test v2.22 committen (nur auf Zuruf).
+   - [x] v2.22 committet (`8a7b07c`, auf Zuruf vor dem Praxistest; Warnlampen danach größer gemacht).
    - [ ] Später: Treibstoff H₂ (`flight.instruments.hydrogen_fuel`,
      Float – Differ muss Floats gedrosselt weiterreichen, bisher werden
      sie übersprungen), Boost, Gegenmaßnahmen; Pips, falls ein Patch sie
