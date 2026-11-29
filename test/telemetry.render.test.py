@@ -111,6 +111,75 @@ with sync_playwright() as p:
     assert checked("PTT")
 
     assert not errors, errors
+
+    # ---- Phase 2: ship/theme/seat from telemetry, inputs blocked on foot ----
+    cfg2 = json.loads(json.dumps(config))
+    cfg2["pages"][0]["panels"][0]["widgets"][1]["action"] = "v_power_toggle_weapons"
+    cfg2["pages"][0]["panels"][0]["widgets"][1].pop("telemetry")  # guessed WPN, input-driven
+    cfg2["gamelog"] = {"enabled": True}
+    pg = browser.new_page(viewport={"width": 2560, "height": 720})
+    pg.add_init_script(f"""
+      window.__tm = []; window.__gl = []; window.__in = [];
+      window.scDeck = {{
+        getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg2)}, warnings: [] }}),
+        sendHotkey: async () => ({{ ok: true }}),
+        quitApp: async () => {{}},
+        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        onGameEvent: (cb) => {{ window.__gl.push(cb); return () => {{}}; }},
+        onInputEvent: (cb) => {{ window.__in.push(cb); return () => {{}}; }},
+      }};
+      window.__fire = (list, ev) => window[list].forEach((cb) => cb(ev));
+    """)
+    pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto("http://127.0.0.1:8126/")
+    pg.wait_for_timeout(800)
+    fire = lambda lst, ev: (pg.evaluate("([l, e]) => window.__fire(l, e)", [lst, ev]), pg.wait_for_timeout(120))
+    bg = lambda: pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    bar = lambda: pg.locator("text=/SC DECK/").first.inner_text()
+    is_on = lambda label: pg.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
+    A = "actor.state."
+    V = "vehicle.state."
+
+    default_bg = bg()
+    # Game.log missed the exit from the m80 (seen 2026-11-29): still "in" it
+    fire("__gl", {"type": "gamelog-status", "state": "watching"})
+    fire("__gl", {"type": "vehicle-changed", "vehicleId": "ORIG_M80:P", "vehicleClass": "ORIG_M80", "shipName": "Origin M80"})
+    m80_bg = bg()
+    assert "SHIP: Origin M80" in bar(), bar()
+
+    # sat down in the Aurora: telemetry ship wins (theme + status bar)
+    fire("__tm", {"type": "telemetry-status", "state": "live"})
+    fire("__tm", {"type": "telemetry", "changes": {
+        A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", A + "crew_role": "ACTOR_CREW_ROLE_PILOT",
+        V + "name": "RSI_Aurora_Mk2_961670027752", V + "class_name": "RSI_Aurora_Mk2"}})
+    aurora_bg = bg()
+    assert aurora_bg not in (m80_bg, default_bg), "RSI theme from the telemetry class"
+    assert "SHIP: RSI Aurora Mk2 · PILOT" in bar(), bar()
+
+    # the Game.log name of the same ship resolves to the same theme
+    fire("__gl", {"type": "vehicle-changed", "vehicleId": "RSI_Aurora_Mk_II:P", "vehicleClass": "RSI_Aurora_Mk_II", "shipName": "RSI Aurora Mk II"})
+    assert bg() == aurora_bg
+
+    # inputs: seated -> P counts (guessed WPN flips)
+    fire("__in", {"type": "input-bindings", "bindings": {"v_power_toggle_weapons": [{"kind": "kb", "keys": ["P"]}]}})
+    fire("__tm", {"type": "telemetry", "changes": {P + "powerplants": True}})
+    before = is_on("WPN")
+    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": True})
+    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
+    assert is_on("WPN") != before, "P counts while seated"
+
+    # stood up: theme follows the Game.log ship, P no longer reaches a ship
+    fire("__tm", {"type": "telemetry", "changes": {
+        A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "crew_role": None,
+        V + "name": None, V + "class_name": None, P + "powerplants": None}})
+    assert bg() == aurora_bg and "SHIP: RSI Aurora Mk II" in bar(), bar()
+    before = is_on("WPN")
+    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": True})
+    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
+    assert is_on("WPN") == before, "P on foot is ignored"
+    assert pg.get_by_text("INPUT: WPN").count() == 0
+
+    assert not errors, errors
     browser.close()
 
 srv.shutdown()

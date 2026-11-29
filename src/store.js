@@ -25,6 +25,7 @@ import {
   sameStates,
   syncToggleStates,
 } from "./telemetryBinding";
+import { inputsBlockedBySeat, vehicleOf } from "./telemetryShip";
 
 // Default key hold for a button's "hold" action. SC's hold threshold is not
 // documented; per widget overridable via "hold.holdMs" (config.json).
@@ -78,18 +79,24 @@ export const useDeckStore = create((set, get) => ({
   telemetryEvents: [],       // newest first, last few game events (ENTER_SEAT, ...)
   liveToggles: {},           // { [toggleId]: boolean } bound toggles with a known value
   pendingToggles: {},        // { [toggleId]: boolean } deck tap waiting for confirmation
+  lastSeatedClass: null,     // ship of the last seat (theme without Game.log, src/telemetryShip.js)
 
   // Status + changed values from the main process. Bound toggles follow
   // the live values; the assumed state is synced along (store subscription
   // below), so the Game.log/input fallback continues from the real state.
   handleTelemetryEvent: (event) => {
     if (event.type === "telemetry-status") {
-      set({ telemetryState: event.state, telemetryDetail: event.detail ?? null });
+      const update = { telemetryState: event.state, telemetryDetail: event.detail ?? null };
+      // game gone: the last seat no longer says anything about the ship
+      if (["off", "connecting", "schema-failed"].includes(event.state)) update.lastSeatedClass = null;
+      set(update);
       return;
     }
     if (event.type !== "telemetry") return;
     const telemetry = mergeTelemetry(get().telemetry, event);
     const update = { telemetry };
+    const seated = vehicleOf(telemetry);
+    if (seated && seated.vehicleClass !== get().lastSeatedClass) update.lastSeatedClass = seated.vehicleClass;
     const live = liveTogglesOf(get().pages, telemetry);
     if (!sameStates(live, get().liveToggles)) update.liveToggles = live;
     const pending = confirmPending(get().pendingToggles, live);
@@ -127,8 +134,10 @@ export const useDeckStore = create((set, get) => ({
     set((state) => ({
       lastInputs: [{ ...event, actions, time: Date.now() }, ...state.lastInputs].slice(0, INPUT_HISTORY),
     }));
-    const { gamelogState, currentVehicleId, toggleStates, pages, effects } = get();
+    const { gamelogState, currentVehicleId, toggleStates, pages, effects, telemetry } = get();
     if (!actions.length || (gamelogState && !currentVehicleId)) return;
+    // telemetry knows we are not in a seat: no key can reach a ship (Phase 2)
+    if (inputsBlockedBySeat(telemetry)) return;
     const result = applyActions(toggleStates, actions, pages, effects);
     if (!result) return;
     set({ toggleStates: result.toggleStates });
