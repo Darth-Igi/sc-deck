@@ -58,14 +58,21 @@ export function createActionMatcher(bindings) {
   };
 }
 
-function toggleWidgets(pages) {
+function widgetsOfType(pages, type) {
   const out = [];
   for (const page of pages || []) {
     for (const panel of page.panels || []) {
-      for (const w of panel.widgets || []) if (w.type === "toggle") out.push(w);
+      for (const w of panel.widgets || []) if (w.type === type) out.push(w);
     }
   }
   return out;
+}
+const toggleWidgets = (pages) => widgetsOfType(pages, "toggle");
+
+// cycle state index (v2.21), same rule as gameEvents.cycleIndexOf
+function cycleIndex(states, w) {
+  const i = states[w.id];
+  return Number.isInteger(i) && i >= 0 && i < w.states.length ? i : 0;
 }
 
 // Per-ship flag "this once-only action already ran" (config "once"). Lives in
@@ -94,10 +101,12 @@ function effectOf(entry) {
  * (not while their "requires" master is off - SC ignores the key then),
  * then the action's effects set fixed values. A "once" effect fires only
  * once per ship (not used by Flight Ready: SC accepts it every time).
- * @returns {{ toggleStates, changes: { id, label, value }[] } | null} null if nothing changed
+ * Cycles bound to the action step to their next state (v2.21).
+ * @returns {{ toggleStates, changes: { id, label, value | text }[] } | null} null if nothing changed
  */
 export function applyActions(toggleStates, actions, pages, effects = {}) {
   const toggles = toggleWidgets(pages);
+  const cycles = widgetsOfType(pages, "cycle");
   const next = { ...toggleStates };
   let flagged = false;
   for (const action of actions) {
@@ -110,6 +119,10 @@ export function applyActions(toggleStates, actions, pages, effects = {}) {
     for (const w of toggles) {
       if (w.action === action && (!w.requires || next[w.requires])) next[w.id] = !next[w.id];
     }
+    // cycles bound to the action step to their next state (F4 -> view)
+    for (const w of cycles) {
+      if (w.action === action) next[w.id] = (cycleIndex(next, w) + 1) % w.states.length;
+    }
     for (const [id, value] of Object.entries(set)) {
       if (id in next) next[id] = value;
     }
@@ -118,10 +131,15 @@ export function applyActions(toggleStates, actions, pages, effects = {}) {
   const changes = toggles
     .filter((w) => isToggleOn(next, w) !== isToggleOn(toggleStates, w))
     .map((w) => ({ id: w.id, label: w.label, value: isToggleOn(next, w) }));
+  for (const w of cycles) {
+    if (cycleIndex(next, w) !== cycleIndex(toggleStates, w)) {
+      changes.push({ id: w.id, label: w.label, text: w.states[cycleIndex(next, w)] });
+    }
+  }
   return changes.length || flagged ? { toggleStates: next, changes } : null;
 }
 
 // Status bar text, e.g. "INPUT: WPN → OFF"
 export function describeChanges(prefix, changes) {
-  return `${prefix}: ${changes.map((c) => `${c.label} → ${c.value ? "ON" : "OFF"}`).join(", ")}`;
+  return `${prefix}: ${changes.map((c) => `${c.label} → ${c.text ?? (c.value ? "ON" : "OFF")}`).join(", ")}`;
 }

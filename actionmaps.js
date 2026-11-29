@@ -29,6 +29,8 @@ const DEFAULT_KEYBOARD_BINDINGS = Object.freeze({
   v_power_toggle_thrusters: ["I"],
   v_power_toggle_shields: ["O"],
   v_flightready: ["RightAlt", "R"],
+  // camera view (HUD cycle widget, v2.21); SC default F4
+  v_view_cycle_fwd: ["F4"],
 });
 
 // SC keyboard token -> key name of the SCANCODES table (config schema).

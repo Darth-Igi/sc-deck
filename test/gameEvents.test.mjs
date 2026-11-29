@@ -8,6 +8,7 @@ import {
   cursorAfter,
   snapshotOf,
   restoreSnapshot,
+  mergeRemembered,
 } from "../src/gameEvents.js";
 
 let passed = 0;
@@ -216,7 +217,7 @@ test("snapshot of another game session is not restored", () => {
 test("restore: toggles follow the current config, garbage is dropped", () => {
   const snap = snapshotOf(live());
   snap.toggleStates = { lights: true, removedWidget: true, wpn: "yes", "once:v_flightready": true };
-  snap.vehicleMemory = { "A:P": { lights: false, junk: 3 }, "B:P": "nope" };
+  snap.vehicleMemory = { "A:P": { lights: false, junk: "x", neg: -1 }, "B:P": "nope" };
   const up = restoreSnapshot(snap, ev(1), pages);
   // wpn: invalid value -> initial (true); removed widget dropped; once-flag kept
   assert.deepStrictEqual(up.toggleStates, { lights: true, wpn: true, "once:v_flightready": true });
@@ -249,6 +250,56 @@ test("restored state + replayed log: only events after the cursor change anythin
   assert.deepStrictEqual(state.vehicleMemory["ORIG_M80:P"], { lights: true, wpn: false });
   assert.strictEqual(state.currentVehicleId, null);
   assert.deepStrictEqual(state.gamelogCursor, { session: S, line: 50 });
+});
+
+// cycles (v2.21): state index lives in toggleStates next to the toggles
+const cyclePages = [{ id: "p", title: "P", panels: [{ id: "pl", title: "PL", widgets: [
+  { type: "toggle", id: "lights", label: "L", keys: ["T"], initial: false },
+  { type: "cycle", id: "hud", label: "VIEW", keys: ["F4"], states: ["1ST", "3RD"], initial: 0 },
+  { type: "cycle", id: "cam", label: "CAM", keys: ["F5"], states: ["A", "B", "C"], initial: 2 },
+] }] }];
+
+test("cycles: initial index, remembered per ship, invalid indexes dropped", () => {
+  assert.deepStrictEqual(initialToggleStates(cyclePages), { lights: false, hud: 0, cam: 2 });
+  assert.deepStrictEqual(
+    mergeRemembered(cyclePages, { lights: true, hud: 1, cam: 7, "once:x": true, gone: 1 }),
+    { lights: true, hud: 1, cam: 2, "once:x": true }
+  );
+  // a cycle id with a boolean (was a toggle before) / a toggle with an index
+  assert.deepStrictEqual(mergeRemembered(cyclePages, { hud: true, lights: 1 }), { lights: false, hud: 0, cam: 2 });
+  // boarding restores the remembered view
+  const up = applyGameEvent(
+    { toggleStates: { lights: false, hud: 0, cam: 2 }, currentVehicleId: null, vehicleMemory: { "A:P": { lights: true, hud: 1 } } },
+    { type: "vehicle-changed", vehicleId: "A:P", vehicleClass: "A" },
+    cyclePages
+  );
+  assert.deepStrictEqual(up.toggleStates, { lights: true, hud: 1, cam: 2 });
+});
+
+test("global widgets: ship changes keep them, death/restart reset them", () => {
+  const gPages = JSON.parse(JSON.stringify(cyclePages));
+  gPages[0].panels[0].widgets[1].global = true; // hud = camera view
+  const prev = { toggleStates: { lights: true, hud: 1, cam: 0 }, currentVehicleId: "A:P", vehicleMemory: { "B:P": { lights: false, hud: 0, cam: 1 } } };
+  // into ship B: ship state from B's memory, the view stays 3RD
+  const toB = applyGameEvent(prev, { type: "vehicle-changed", vehicleId: "B:P", vehicleClass: "B" }, gPages);
+  assert.deepStrictEqual(toB.toggleStates, { lights: false, hud: 1, cam: 1 });
+  // fresh ship / leaving / destroyed: same
+  const fresh = applyGameEvent(prev, { type: "vehicle-changed", vehicleId: "C:P", vehicleClass: "C", fresh: true }, gPages);
+  assert.strictEqual(fresh.toggleStates.hud, 1);
+  assert.strictEqual(applyGameEvent(prev, { type: "vehicle-left", vehicleId: "A:P" }, gPages).toggleStates.hud, 1);
+  assert.strictEqual(applyGameEvent(prev, { type: "vehicle-destroyed", vehicleId: "A:P", isCurrent: true }, gPages).toggleStates.hud, 1);
+  // death and game restart: the game resets the view too
+  assert.strictEqual(applyGameEvent(prev, { type: "player-killed" }, gPages).toggleStates.hud, 0);
+  assert.strictEqual(applyGameEvent(prev, { type: "session-reset" }, gPages).toggleStates.hud, 0);
+  // without "global" the view follows the ship as before
+  assert.strictEqual(applyGameEvent(prev, { type: "vehicle-changed", vehicleId: "B:P", vehicleClass: "B" }, cyclePages).toggleStates.hud, 0);
+});
+
+test("cycles: snapshot round trip keeps the index", () => {
+  const snap = { version: 1, cursor: { session: "s", line: 3 }, toggleStates: { hud: 1, lights: true }, vehicleMemory: { "A:P": { hud: 1 } } };
+  const up = restoreSnapshot(snap, { session: "s", line: 9 }, cyclePages);
+  assert.deepStrictEqual(up.toggleStates, { lights: true, hud: 1, cam: 2 });
+  assert.deepStrictEqual(up.vehicleMemory, { "A:P": { hud: 1 } });
 });
 
 console.log(`\n${passed} tests passed`);

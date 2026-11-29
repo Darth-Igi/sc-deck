@@ -13,6 +13,21 @@
   "telemetry": {
     "enabled": true
   },
+  "annunciators": {
+    "enabled": true,
+    "lamps": [
+      "pwr",
+      "wpn",
+      "thr",
+      "shld",
+      "cool",
+      "qdrv",
+      "radr",
+      "prox",
+      "hit",
+      "misl"
+    ]
+  },
   "pages": [
     {
       "id": "ship",
@@ -127,6 +142,27 @@
               "requires": "pwr-all",
               "initial": true,
               "telemetry": "vehicle.state.power.shield_generators"
+            },
+            {
+              "type": "toggle",
+              "id": "pwr-radar",
+              "label": "RADAR",
+              "telemetry": "vehicle.state.power.sensors",
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "pwr-cool",
+              "label": "COOLER",
+              "telemetry": "vehicle.state.power.coolers",
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "pwr-life",
+              "label": "LIFE SUP",
+              "telemetry": "vehicle.state.power.life_support",
+              "initial": false
             }
           ]
         },
@@ -314,13 +350,19 @@
           "columns": 2,
           "widgets": [
             {
-              "type": "toggle",
+              "type": "cycle",
               "id": "hud",
               "label": "HUD",
               "keys": [
                 "F4"
               ],
-              "initial": true
+              "action": "v_view_cycle_fwd",
+              "global": true,
+              "states": [
+                "1ST",
+                "3RD"
+              ],
+              "initial": 0
             },
             {
               "type": "button",

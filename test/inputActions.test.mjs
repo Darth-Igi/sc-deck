@@ -133,4 +133,17 @@ test("status text", () => {
   );
 });
 
+test("cycle with action: F4 (v_view_cycle_fwd) steps the view, wraps, status text", () => {
+  const cyclePages = [{ panels: [{ widgets: [
+    { type: "cycle", id: "hud", label: "HUD", keys: ["F4"], action: "v_view_cycle_fwd", states: ["1ST", "3RD"] },
+  ] }] }];
+  const r1 = applyActions({ hud: 0 }, ["v_view_cycle_fwd"], cyclePages);
+  assert.deepStrictEqual(r1.toggleStates, { hud: 1 });
+  assert.deepStrictEqual(r1.changes, [{ id: "hud", label: "HUD", text: "3RD" }]);
+  assert.strictEqual(describeChanges("INPUT", r1.changes), "INPUT: HUD → 3RD");
+  assert.deepStrictEqual(applyActions({ hud: 1 }, ["v_view_cycle_fwd"], cyclePages).toggleStates, { hud: 0 });
+  assert.deepStrictEqual(applyActions({}, ["v_view_cycle_fwd"], cyclePages).toggleStates, { hud: 1 }, "unknown = initial 0");
+  assert.strictEqual(applyActions({ hud: 0 }, ["v_power_toggle"], cyclePages), null);
+});
+
 console.log(`\ninputActions: ${passed} tests passed`);

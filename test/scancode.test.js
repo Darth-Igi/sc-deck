@@ -56,7 +56,8 @@ test("every key used in the bundled config.json is scancode-mappable", () => {
   for (const page of cfg.pages)
     for (const panel of page.panels)
       for (const w of panel.widgets)
-        assert.ok(
+        // indicators (telemetry toggles without keys, v2.22) send nothing
+        if (w.keys !== undefined) assert.ok(
           canSendViaScancodes(w.keys),
           `widget "${w.id}" keys not fully mappable: ${w.keys}`
         );

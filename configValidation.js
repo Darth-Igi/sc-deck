@@ -3,7 +3,11 @@
 
 const { MAX_HOLD_MS } = require("./scancodeSender");
 
-const VALID_TYPES = ["button", "toggle"];
+const VALID_TYPES = ["button", "toggle", "cycle"];
+// warning lamps of the game telemetry (vehicle.state.annunciators.*), same
+// list as src/annunciators.js (ESM, not requirable from here)
+const ANNUNCIATOR_KEYS = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
+const MAX_CYCLE_STATES = 6;
 
 const isPositiveInt = (v) => Number.isInteger(v) && v > 0;
 
@@ -134,6 +138,36 @@ function validateConfig(config, keyEnum) {
     }
   }
 
+  // Optional warning lamp row (v2.22): { enabled, lamps: [key | { key, label }] }
+  if (config.annunciators !== undefined) {
+    const a = config.annunciators;
+    if (!isPlainObject(a)) {
+      errors.push('"annunciators" must be an object.');
+    } else {
+      if (a.enabled !== undefined && typeof a.enabled !== "boolean") {
+        errors.push('"annunciators.enabled" must be true or false.');
+      }
+      if (a.lamps !== undefined) {
+        if (!Array.isArray(a.lamps) || a.lamps.length === 0) {
+          errors.push('"annunciators.lamps" must be a non-empty list.');
+        } else {
+          const seen = new Set();
+          for (const l of a.lamps) {
+            const key = typeof l === "string" ? l : isPlainObject(l) ? l.key : undefined;
+            if (!ANNUNCIATOR_KEYS.includes(key)) {
+              errors.push(`"annunciators.lamps": unknown lamp ${JSON.stringify(key ?? l)} (allowed: ${ANNUNCIATOR_KEYS.join(", ")}).`);
+            } else if (seen.has(key)) {
+              errors.push(`"annunciators.lamps": "${key}" listed twice.`);
+            } else if (isPlainObject(l) && l.label !== undefined && (typeof l.label !== "string" || !l.label.trim())) {
+              errors.push(`"annunciators.lamps": label of "${key}" must be a non-empty string.`);
+            }
+            seen.add(key);
+          }
+        }
+      }
+    }
+  }
+
   const seenIds = new Map(); // id -> location where it was first used
   const toggleIds = new Set();
   const requiring = []; // [wRef, widget] - "requires" is checked after all ids are known
@@ -185,6 +219,13 @@ function validateConfig(config, keyEnum) {
           errors.push(`${wRef}: "action" must be an SC action name (e.g. "v_power_toggle_weapons").`);
         }
 
+        // "global": state belongs to the player, not the ship - not reset or
+        // swapped on ship changes (camera view, v2.21)
+        if (w?.global !== undefined) {
+          if (typeof w.global !== "boolean") errors.push(`${wRef}: "global" must be true or false.`);
+          else if (w.type !== "toggle" && w.type !== "cycle") errors.push(`${wRef}: "global" is only supported on toggles and cycles.`);
+        }
+
         // "onFoot": widget stays usable while the telemetry says the player
         // is not seated (all others are locked then, v2.20)
         if (w?.onFoot !== undefined && typeof w.onFoot !== "boolean") {
@@ -212,6 +253,27 @@ function validateConfig(config, keyEnum) {
           );
         }
 
+        // "cycle" (v2.21): several states the key steps through in order
+        // (camera view 1ST -> 3RD -> ...); "initial" = index into "states"
+        if (w?.type === "cycle") {
+          const st = w.states;
+          if (
+            !Array.isArray(st) || st.length < 2 || st.length > MAX_CYCLE_STATES ||
+            !st.every((x) => typeof x === "string" && x.trim())
+          ) {
+            errors.push(`${wRef}: "states" must be a list of 2-${MAX_CYCLE_STATES} labels (e.g. ["1ST", "3RD"]).`);
+          } else if (new Set(st).size !== st.length) {
+            errors.push(`${wRef}: "states" must not contain duplicates.`);
+          } else if (
+            w.initial !== undefined &&
+            !(Number.isInteger(w.initial) && w.initial >= 0 && w.initial < st.length)
+          ) {
+            errors.push(`${wRef}: "initial" must be a state index 0-${st.length - 1}.`);
+          }
+        } else if (w?.states !== undefined) {
+          errors.push(`${wRef}: "states" is only supported on cycles.`);
+        }
+
         // "initial" is coerced with Boolean() at runtime, so a well-meant
         // string like "false" would silently become true - warn about it.
         if (
@@ -235,7 +297,12 @@ function validateConfig(config, keyEnum) {
           );
         }
 
-        if (!Array.isArray(w?.keys) || w.keys.length === 0) {
+        // Indicator (v2.22): a toggle with "telemetry" and no "keys" only
+        // shows the game state (coolers, life support: no keybinds in SC)
+        const indicator = w?.type === "toggle" && w?.keys === undefined && w?.telemetry !== undefined;
+        if (indicator) {
+          if (w.action !== undefined) errors.push(`${wRef}: "action" needs "keys" (an indicator sends nothing).`);
+        } else if (!Array.isArray(w?.keys) || w.keys.length === 0) {
           errors.push(`${wRef}: "keys" is missing or empty.`);
         } else {
           for (const k of unknownKeys(w.keys, keyEnum)) {

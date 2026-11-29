@@ -103,7 +103,7 @@ test("path next to Game.log; actions of a config (widgets + effects)", () => {
   const p = actionmapsPathFor(path.join("G:", "SC", "LIVE", "Game.log"));
   assert.strictEqual(p, path.join("G:", "SC", "LIVE", "user", "client", "0", "Profiles", "default", "actionmaps.xml"));
   const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "config.json"), "utf-8"));
-  assert.deepStrictEqual(actionsOfConfig(cfg).sort(), [...POWER].sort());
+  assert.deepStrictEqual(actionsOfConfig(cfg).sort(), [...POWER, "v_view_cycle_fwd"].sort());
 });
 
 console.log(`\nactionmaps: ${passed} tests passed`);
