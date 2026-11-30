@@ -44,7 +44,6 @@ export default {
 
   button: {
     radius: 0,
-    borderWidth: 1.5,
     border: "lineDim",
     background: "surface",
     text: "line",

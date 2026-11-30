@@ -61,7 +61,7 @@ export default {
     corner: "round",          // "round" | "chamfer" (cut corners)
     radius: 28,               // round: pill
     cut: 10,                  // chamfer: corner cut in px
-    borderWidth: 1.5,
+    borderWidth: 2,
     border: "lineDim",
     background: "surface",    // chamfer: must be opaque (see shape.js)
     text: "text",

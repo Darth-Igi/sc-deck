@@ -37,7 +37,7 @@ export default {
 
   button: {
     radius: 6,
-    borderWidth: 1.5,
+    borderWidth: 2,
     border: "line",
     background: "surface",
     text: "line",

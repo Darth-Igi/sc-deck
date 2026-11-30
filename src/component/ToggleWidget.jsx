@@ -73,7 +73,7 @@ const ToggleSwitch = styled(Switch, {
     },
     '& .MuiSwitch-track': {
       borderRadius: tg.trackRadius,
-      border: "1px solid",
+      border: "3px solid",
       borderColor: c(tg.trackBorder),
       boxShadow: trackGlow,
       opacity: 1,

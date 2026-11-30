@@ -59,7 +59,7 @@ export default function ButtonWidget({ widget }) {
           corner: b.corner,
           radius: b.radius,
           cut: b.cut,
-          borderWidth: hasError ? 2 : b.borderWidth,
+          borderWidth: hasError ? 3 : b.borderWidth,
           border,
           fill: pressed ? accent : c(b.background),
         }),
