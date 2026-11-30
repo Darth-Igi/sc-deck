@@ -43,7 +43,6 @@ export default {
 
   button: {
     radius: 8,
-    borderWidth: 1.5,
     border: "blue",
     background: "surface",
     text: "blueText",

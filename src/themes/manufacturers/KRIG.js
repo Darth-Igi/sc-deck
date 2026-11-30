@@ -14,7 +14,7 @@ export default {
     surfaceStrong: "rgba(30, 72, 62, 0.7)",  // title bar (dark teal)
     text: "#ebe8da",                        // warm white
     textDim: "rgba(235, 232, 218, 0.55)",
-    active: "#5fe0c0",                      // teal ON thumb
+    active: "#73fcd7",                      // teal ON thumb
     activeText: "#0a1512",
     danger: "#e0473f",
     dangerFill: "rgba(224, 71, 63, 0.4)",
@@ -22,7 +22,7 @@ export default {
     warnFill: "rgba(240, 200, 90, 0.4)",
     // extra KRIG roles
     beige: "#d6d0b8",                       // button rims, power bars
-    offTrack: "rgba(105, 115, 110, 0.75)",
+    offTrack: "#546d5a",
   },
 
   radius: 8,
@@ -39,7 +39,6 @@ export default {
 
   button: {
     radius: 28,
-    borderWidth: 2,
     border: "beige",
     background: "surface",
     text: "text",
@@ -60,7 +59,7 @@ export default {
   toggle: {
     accent: "active",
     onTrack: "offTrack",
-    onTrackBorder: "transparent",
+    onTrackBorder: "#83a485",
     offThumb: "text",
     offThumbBorder: "transparent",
     trackBorder: "rgba(235, 232, 218, 0.7)",
