@@ -6,7 +6,7 @@ export default {
   colors: {
     bg: "#0e161e",
     panelBg: "rgb(19 32 40)",
-    line: "#9cb9c4",                        // teal lines
+    line: "#9cb9c4",                        // grey-blue lines
     lineDim: "rgba(181, 195, 199, 1)",
     glow: "rgba(95, 208, 220, 0.12)",
     innerGlow: "rgba(95, 208, 220, 0.03)",
