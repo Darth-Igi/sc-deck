@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("scDeck", {
   getConfig: () => ipcRenderer.invoke("get-config"),
   sendHotkey: (keys, holdMs) => ipcRenderer.invoke("send-hotkey", keys, holdMs),
+  // Held keys (BOOST): down until releaseKeys (main.js watchdog: 15 s max)
+  holdKeys: (keys) => ipcRenderer.invoke("hold-keys", keys),
+  releaseKeys: () => ipcRenderer.invoke("release-keys"),
   quitApp: () => ipcRenderer.invoke("quit-app"),
   // Per-ship toggle memory survives app restarts (userData/deck-state.json)
   getDeckState: () => ipcRenderer.invoke("get-deck-state"),

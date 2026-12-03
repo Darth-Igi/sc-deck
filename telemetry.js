@@ -12,8 +12,10 @@
 //   while (vehicle: not seated) or a lost stream means UNKNOWN - those paths
 //   are sent as null, so the deck falls back to its assumed state.
 // - Only discrete, non-repeated leaves are forwarded (bool/enum/string/int).
-//   Floats change every frame and are not needed for toggles yet; repeated
-//   lists (weapons[], countermeasures[]) and force feedback are skipped too.
+//   Floats change every frame: only the ones in FLOAT_LEAVES are forwarded,
+//   rounded to their step (boost reserve in 1 % steps, v2.23). Repeated
+//   lists are skipped, except KEYED_LISTS: one entry per enum value, flattened
+//   to "weapons.countermeasures.decoy.amount" (v2.23). Force feedback too.
 //
 // Deliberately free of Electron dependencies so it can be unit-tested with
 // plain Node (test/telemetry.test.js), including a real local gRPC server.
@@ -38,6 +40,54 @@ const SKIPPED_KINDS = new Set(["float", "double", "bytes"]);
 const SKIPPED_PATHS = new Set(["actor.state.uec_balance"]);
 const SKIPPED_PREFIXES = ["force_feedback."];
 
+// Floats that ARE forwarded, rounded to the given step so a value only
+// changes when the display would (v2.23)
+const FLOAT_LEAVES = {
+  "vehicle.state.flight.instruments.boost.reserves": 0.01,
+};
+
+// Repeated messages with one entry per enum value: each enum value becomes a
+// path segment (prefix stripped, lower case), e.g. countermeasures[] with
+// { type: COUNTERMEASURE_TYPE_DECOY, amount: 48 } ->
+// "weapons.countermeasures.decoy.amount": 48. A missing entry while the
+// block is present reads as the proto3 default (0).
+const KEYED_LISTS = {
+  "weapons.countermeasures": { key: "type", prefix: "COUNTERMEASURE_TYPE_" },
+};
+
+const roundTo = (v, step) => Number((Math.round(v / step) * step).toFixed(6));
+
+// Leaves of a KEYED_LISTS entry: <list>.<enum value>.<scalar field>
+function keyedLeaves(elem, list, spec, out) {
+  const keyField = elem.fields[spec.key];
+  keyField?.resolve();
+  if (!(keyField?.resolvedType instanceof protobuf.Enum)) return;
+  for (const name of Object.keys(keyField.resolvedType.values)) {
+    if (!name.startsWith(spec.prefix)) continue;
+    const seg = name.slice(spec.prefix.length).toLowerCase();
+    if (seg === "unspecified") continue;
+    for (const f of elem.fieldsArray) {
+      f.resolve();
+      if (f.name === spec.key || f.repeated || f.map || f.resolvedType instanceof protobuf.Type) continue;
+      const kind = f.resolvedType instanceof protobuf.Enum ? "enum" : f.type;
+      if (SKIPPED_KINDS.has(kind)) continue;
+      out[`${list}.${seg}.${f.name}`] = kind;
+    }
+  }
+}
+
+/** Value of a leaf path in a decoded frame (KEYED_LISTS aware). */
+function readLeaf(obj, path) {
+  for (const [list, spec] of Object.entries(KEYED_LISTS)) {
+    if (!path.startsWith(`${list}.`)) continue;
+    const [seg, field] = path.slice(list.length + 1).split(".");
+    const want = `${spec.prefix}${seg.toUpperCase()}`;
+    const entry = (valueAt(obj, list) || []).find((e) => e?.[spec.key] === want);
+    return entry ? entry[field] : undefined;
+  }
+  return valueAt(obj, path);
+}
+
 /**
  * All forwarded leaf paths of the stream response, grouped by top-level
  * block: { vehicle: { "vehicle.state.power.weapons": "bool", ... }, ... }.
@@ -50,13 +100,18 @@ function leafPathsOf(Response) {
     const inner = new Set(seen).add(type.fullName);
     for (const f of type.fieldsArray) {
       f.resolve();
-      if (f.repeated || f.map) continue;
       const p = `${prefix}${f.name}`;
+      if (f.repeated && KEYED_LISTS[p] && f.resolvedType instanceof protobuf.Type) {
+        keyedLeaves(f.resolvedType, p, KEYED_LISTS[p], out);
+        continue;
+      }
+      if (f.repeated || f.map) continue;
       if (f.resolvedType instanceof protobuf.Type) {
         walk(f.resolvedType, `${p}.`, inner, out);
       } else {
         const kind = f.resolvedType instanceof protobuf.Enum ? "enum" : f.type;
-        if (SKIPPED_KINDS.has(kind) || SKIPPED_PATHS.has(p)) continue;
+        if (SKIPPED_KINDS.has(kind) && !(p in FLOAT_LEAVES)) continue;
+        if (SKIPPED_PATHS.has(p)) continue;
         if (SKIPPED_PREFIXES.some((s) => p.startsWith(s))) continue;
         out[p] = kind;
       }
@@ -127,8 +182,9 @@ function createFrameDiffer(root) {
       }
       absentFor[block] = 0;
       for (const [p, kind] of Object.entries(leaves)) {
-        const v = valueAt(msg, p);
-        const next = v === undefined || v === null ? defaultOf(kind) : v;
+        const v = readLeaf(msg, p);
+        let next = v === undefined || v === null ? defaultOf(kind) : v;
+        if (p in FLOAT_LEAVES) next = roundTo(next, FLOAT_LEAVES[p]);
         if (values[p] !== next) {
           values[p] = next;
           changes[p] = next;

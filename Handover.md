@@ -1,6 +1,6 @@
 # SC Deck – Projekt-Handoff
 
-Stand: v2.17.2 (Build-Fix: `actionmaps.js` fehlte im Paket; v2.17.1: Flight Ready wirkt jedes Mal, `once` aus der Config
+Stand: v2.23 (Boost-Widget, Gegenmaßnahmen mit Bestand, Panel-Stapeln; Details 6d/§11.0). Älter: v2.17.2 (Build-Fix: `actionmaps.js` fehlte im Paket; v2.17.1: Flight Ready wirkt jedes Mal, `once` aus der Config
 genommen – Praxistest; v2.17: Master-Power: WPN/THR/SHLD hängen per `requires` an POWER; v2.16: Phase C: Tastatur- und Joystick-Eingaben schalten die
 Power-Toggles über die SC-Belegungen aus `actionmaps.xml`, Flight Ready
 schaltet alles ein, Power startet aus; v2.15: Phase B, Eingaben mitlesen;
@@ -812,6 +812,48 @@ zehn, aber konfigurierbar.
 - Tests: `test/annunciators.test.mjs`, Validierung (Indikator, Lampen),
   `telemetry.render.test.py` Teil 4 (Lampen, Indikatoren, Dimmen zu Fuß).
 
+### Phase 3b (v2.23, 2026-12-03): Boost, Gegenmaßnahmen, Layout
+
+Nutzerentscheidungen: HUD-Widget **ganz raus** (Tastatur-Hook pausiert bei
+Telemetrie dadurch wieder); Treibstoff **nicht**; Raketen **ganz weg**
+(4.10 meldet weder Modus noch Bestand noch gewählten Typ – nur Aktionen);
+Boost als Anzeige + Button; Gegenmaßnahmen: Bestand + Buttons FLARE, CHAFF,
+BOTH. Tasten = SC-Tastatur-Defaults (Nutzer hat diese Aktionen nur auf dem
+Stick): Boost `LeftShift` (`v_afterburner`), Flare `H`
+(`v_weapon_countermeasure_decoy_launch`), Chaff `J` (`…_noise_launch`).
+
+- **Telemetrie** (`telemetry.js`): `FLOAT_LEAVES` – ausgewählte Floats
+  werden weitergereicht, gerundet auf ihren Schritt
+  (`boost.reserves` in 1-%-Schritten). `KEYED_LISTS` – Listen mit einem
+  Eintrag je Enum-Wert werden flach: `weapons.countermeasures.decoy.amount`
+  (DECOY = Flare), `….noise.amount` (NOISE = Chaff). Fehlt der Eintrag bei
+  vorhandenem Block → 0 (kurz nach dem Hinsetzen, dann der echte Wert).
+- **Widget `boost`** (`BoostWidget.jsx`): Halten = Taste unten (Pointer
+  Capture: Wegrutschen lässt nicht los, nur Abheben). Balken = Reserve,
+  leuchtet bei `engaged`, `danger` bei `critical`, gestrichelt ohne Daten.
+  Main: IPC `hold-keys`/`release-keys` über dieselbe Tasten-Queue, nur eine
+  gehaltene Kombi, **Watchdog 15 s**, Loslassen bei Reload/Absturz/Quit.
+  Bekannt: Während Boost gehalten wird, kommt ein Deck-Tap als Shift+Taste
+  im Spiel an (wie auf der echten Tastatur).
+- **Button-Option `count`** (Pfad oder Liste): Zahl(en) unter dem Label
+  (`48 · 5` bei BOTH), alles 0 → gedimmt, Zahl in `danger`; Tap sendet
+  trotzdem. BOTH = `["H", "J"]` als Akkord (beide Aktionen feuern).
+- **Layout-Optionen**: Panel `stack: true` (unter das vorige Panel, gleiche
+  Spalte; Spaltenbreite = breitestes Panel), `weight` (Breitenfaktor statt
+  Spaltenzahl, auch < 1), `columnWidth` (max. Spaltenbreite bei `rows`, px).
+  Widget `spaceBefore: true` (Abstand oben, 48 px), Button `span: n` (über n
+  Spalten). Button mit `accent` zeigt die Farbe jetzt auch in Ruhe (Rahmen +
+  Schrift) – betrifft auch SELF DESTRUCT.
+- **SHIP-Seite** (nach Nutzer-Feedback): POWER MANAGEMENT (`columnWidth` 130,
+  `weight` 2) | SYSTEM (`weight` 0.6 ≈ alte Breite; POWER, RESET, Abstand,
+  BOOST) | COUNTERMEASURES (`columns` 2: FLARE + CHAFF nebeneinander, BOTH
+  darunter über beide Spalten, rot = „Panik-Knopf“; Panel-Option `gap` 5 =
+  40 px Abstand gegen Vertippen, Default 2 = 16 px) | DOORS über LIGHTS
+  (`weight` 1.9). Seite FLIGHT: Panel DISPLAY nur noch NAV F.
+- Tests: `test/displayValues.test.mjs`, Validierung, Differ (Fixture: 48/5),
+  `test/combat.render.test.py` (Layout, Balken, Halten/Loslassen, Zählen,
+  Dimmen; optional Screenshot-Ordner als Argument).
+
 ### Plan danach (Vorschläge vom 2026-11-26, vom Nutzer noch nicht im Detail abgenommen)
 
 - ~~**Phase 2:**~~ erledigt in v2.19 (oben). Ursprünglich: Schiff/Theme aus `vehicle.state.name/class_name/manufacturer`,
@@ -1095,32 +1137,24 @@ Hold ist kein zweites Toggle).
 
 ## 11. Offene/nächste Schritte
 
-0. **Stand 2026-11-29 – hier weitermachen.** v2.20 committet (`ef5ff6f`).
-   **v2.22 committet (`8a7b07c`)** (enthält das nie einzeln committete
-   v2.21: Cycle-Widget, reparierte UI-Suiten; dazu Fixes aus dem
-   Praxistest und Phase 3). 184 Unit-Tests + 5 UI-Suiten grün.
+0. **Stand 2026-12-03 – hier weitermachen.** v2.23 gebaut, **nicht
+   committet** (Boost, Gegenmaßnahmen, Layout-Umbau, HUD entfernt – Abschnitt
+   6d „Phase 3b“). 187+ Unit-Tests + 6 UI-Suiten grün.
 
-   Praxistest v2.21 (Nutzer): Tap ok; Halten korrigiert ohne Taste (so
-   gewollt); **F4 auf der Tastatur nicht synchron** → v2.22 `action`;
-   **nach Schiffswechsel wieder 1ST** → v2.22 `global`. Bett zählt nicht
-   als Sitz (Aurora, m80).
+   Praxistest v2.22 (Nutzer, 2026-12-03): F4 synchron ✓, Indikatoren ✓,
+   Warnlampen ✓; HUD nach Schiffswechsel wieder zurückgesetzt → erledigt
+   durch Entfernen des HUD-Widgets.
 
    **Aufgaben Nutzer:**
-   - [ ] Praxistest v2.22: F4 auf Tastatur/Stick im Sitz → HUD wechselt
-     mit; Schiffswechsel behält die Ansicht; Indikatoren RADAR/COOLER/
-     LIFE SUP folgen dem MFD, Tap macht nichts; Warnlampen-Reihe zeigt den
-     Cockpit-Zustand (stehend blass/gestrichelt).
-   - [ ] Test mit `"telemetry": { "enabled": false }`.
-   - [ ] Entscheiden: Tastatur-Hook läuft wegen F4 jetzt auch bei
-     Telemetrie dauerhaft – ok, oder lieber nur Stick-Button 16 nutzen
-     und `action` am HUD weglassen (dann pausiert der Hook wieder)?
+   - [ ] Praxistest v2.23: BOOST halten → Schiff boostet, Balken sinkt,
+     Loslassen beendet; FLARE/CHAFF/BOTH lösen aus, Zahlen zählen runter,
+     leer = gedimmt; Layout auf dem Edge ok (Gewichte in `config.json`).
+   - [ ] Test mit `"telemetry": { "enabled": false }` (weiter offen).
 
    **Aufgaben Agent:**
-   - [x] v2.22 committet (`8a7b07c`, auf Zuruf vor dem Praxistest; Warnlampen danach größer gemacht).
-   - [ ] Später: Treibstoff H₂ (`flight.instruments.hydrogen_fuel`,
-     Float – Differ muss Floats gedrosselt weiterreichen, bisher werden
-     sie übersprungen), Boost, Gegenmaßnahmen; Pips, falls ein Patch sie
-     liefert.
+   - [ ] v2.23 committen, wenn der Nutzer es sagt.
+   - [ ] Später: Raketen, sobald ein Patch Modus/Bestand liefert (bei jedem
+     Patch `schema.txt` prüfen); Pips ebenso.
 1. ~~Praxistest Default-Patterns~~ → Game.log-Tracking läuft produktiv
    (Config enabled mit echtem Pfad + Handle). Bei Patch-Drift: echte
    Log-Zeilen mit `DEFAULT_PATTERNS` abgleichen, per Config überschreiben.

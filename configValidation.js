@@ -3,7 +3,7 @@
 
 const { MAX_HOLD_MS } = require("./scancodeSender");
 
-const VALID_TYPES = ["button", "toggle", "cycle"];
+const VALID_TYPES = ["button", "toggle", "cycle", "boost"];
 // warning lamps of the game telemetry (vehicle.state.annunciators.*), same
 // list as src/annunciators.js (ESM, not requirable from here)
 const ANNUNCIATOR_KEYS = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
@@ -194,6 +194,30 @@ function validateConfig(config, keyEnum) {
       if (panel?.rows !== undefined && !isPositiveInt(panel.rows)) {
         errors.push(`${panelRef}: "rows" must be a whole number >= 1.`);
       }
+      // Layout (v2.23): "stack" puts the panel below the previous one,
+      // "weight" overrides its column width factor, "columnWidth" the max
+      // width of a "rows" column in px
+      if (panel?.stack !== undefined) {
+        if (typeof panel.stack !== "boolean") errors.push(`${panelRef}: "stack" must be true or false.`);
+        else if (panel.stack && pli === 0) errors.push(`${panelRef}: "stack" needs a panel before it on the page.`);
+      }
+      if (panel?.weight !== undefined && !(typeof panel.weight === "number" && panel.weight > 0 && panel.weight <= 20)) {
+        errors.push(`${panelRef}: "weight" must be a number > 0 (column width factor).`);
+      }
+      if (panel?.gap !== undefined) {
+        if (!(Number.isInteger(panel.gap) && panel.gap >= 0 && panel.gap <= 12)) {
+          errors.push(`${panelRef}: "gap" must be a whole number 0-12 (units of 8 px).`);
+        } else if (panel.rows !== undefined) {
+          errors.push(`${panelRef}: "gap" only applies to panels with "columns".`);
+        }
+      }
+      if (panel?.columnWidth !== undefined) {
+        if (!(Number.isInteger(panel.columnWidth) && panel.columnWidth >= 40 && panel.columnWidth <= 1000)) {
+          errors.push(`${panelRef}: "columnWidth" must be a whole number of pixels (40-1000).`);
+        } else if (panel.rows === undefined) {
+          errors.push(`${panelRef}: "columnWidth" only applies to panels with "rows".`);
+        }
+      }
       if (!Array.isArray(panel?.widgets) || panel.widgets.length === 0) {
         errors.push(`${panelRef}: "widgets" is missing or empty.`);
         return;
@@ -230,6 +254,28 @@ function validateConfig(config, keyEnum) {
         // is not seated (all others are locked then, v2.20)
         if (w?.onFoot !== undefined && typeof w.onFoot !== "boolean") {
           errors.push(`${wRef}: "onFoot" must be true or false.`);
+        }
+
+        // "count" (v2.23, buttons): telemetry number(s) shown on the button
+        // (countermeasures left)
+        if (w?.count !== undefined) {
+          const list = Array.isArray(w.count) ? w.count : [w.count];
+          if (w.type !== "button") errors.push(`${wRef}: "count" is only supported on buttons.`);
+          else if (!list.length || list.length > 4 || !list.every(isTelemetryPath)) {
+            errors.push(`${wRef}: "count" must be a field path (or a list of up to 4) like "weapons.countermeasures.decoy.amount".`);
+          }
+        }
+
+        // "span" (v2.23): widget spans that many columns of a grid panel
+        if (w?.span !== undefined) {
+          if (!(Number.isInteger(w.span) && w.span >= 1 && w.span <= 6)) errors.push(`${wRef}: "span" must be a whole number 1-6.`);
+          else if (w.type !== "button") errors.push(`${wRef}: "span" is only supported on buttons.`);
+          else if (panel.rows !== undefined) errors.push(`${wRef}: "span" only applies to panels with "columns".`);
+        }
+
+        // "spaceBefore" (v2.23): extra gap above the widget
+        if (w?.spaceBefore !== undefined && typeof w.spaceBefore !== "boolean") {
+          errors.push(`${wRef}: "spaceBefore" must be true or false.`);
         }
 
         // "telemetry": live value that overrides the assumed toggle state

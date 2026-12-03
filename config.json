@@ -164,7 +164,9 @@
               "telemetry": "vehicle.state.power.life_support",
               "initial": false
             }
-          ]
+          ],
+          "columnWidth": 130,
+          "weight": 2
         },
         {
           "id": "power-system",
@@ -189,8 +191,60 @@
               "keys": [
                 "F8"
               ]
+            },
+            {
+              "type": "boost",
+              "id": "boost",
+              "label": "BOOST",
+              "keys": [
+                "LeftShift"
+              ],
+              "spaceBefore": true
             }
-          ]
+          ],
+          "weight": 0.6
+        },
+        {
+          "id": "countermeasures",
+          "title": "COUNTERMEASURES",
+          "columns": 2,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "cm-flare",
+              "label": "FLARE",
+              "keys": [
+                "H"
+              ],
+              "count": "weapons.countermeasures.decoy.amount"
+            },
+            {
+              "type": "button",
+              "id": "cm-chaff",
+              "label": "CHAFF",
+              "keys": [
+                "J"
+              ],
+              "count": "weapons.countermeasures.noise.amount"
+            },
+            {
+              "type": "button",
+              "id": "cm-both",
+              "label": "BOTH",
+              "keys": [
+                "H",
+                "J"
+              ],
+              "count": [
+                "weapons.countermeasures.decoy.amount",
+                "weapons.countermeasures.noise.amount"
+              ],
+              "span": 2,
+              "accent": "danger"
+            }
+          ],
+          "weight": 1,
+          "gap": 5
         },
         {
           "id": "doors",
@@ -217,7 +271,8 @@
               ],
               "initial": true
             }
-          ]
+          ],
+          "weight": 1.9
         },
         {
           "id": "lights",
@@ -245,7 +300,9 @@
               "initial": false,
               "telemetry": "vehicle.state.flight.settings.flight_light_amplification"
             }
-          ]
+          ],
+          "stack": true,
+          "weight": 1.9
         }
       ]
     },
@@ -347,23 +404,8 @@
         {
           "id": "display",
           "title": "DISPLAY",
-          "columns": 2,
+          "columns": 1,
           "widgets": [
-            {
-              "type": "cycle",
-              "id": "hud",
-              "label": "HUD",
-              "keys": [
-                "F4"
-              ],
-              "action": "v_view_cycle_fwd",
-              "global": true,
-              "states": [
-                "1ST",
-                "3RD"
-              ],
-              "initial": 0
-            },
             {
               "type": "button",
               "id": "navf",

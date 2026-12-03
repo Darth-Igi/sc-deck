@@ -158,6 +158,9 @@ function createWindow() {
   // reloaded window gets the replayed startup events too (which prime
   // "which ship are we in"; the freshly loaded UI is at its initial state,
   // so replaying is harmless).
+  // a reload drops the page that held a key (BOOST)
+  mainWindow.webContents.on("did-start-loading", () => enqueueKeys(releaseHeld));
+  mainWindow.webContents.on("render-process-gone", () => enqueueKeys(releaseHeld));
   mainWindow.webContents.on("did-finish-load", () => {
     restartGameLog();
     updateInputBindings();
@@ -463,6 +466,7 @@ function updateTelemetry() {
 ipcMain.handle("get-telemetry", () => ({ status: telemetryStatus, values: telemetryValues }));
 
 app.on("will-quit", () => {
+  releaseHeldNow();
   if (telemetryClient) telemetryClient.stop();
   globalShortcut.unregisterAll();
   clearTimeout(watchDebounce); // pending debounce must not fire into teardown
@@ -558,9 +562,14 @@ ipcMain.handle("send-hotkey", (_event, keys, holdMs) => {
     return { ok: false, error: "Invalid hold duration" };
   }
 
+  return enqueueKeys(() => doSendKeys(keys, holdMs));
+});
+
+// Runs a key job after all earlier ones; resolves to { ok, error? }
+function enqueueKeys(fn) {
   const job = hotkeyQueue.then(async () => {
     try {
-      await doSendKeys(keys, holdMs);
+      await fn();
       return { ok: true };
     } catch (err) {
       console.error("Failed to send hotkey:", err);
@@ -570,4 +579,47 @@ ipcMain.handle("send-hotkey", (_event, keys, holdMs) => {
   // Keep the queue going regardless of job outcome (errors are in the result)
   hotkeyQueue = job.then(() => {});
   return job;
+}
+
+// ---- Held keys (v2.23, BOOST): down while the finger is on the widget ----
+// One combo at a time. A watchdog releases it after MAX_HELD_MS, and it is
+// released on reload/quit - a renderer must never park a key forever.
+const MAX_HELD_MS = 15000;
+let held = null; // { keys, timer }
+
+async function releaseHeld() {
+  if (!held) return;
+  const { keys, timer } = held;
+  held = null;
+  clearTimeout(timer);
+  await scancodeSender.releaseCombo(keys);
+}
+
+ipcMain.handle("hold-keys", (_event, keys) => {
+  if (
+    !Array.isArray(keys) ||
+    keys.length === 0 ||
+    keys.length > 4 ||
+    !keys.every((k) => typeof k === "string" && k.length <= 32)
+  ) {
+    return { ok: false, error: "Invalid key list" };
+  }
+  return enqueueKeys(async () => {
+    if (!scancodeSender) throw new Error(scancodeLoadError || "Key dispatch not available");
+    if (!canSendViaScancodes(keys)) throw new Error(`Unknown key(s): ${keys.join(", ")}`);
+    await releaseHeld();
+    await scancodeSender.pressCombo(keys);
+    held = {
+      keys,
+      timer: setTimeout(() => enqueueKeys(releaseHeld), MAX_HELD_MS),
+    };
+  });
 });
+
+ipcMain.handle("release-keys", () => enqueueKeys(releaseHeld));
+
+// Best effort on teardown: the ups are synchronous SendInput calls, only
+// the spacing between them awaits
+function releaseHeldNow() {
+  if (held && scancodeSender) releaseHeld().catch(() => {});
+}

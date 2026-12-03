@@ -237,7 +237,22 @@ function createScancodeSender(opts = {}) {
     }
   }
 
-  return { sendCombo };
+  /** Held keys (v2.23, BOOST): only the downs (in order) or only the ups
+   * (reversed), spaced like sendCombo. The caller must release - main.js
+   * guards that with a watchdog. */
+  async function sendHalf(keys, up) {
+    const seq = buildInputSequence(keys).filter((ev) => ev.up === up);
+    for (let i = 0; i < seq.length; i++) {
+      sendOne(seq[i]);
+      if (i < seq.length - 1) await sleep(keyDelayMs);
+    }
+  }
+
+  return {
+    sendCombo,
+    pressCombo: (keys) => sendHalf(keys, false),
+    releaseCombo: (keys) => sendHalf(keys, true),
+  };
 }
 
 module.exports = {
