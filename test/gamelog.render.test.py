@@ -163,7 +163,7 @@ with sync_playwright() as p:
             return [Math.abs((a.left + a.right) - (b.left + b.right)) / 2,
                     Math.abs((a.top + a.bottom) - (b.top + b.bottom)) / 2];
         })""")
-        panels = pg.evaluate("document.querySelector('[data-logo]').parentElement.parentElement.children.length")
+        panels = pg.evaluate("document.querySelectorAll('[data-panel]').length")
         assert len(offsets) == panels, f"expected one logo per panel, got {len(offsets)} for {panels}"
         assert all(dx < 1 and dy < 1 for dx, dy in offsets), f"logos must be centered: {offsets}"
     else:

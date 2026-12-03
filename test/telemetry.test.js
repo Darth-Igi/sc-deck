@@ -66,6 +66,22 @@ test("leaf paths: discrete fields only, no floats/repeated/force feedback/aUEC",
   assert.ok(!("events" in blocks));
 });
 
+test("v2.23: boost reserve (rounded float) and countermeasures (keyed list) are forwarded", () => {
+  const blocks = leafPathsOf(root.lookupType("sc.game.telemetry.v1.TelemetryStreamResponse"));
+  const all = Object.assign({}, ...Object.values(blocks));
+  assert.strictEqual(all["vehicle.state.flight.instruments.boost.reserves"], "float");
+  assert.strictEqual(all["weapons.countermeasures.decoy.amount"], "uint32");
+  assert.strictEqual(all["weapons.countermeasures.noise.amount"], "uint32");
+  assert.ok(!("weapons.countermeasures.unspecified.amount" in all));
+  assert.ok(!("vehicle.state.flight.instruments.boost.output" in all), "other floats stay skipped");
+  const differ = createFrameDiffer(root);
+  assert.deepStrictEqual(historyOf(differ, frames, "weapons.countermeasures.decoy.amount").filter((v) => v), [48]);
+  const differ2 = createFrameDiffer(root);
+  const res = historyOf(differ2, frames, "vehicle.state.flight.instruments.boost.reserves");
+  assert.strictEqual(res[0], 1);
+  for (const v of res.filter((x) => x !== null)) assert.strictEqual(v, Math.round(v * 100) / 100);
+});
+
 test("fixture is sanitized (no aUEC balance)", () => {
   const R = root.lookupType("sc.game.telemetry.v1.TelemetryStreamResponse");
   for (const f of frames) {
@@ -142,7 +158,7 @@ test("inputCoveredByTelemetry: hook may pause only if all input toggles are boun
   const real = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "config.json"), "utf8"));
   // the HUD cycle tracks F4 (v_view_cycle_fwd) - no telemetry field, so
   // the hook has to keep running for it
-  assert.strictEqual(inputCoveredByTelemetry(real), false, "bundled config: HUD needs the hook");
+  assert.strictEqual(inputCoveredByTelemetry(real), true, "bundled config (v2.23, HUD removed): hook pauses again");
   const view = { type: "cycle", id: "hud", keys: ["F4"], action: "v_view_cycle_fwd", states: ["1ST", "3RD"] };
   assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, view])), false);
   assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, { ...view, action: undefined }])), true, "cycle without action");

@@ -4,11 +4,13 @@ import { themeColor } from "../themes/resolve";
 import ButtonWidget from "./ButtonWidget";
 import ToggleWidget from "./ToggleWidget";
 import CycleWidget from "./CycleWidget";
+import BoostWidget from "./BoostWidget";
 
 const WIDGETS = {
   button: ButtonWidget,
   toggle: ToggleWidget,
   cycle: CycleWidget,
+  boost: BoostWidget,
 };
 
 // Grouped panel with cyan border and title, like SAFETIES /
@@ -98,6 +100,7 @@ export default function Panel({ panel }) {
 
   return (
     <Box
+      data-panel={panel.id}
       sx={{
         position: "relative",
         border: `1px solid ${c(p.border)}`,
@@ -109,6 +112,9 @@ export default function Panel({ panel }) {
         display: "flex",
         flexDirection: "column",
         minWidth: 0,
+        // stacked panels (v2.23) share their column's height
+        flex: 1,
+        minHeight: 0,
         transition: `background ${fade}, border-color ${fade}, box-shadow ${fade}`,
       }}
     >
@@ -149,7 +155,8 @@ export default function Panel({ panel }) {
                 // centered columns like the cockpit's power bars
                 gridTemplateRows: `repeat(${panel.rows}, minmax(0, 1fr))`,
                 gridAutoFlow: "column",
-                gridAutoColumns: "minmax(0, 200px)",
+                // "columnWidth" (v2.23): narrower columns, e.g. power
+                gridAutoColumns: `minmax(0, ${panel.columnWidth || 200}px)`,
                 justifyContent: "center",
                 alignContent: "stretch",
                 columnGap: 6,
@@ -159,7 +166,8 @@ export default function Panel({ panel }) {
               }
             : {
                 gridTemplateColumns: `repeat(${panel.columns || 3}, 1fr)`,
-                gap: 2,
+                // "gap" (v2.23): wider spacing against mistaps (countermeasures)
+                gap: panel.gap ?? 2,
                 alignContent: "start",
               }),
         }}

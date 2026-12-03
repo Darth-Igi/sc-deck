@@ -345,6 +345,34 @@ export const useDeckStore = create((set, get) => ({
     if (result) set({ toggleStates: result.toggleStates });
   },
 
+  // BOOST (v2.23): key down while the finger is on the widget. Only one
+  // held combo at a time (main.js); the main process releases it after 15 s
+  // at the latest. heldId lights the widget meanwhile.
+  heldId: null,
+  holdKeysDown: async (widget) => {
+    if (isLockedOnFoot(get(), widget)) {
+      await get()._sendKeys(widget); // only shows the lock (sends nothing)
+      return;
+    }
+    set({ heldId: widget.id, errorId: null });
+    const result = await window.scDeck.holdKeys(widget.keys);
+    if (!result.ok) {
+      set({
+        heldId: null,
+        errorId: widget.id,
+        lastError: { message: `${widget.label}: ${result.error}`, time: new Date().toLocaleTimeString() },
+      });
+      setTimeout(() => {
+        if (get().errorId === widget.id) set({ errorId: null });
+      }, 500);
+    }
+  },
+  holdKeysUp: async (widget) => {
+    if (get().heldId !== widget.id) return;
+    set({ heldId: null });
+    await window.scDeck.releaseKeys();
+  },
+
   // Momentary button: just send the keys
   triggerButton: async (widget) => {
     const ok = await get()._sendKeys(widget);
