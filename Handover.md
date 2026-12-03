@@ -1137,8 +1137,8 @@ Hold ist kein zweites Toggle).
 
 ## 11. Offene/nächste Schritte
 
-0. **Stand 2026-12-03 – hier weitermachen.** v2.23 gebaut, **nicht
-   committet** (Boost, Gegenmaßnahmen, Layout-Umbau, HUD entfernt – Abschnitt
+0. **Stand 2026-12-03 – hier weitermachen.** v2.23 **committet** (`179140f`), noch
+   ungetestet im Spiel (Boost, Gegenmaßnahmen, Layout-Umbau, HUD entfernt – Abschnitt
    6d „Phase 3b“). 187+ Unit-Tests + 6 UI-Suiten grün.
 
    Praxistest v2.22 (Nutzer, 2026-12-03): F4 synchron ✓, Indikatoren ✓,
@@ -1152,7 +1152,7 @@ Hold ist kein zweites Toggle).
    - [ ] Test mit `"telemetry": { "enabled": false }` (weiter offen).
 
    **Aufgaben Agent:**
-   - [ ] v2.23 committen, wenn der Nutzer es sagt.
+   - [x] v2.23 committet (`179140f`).
    - [ ] Später: Raketen, sobald ein Patch Modus/Bestand liefert (bei jedem
      Patch `schema.txt` prüfen); Pips ebenso.
 1. ~~Praxistest Default-Patterns~~ → Game.log-Tracking läuft produktiv
