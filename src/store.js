@@ -26,13 +26,21 @@ import {
   sameStates,
   syncToggleStates,
 } from "./telemetryBinding";
-import { triggerFor } from "./gameActions";
+import { isIndicator, triggerFor } from "./gameActions";
+import { autoPageStep } from "./autoPage";
+import { canEngage, quantumOf } from "./quantum";
 import { inputsBlockedBySeat, isLockedOnFoot, vehicleOf } from "./telemetryShip";
 
 // Default key hold for a button's "hold" action. SC's hold threshold is not
 // documented; per widget overridable via "hold.holdMs" (config.json).
 export const DEFAULT_BUTTON_HOLD_MS = 800;
 
+// After an automatic page change taps are ignored this long: the finger was
+// aiming at the old page
+const AUTO_PAGE_GUARD_MS = 400;
+const OPERATOR_MODE = "actor.state.operator_mode";
+
+let autoPageGuardTimer = null;
 let initStarted = false;
 
 // Physical input -> SC actions; rebuilt whenever new bindings arrive
@@ -47,6 +55,10 @@ export const useDeckStore = create((set, get) => ({
 
   // ---- Navigation ----
   currentPageIndex: 0,
+  autoPage: null,      // config.autoPage: { [operator mode]: page id } (src/autoPage.js)
+  operatorMode: null,  // last known operator mode of the seat
+  autoPageGuard: false, // true right after an automatic change (App.jsx)
+  autoReturnPage: null, // page before the automatic change; null after manual paging
 
   // ---- Widget state ----
   pressedId: null,     // which button is visually pressed right now
@@ -103,6 +115,23 @@ export const useDeckStore = create((set, get) => ({
     if (pending !== get().pendingToggles) update.pendingToggles = pending;
     if (event.events?.length) {
       update.telemetryEvents = [...[...event.events].reverse(), ...get().telemetryEvents].slice(0, 4);
+    }
+    const mode = telemetry[OPERATOR_MODE];
+    if (mode !== undefined && mode !== get().operatorMode) {
+      const step = autoPageStep({
+        map: get().autoPage,
+        pages: get().pages,
+        prevMode: get().operatorMode,
+        mode,
+        current: get().currentPageIndex,
+        returnTo: get().autoReturnPage,
+      });
+      if (step.index !== get().currentPageIndex) {
+        update.autoPageGuard = true;
+        clearTimeout(autoPageGuardTimer);
+        autoPageGuardTimer = setTimeout(() => set({ autoPageGuard: false }), AUTO_PAGE_GUARD_MS);
+      }
+      Object.assign(update, { operatorMode: mode, currentPageIndex: step.index, autoReturnPage: step.returnTo });
     }
     set(update);
   },
@@ -257,6 +286,8 @@ export const useDeckStore = create((set, get) => ({
       inputConfig: result.config.input ?? {},
       annunciatorConfig: result.config.annunciators ?? null,
       effects: result.config.effects ?? {},
+      autoPage: result.config.autoPage ?? null,
+      autoReturnPage: null, // page numbers may have changed
       toggleStates,
       loaded: true,
       configError: null,
@@ -268,7 +299,7 @@ export const useDeckStore = create((set, get) => ({
   nextPage: () => {
     const { pages, currentPageIndex } = get();
     if (pages.length === 0) return;
-    set({ currentPageIndex: (currentPageIndex + 1) % pages.length });
+    set({ currentPageIndex: (currentPageIndex + 1) % pages.length, autoReturnPage: null });
   },
 
   prevPage: () => {
@@ -276,10 +307,11 @@ export const useDeckStore = create((set, get) => ({
     if (pages.length === 0) return;
     set({
       currentPageIndex: (currentPageIndex - 1 + pages.length) % pages.length,
+      autoReturnPage: null,
     });
   },
 
-  goToPage: (index) => set({ currentPageIndex: index }),
+  goToPage: (index) => set({ currentPageIndex: index, autoReturnPage: null }),
 
   // Game.log path, player name, telemetry passphrase (own window)
   openSettings: () => window.scDeck.openSettings?.(),
@@ -309,7 +341,7 @@ export const useDeckStore = create((set, get) => ({
     // a long press is a different function: always keys
     const action = holdMs === undefined ? triggerFor(widget, target) : null;
     const result = action
-      ? await window.scDeck.triggerAction(action, keys)
+      ? await window.scDeck.triggerAction(action, keys ?? null) // null: "actionOnly", no fallback
       : await window.scDeck.sendHotkey(keys, holdMs);
 
     if (!result.ok) {
@@ -384,13 +416,33 @@ export const useDeckStore = create((set, get) => ({
     await get()._sendKeys(widget, keys, holdMs);
   },
 
+  // Quantum drive: only a tap that does something in the current phase goes
+  // to the game, a mistap just shows why nothing happens
+  triggerQuantum: async (widget) => {
+    const { phase } = quantumOf(get().telemetry);
+    if (canEngage(phase) || isLockedOnFoot(get(), widget)) {
+      await get()._sendKeys(widget);
+      return;
+    }
+    set({
+      errorId: widget.id,
+      gameStatus: {
+        message: `${widget.label}: ${phase === "unknown" ? "NO DATA FROM THE GAME" : `NOT READY (${phase.toUpperCase()})`}`,
+        time: new Date().toLocaleTimeString(),
+      },
+    });
+    setTimeout(() => {
+      if (get().errorId === widget.id) set({ errorId: null });
+    }, 500);
+  },
+
   // Toggle: state only flips on successful dispatch, so the UI and the
   // (assumed) game state don't drift apart when key dispatch fails.
   // With a live telemetry value the expected state shows at once (pending)
   // and is confirmed or reverted by the game, see src/telemetryBinding.js.
   triggerToggle: async (widget) => {
     // indicator (telemetry, no keys - v2.22): shows the game state only
-    if (!widget.keys) {
+    if (isIndicator(widget)) {
       set({ gameStatus: { message: `${widget.label}: DISPLAY ONLY (SET IN THE GAME)`, time: new Date().toLocaleTimeString() } });
       return;
     }
@@ -400,7 +452,7 @@ export const useDeckStore = create((set, get) => ({
     // an "onFoot" toggle bound to ship state: on foot the key does not reach
     // the ship, so its (assumed) ship state must not change either
     if (ok && widget.telemetry && inputsBlockedBySeat(get().telemetry)) return;
-    if (ok && masterOn && widget.id in get().liveToggles) {
+    if (ok && masterOn && Object.hasOwn(get().liveToggles, widget.id)) {
       set((state) => ({ pendingToggles: { ...state.pendingToggles, [widget.id]: expected } }));
       setTimeout(() => {
         const { pendingToggles } = get();
@@ -482,8 +534,8 @@ export const useDeckStore = create((set, get) => ({
   // A live (telemetry) toggle needs no correction: only report its state.
   correctToggle: (widget) =>
     set((state) => {
-      if (!widget.keys) return {}; // indicator: nothing to correct
-      if (widget.id in state.liveToggles) {
+      if (isIndicator(widget)) return {}; // indicator: nothing to correct
+      if (Object.hasOwn(state.liveToggles, widget.id)) {
         return {
           gameStatus: {
             message: `LIVE: ${widget.label} IS ${isDisplayedOn(state, widget) ? "ON" : "OFF"} (TELEMETRY)`,

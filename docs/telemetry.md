@@ -18,9 +18,10 @@ github.com/Purzifal/sc_make_proto.
 - **`npm run telemetry:actions`** (`scripts/telemetry-actions.mjs`): listet die auslösbaren Aktionen
   (`ListTriggerableActions`), löst nichts aus. Passphrase per unsichtbarer Eingabe oder
   `SC_TELEMETRY_PASSPHRASE`. Ausgabe in `recordings/`.
-- **Persönliche Felder** (Spielername, aUEC, CrimeStat, Standort, Auftrag, Quantum-Ziel, Debug-Block
-  mit Shard) gehen nie an den Renderer (`leafPathsOf`) und werden vor dem Speichern aus Mitschnitten
-  entfernt (`createFrameSanitizer`).
+- **Persönliche Felder** (Spielername, aUEC, CrimeStat, Standort, Auftrag, Debug-Block mit Shard) gehen
+  nie an den Renderer (`leafPathsOf`) und werden vor dem Speichern aus Mitschnitten entfernt
+  (`createFrameSanitizer`). Vom Quantum-Ziel bekommt der Renderer nur den Anzeigenamen
+  (Nutzerentscheidung 2026-12-20); gespeichert wird er nicht, aus Mitschnitten fliegt das Ziel ganz.
 - **Schema 5.0.205.33738:** nur Ergänzungen gegenüber 4.10, alle Bindungen bleiben gültig. Neu:
   `shields`, `health`, `master_mode`, `quantum_travel`, `operator_mode`, `game`, `TriggerGameAction`.
   Offizielle Doku: developers.robertsspaceindustries.com/sc/sdk/5.0.0/. Keine Pip-Stufen.
@@ -281,13 +282,29 @@ Auswahl an/aus in `src/gameActions.js`). Wann die Tasten einspringen: docs/adr/0
 
 | Widgets | Weg |
 | --- | --- |
-| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, CPL, G-SF, PROX, GEAR | Aktion je Zustand (an/aus) |
-| ESP | nur Umschalt-Aktion vorhanden |
+| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, PROX, GEAR | Aktion je Zustand (an/aus) |
+| CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
+| ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht |
+| VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, Seite MINING / SALVAGE / SCAN | nur Aktion, kein Tastenfallback (docs/adr/0017) |
 | +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH, PTT, ITCOM, ALARM, SIL | Taste, keine Aktion in der Liste |
 | SELF DESTRUCT | Taste mit Absicht: `v_self_destruct` könnte schon beim Antippen auslösen |
-| QNTM, NAV F, HAIL, HAIL LS, SEN | Taste: nicht belegt, welche Aktion der Taste entspricht |
+| NAV F, HAIL, HAIL LS, SEN | Taste: nicht belegt, welche Aktion der Taste entspricht |
 
-CPL ist umgekehrt belegt: an (gekoppelt) = `v_ifcs_vector_decoupling_off`.
+CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
+Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
+
+## Schiffsstatus und Quantum (2026-12-20)
+
+- **Optionale Felder** (`OPTIONAL_PATHS`): Fehlen Schilde, Rumpf, QT-Fuel, Master Mode oder Quantum-Daten im
+  Frame, ist der Wert sofort unbekannt statt 0. Sonst zeigte ein Schiff ohne Quantum-Tank 0 %.
+- **Rundung:** Spool und Kalibrierung werden abgerundet, READY erscheint also nie zu früh.
+- **Schildseiten:** `shields.faces` wird zu `.0` bis `.3` (vorne, hinten, links, rechts); 1 Eintrag = Blase.
+- **Phasen** (`src/quantum.js`): Aus `IDLE` werden anhand von Master Mode, Spool und Kalibrierung `standby`,
+  `spooling`, `spooled` (kein Ziel), `calibrating` und `ready`. Antippen wirkt nur bei `ready`, `aligning`
+  und `traveling`. `aligning` zählt mit, weil das Schema das Feld als „Spooling and calibrating“ beschreibt,
+  das StarDeck-Plugin es aber als gestarteten Sprung deutet; im Spiel zu prüfen.
+- **Seitenwechsel** (`src/autoPage.js`): folgt `actor.state.operator_mode`, sendet nichts.
+- Quelle: github.com/cig-oss/sc-stardeck-plugin. Nur Feldbedeutung übernommen, kein Code und keine Icons.
 
 ## Risiken
 

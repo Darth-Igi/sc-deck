@@ -34,6 +34,7 @@ export default function App() {
   const init = useDeckStore((s) => s.init);
   const quit = useDeckStore((s) => s.quit);
   const openSettings = useDeckStore((s) => s.openSettings);
+  const autoPageGuard = useDeckStore((s) => s.autoPageGuard);
   const ship = useShipTheme();
   const hud = ship.colors;
 
@@ -190,6 +191,7 @@ export default function App() {
       <Box
         sx={{
           flex: 1,
+          pointerEvents: autoPageGuard ? "none" : "auto",
           display: "grid",
           gridTemplateColumns: columns
             .map((col) => `${Math.max(...col.map(panelColumns))}fr`)

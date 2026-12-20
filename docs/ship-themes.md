@@ -64,6 +64,13 @@ Matching case-insensitive, nur an `_`-Grenzen.
 - `art.overlay`: CSS-Hintergrund **über** allem (Scanlines),
   `pointer-events: none`.
 
+## Slots für Anzeigen (v2.24)
+- `gauge`: Balken von Gauge und Quantum, Farben auch für die Schildseiten. `style` = `"solid"`,
+  `"segments"` (Blöcke) oder `"slant"` (schräge Blöcke), als CSS-Maske über Balken und Schiene (`barMask`).
+- `quantum`: Farbe je Phasengruppe (`idle`, `busy`, `ready`, `travel`); `segment`: Segment-Toggle.
+- Hersteller: AEGS/ANVL/DRAK/KRIG Blöcke in eigener Breite, RSI und M80 schräg, CRUS/MISC/ORIG und die
+  Constellation durchgehend. Geprüft nur per Screenshot, ohne Cockpit-Referenz für diese Balken.
+
 ## Logos (NEU v2.13)
 - Dateien: `src/themes/assets/<Präfix>.svg`, Präfix in Parser-Schreibweise
   wie die Theme-Keys (`AEGS`, `CNOU`, `XNAA`, … – nicht `AOPOA`/

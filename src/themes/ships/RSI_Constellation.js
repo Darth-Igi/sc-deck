@@ -66,6 +66,8 @@ export default {
     glow: false,
   },
 
+  gauge: { style: "solid", radius: 10, border: "line" },
+
   art: {
     background: null,
   },

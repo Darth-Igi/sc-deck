@@ -78,6 +78,10 @@ export default {
     glow: false,
   },
 
+  gauge: { radius: 10, fill: "teal", track: "surface" },
+  quantum: { ready: "teal", travel: "line" },
+  segment: { accent: "teal" },
+
   art: {
     // fine warm dot raster like the MFD background
     background: "radial-gradient(rgba(233, 207, 111, 0.07) 1px, transparent 1.3px) 0 0 / 7px 7px",

@@ -253,8 +253,9 @@ function createWindow() {
     width: target.bounds.width,
     height: target.bounds.height,
     frame: false,
+    // no resizable: false here: Electron then only fills the work area and the
+    // taskbar stays visible
     fullscreen: true,
-    resizable: false,
     focusable: false, // a tap must not steal focus from the game
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -756,9 +757,12 @@ async function runAction(action, keys, epoch, queuedAt) {
   if (Date.now() - queuedAt > MAX_ACTION_WAIT_MS) throw new Error("Game does not answer");
   // checked when it runs: the config may have changed while it waited
   if (!combos.isTriggerAllowed(action, keys)) throw new Error("Action is not in config.json");
-  if (!telemetryClient) return "keys";
-  const { result, detail } = await telemetryClient.triggerAction(action);
+  const { result, detail } = telemetryClient
+    ? await telemetryClient.triggerAction(action)
+    : { result: "keys", detail: "telemetry is off" };
   if (result !== "done" && result !== "keys") throw new Error(`Game refused the action (${detail})`);
+  // "actionOnly" widget: there are no keys to fall back to
+  if (result === "keys" && keys === null) throw new Error(`Needs the game telemetry (${detail})`);
   return result;
 }
 

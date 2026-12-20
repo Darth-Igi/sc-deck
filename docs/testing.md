@@ -94,6 +94,13 @@ test/
 │                             für combat.render
 ├── telemetry.render.test.py  NEU v2.18: Playwright, eigene Config:
 │                             Live-Werte, Tap bestätigt/zurück, Fallback
+├── telemetryGauges.test.js   Status- und Quantum-Felder, optionale Felder
+├── statusWidgets.test.js     Config und Freigabe: gauge, shield, quantum, actionOnly, autoPage
+├── quantum/gauges/autoPage/actionOnly.test.mjs  reine Logik dazu
+├── statusReview.test.mjs     Regressionen aus der Sicherheitsprüfung dazu
+├── status.render.test.py     Playwright: Anzeigen, Sprungablauf, Seitenwechsel,
+│                             Passform in jedem Ship-Theme
+├── fixtures/status-config.json  Config-Vorlage v2.24 ohne gamelog/input
 ├── hotreload.test.py         Playwright: Hot-Reload behält Seite/Toggle
 ├── gamelog.render.test.py    Game-Events + Theme-Wechsel in der UI,
 │                             Persistenz (Queue, Restore, Cursor, Save)

@@ -6,7 +6,6 @@ Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handove
 
 - **Raketen:** sobald ein Patch Modus oder Bestand liefert. Bei jedem Patch `schema.txt` prüfen.
 - **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007).
-- **Schilde, Rumpf, NAV/SCM:** Anzeige-Widgets ab 5.0 LIVE. Vorschlag vom 2026-11-26, im Detail nicht abgenommen.
 - **Türen:** In 4.10 waren `doors.*` nie gesetzt. In 5.0 neu prüfen, dann die Toggles binden.
 
 ## Sicherheit

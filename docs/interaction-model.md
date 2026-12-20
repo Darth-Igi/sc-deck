@@ -44,6 +44,13 @@
   (+1 = F5 tippen, MAX = F5 halten). Rahmen lädt sich dabei amber auf.
   Buttons **ohne** `hold` feuern unverändert auf pointerdown.
   **Im Spiel bestätigt (2026-10-08):** 800 ms Halten löst MAX/MIN aus.
+- **Segment-Toggle** (`segments`, `SegmentToggle.jsx`): verhält sich wie jeder Toggle, zeigt aber beide
+  Zustände nebeneinander (SCM | NAV). Meldet `readyWhen` false, pulsiert die gewählte Hälfte.
+- **Anzeigen** (`gauge`, `shield`): reagieren nicht auf Tippen und werden zu Fuß nicht abgedunkelt.
+- **Quantum** (`QuantumWidget.jsx`): feuert auf pointerdown, aber nur in den Phasen READY (Sprung),
+  ALIGNING und Flug (Abbruch). Sonst blinkt es rot und die Statusleiste nennt die Phase.
+- **Automatischer Seitenwechsel** (`autoPage`): Blättern von Hand hebt die Rückkehr zur alten Seite auf.
+  Nach dem Wechsel sind die Panels 400 ms gesperrt; eine gehaltene BOOST-Taste wird losgelassen.
 - **Reset-Button ⟲** (Nav-Leiste): Long-Press setzt **alle** Toggles auf
   `initial` zurück, ohne Tastenversand (Rundumschlag-Variante).
 - **Quit-Button ⏻**: Long-Press-gesichert (Touch-Fläche, Handballen).

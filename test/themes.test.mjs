@@ -80,6 +80,9 @@ const COLOR_SLOTS = {
   button: ["border", "background", "text", "accent", "pressedText"],
   nav: ["color", "border", "titleBackground", "titleColor", "counterColor"],
   toggle: ["accent", "onTrack", "offThumb", "trackBorder"],
+  gauge: ["fill", "track", "border", "low", "critical"],
+  quantum: ["idle", "busy", "ready", "readyText", "travel"],
+  segment: ["accent", "text", "idleText"],
 };
 // optional slots: null = "not used / fall back"
 const NULLABLE_SLOTS = {

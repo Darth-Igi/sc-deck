@@ -74,7 +74,7 @@ export function sameStates(a, b) {
 export function syncToggleStates(toggleStates, pages, live) {
   let next = toggleStates;
   for (const w of toggleWidgets(pages)) {
-    if (!(w.id in live)) continue;
+    if (!Object.hasOwn(live, w.id)) continue;
     const value = live[w.id];
     if (!value && w.requires && live[w.requires] === false) continue;
     if (next[w.id] !== value) {
@@ -88,9 +88,9 @@ export function syncToggleStates(toggleStates, pages, live) {
 /** Displayed raw value of a toggle id: pending > live > assumed. */
 export function displayedValue(state, id) {
   const { pendingToggles = {}, liveToggles = {}, toggleStates = {} } = state;
-  if (id in pendingToggles) return pendingToggles[id];
-  if (id in liveToggles) return liveToggles[id];
-  return Boolean(toggleStates[id]);
+  if (Object.hasOwn(pendingToggles, id)) return pendingToggles[id];
+  if (Object.hasOwn(liveToggles, id)) return liveToggles[id];
+  return Object.hasOwn(toggleStates, id) && Boolean(toggleStates[id]);
 }
 
 /** Like isToggleOn, on the displayed values (master "requires" included). */

@@ -11,6 +11,8 @@
 // Game.log stays the source while standing (boarding is in the log as soon
 // as the ship is opened, telemetry only knows the seat).
 
+import { isIndicator } from "./gameActions.js";
+
 const A = "actor.state.";
 const V = "vehicle.state.";
 const SEATED = "ACTOR_LOCOMOTION_STATE_SEATED";
@@ -85,6 +87,6 @@ export function seatInfoOf(values) {
  * HAIL, HUD, lights). Unknown seat (no telemetry, game off) = never locked.
  */
 export function isLockedOnFoot(state, widget) {
-  // an indicator (no keys) sends nothing, so there is nothing to lock
-  return Boolean(widget.keys) && !widget.onFoot && inputsBlockedBySeat(state.telemetry);
+  // an indicator sends nothing, so there is nothing to lock
+  return !isIndicator(widget) && !widget.onFoot && inputsBlockedBySeat(state.telemetry);
 }

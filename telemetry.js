@@ -18,7 +18,9 @@
 //   Floats change every frame: only the ones in FLOAT_LEAVES are forwarded,
 //   rounded to their step (boost reserve in 1 % steps, v2.23). Repeated
 //   lists are skipped, except KEYED_LISTS: one entry per enum value, flattened
-//   to "weapons.countermeasures.decoy.amount" (v2.23). Force feedback too.
+//   to "weapons.countermeasures.decoy.amount" (v2.23), and INDEXED_LISTS.
+//   Force feedback is skipped too.
+// - OPTIONAL_PATHS: missing = unknown at once, not the default.
 //
 // Deliberately free of Electron dependencies so it can be unit-tested with
 // plain Node (test/telemetry.test.js), including a real local gRPC server.
@@ -67,13 +69,57 @@ const PERSONAL_PATHS = [
 ];
 // Not needed for the deck: header changes with every frame
 const SKIPPED_PATHS = [...PERSONAL_PATHS, "force_feedback", "header"];
-const isSkipped = (p) => SKIPPED_PATHS.some((s) => p === s || p.startsWith(`${s}.`));
+// Personal, but shown on the deck by the user's decision: only the name, never saved
+const SHOWN_PERSONAL = "vehicle.state.quantum_travel.destination.display_name";
+const isSkipped = (p) =>
+  p !== SHOWN_PERSONAL &&
+  !SHOWN_PERSONAL.startsWith(`${p}.`) &&
+  SKIPPED_PATHS.some((s) => p === s || p.startsWith(`${s}.`));
 
 // Floats that ARE forwarded, rounded to the given step so a value only
 // changes when the display would (v2.23)
 const FLOAT_LEAVES = {
   "vehicle.state.flight.instruments.boost.reserves": 0.01,
+  "vehicle.state.flight.instruments.hydrogen_fuel": 0.01,
+  "vehicle.state.flight.instruments.quantum_fuel": 0.01,
+  "vehicle.state.shields.level": 0.01,
+  "vehicle.state.shields.faces": 0.01,
+  "vehicle.state.health": 0.01,
+  "vehicle.state.quantum_travel.spool_ratio": 0.01,
+  "vehicle.state.quantum_travel.calibration_ratio": 0.01,
+  "vehicle.state.quantum_travel.eta_seconds": 1,
+  "vehicle.state.quantum_travel.remaining_distance_m": 1e5,
 };
+// Rounded down: 100 % means done (ready to jump), never almost done
+const ROUND_DOWN = new Set([
+  "vehicle.state.quantum_travel.spool_ratio",
+  "vehicle.state.quantum_travel.calibration_ratio",
+]);
+// Before 5.0 the schema cannot tell "no quantum tank" from "empty"
+const FUEL_LEAVES = new Set([
+  "vehicle.state.flight.instruments.hydrogen_fuel",
+  "vehicle.state.flight.instruments.quantum_fuel",
+]);
+
+// Lists of plain numbers: <list>.0, <list>.1 ... up to the given length
+const INDEXED_LISTS = { "vehicle.state.shields.faces": 4 };
+
+// Not set by the game when it does not apply (ship without shields, no jump
+// running): everything below such a path is unknown while it is missing
+const OPTIONAL_PATHS = [
+  "vehicle.state.flight.instruments",
+  "vehicle.state.flight.instruments.quantum_fuel",
+  "vehicle.state.shields",
+  "vehicle.state.health",
+  "vehicle.state.master_mode",
+  "vehicle.state.quantum_travel",
+  "vehicle.state.quantum_travel.eta_seconds",
+  "vehicle.state.quantum_travel.remaining_distance_m",
+  "vehicle.state.quantum_travel.destination",
+];
+/** Optional paths a leaf depends on. Boost keeps its default as before. */
+const optionalPathsOf = (p) =>
+  p.includes(".boost.") ? [] : OPTIONAL_PATHS.filter((o) => p === o || p.startsWith(`${o}.`));
 
 // Repeated messages with one entry per enum value: each enum value becomes a
 // path segment (prefix stripped, lower case), e.g. countermeasures[] with
@@ -85,6 +131,15 @@ const KEYED_LISTS = {
 };
 
 const roundTo = (v, step) => Number((Math.round(v / step) * step).toFixed(6));
+// 0.1 step tolerance: float32 noise (0.29 arrives as 0.28999...) and 0.999 = done
+const floorTo = (v, step) => Number((Math.floor(v / step + 0.1) * step).toFixed(6));
+
+/** Forwarded value of a float leaf; list entries use the step of their list. */
+function quantize(p, v) {
+  const step = FLOAT_LEAVES[p] ?? FLOAT_LEAVES[p.replace(/\.\d+$/, "")];
+  if (step === undefined || typeof v !== "number") return v;
+  return ROUND_DOWN.has(p) ? floorTo(v, step) : roundTo(v, step);
+}
 
 // Leaves of a KEYED_LISTS entry: <list>.<enum value>.<scalar field>
 function keyedLeaves(elem, list, spec, out) {
@@ -135,10 +190,17 @@ function leafPathsOf(Response) {
         keyedLeaves(f.resolvedType, p, KEYED_LISTS[p], out);
         continue;
       }
+      if (f.repeated && INDEXED_LISTS[p]) {
+        for (let i = 0; i < INDEXED_LISTS[p]; i++) out[`${p}.${i}`] = f.type;
+        continue;
+      }
+      if (FUEL_LEAVES.has(p) && !type.fields.quantum_fuel?.options?.proto3_optional) continue;
       if (f.repeated || f.map) continue;
       if (f.resolvedType instanceof protobuf.Type) {
         walk(f.resolvedType, `${p}.`, inner, out);
       } else {
+        // a patch could turn the message into a plain field
+        if (SHOWN_PERSONAL.startsWith(`${p}.`)) continue;
         const kind = f.resolvedType instanceof protobuf.Enum ? "enum" : f.type;
         if (SKIPPED_KINDS.has(kind) && !(p in FLOAT_LEAVES)) continue;
         out[p] = kind;
@@ -184,6 +246,10 @@ function createFrameDiffer(root) {
   const Response = root.lookupType(`${PKG}.TelemetryStreamResponse`);
   const blocks = leafPathsOf(Response);
   const values = {};      // path -> last known value
+  const optional = {};    // path -> optional paths it depends on
+  for (const leaves of Object.values(blocks)) {
+    for (const p of Object.keys(leaves)) optional[p] = optionalPathsOf(p);
+  }
   const absentFor = {};   // block -> consecutive frames without it
 
   function forget(block, changes) {
@@ -211,8 +277,16 @@ function createFrameDiffer(root) {
       absentFor[block] = 0;
       for (const [p, kind] of Object.entries(leaves)) {
         const v = readLeaf(msg, p);
-        let next = v === undefined || v === null ? defaultOf(kind) : v;
-        if (p in FLOAT_LEAVES) next = roundTo(next, FLOAT_LEAVES[p]);
+        const missing = v === undefined || v === null;
+        const isListEntry = p.replace(/\.\d+$/, "") in INDEXED_LISTS;
+        if (missing && (isListEntry || optional[p].some((o) => valueAt(msg, o) === undefined))) {
+          if (p in values) {
+            delete values[p];
+            changes[p] = null;
+          }
+          continue;
+        }
+        const next = quantize(p, missing ? defaultOf(kind) : v);
         if (values[p] !== next) {
           values[p] = next;
           changes[p] = next;

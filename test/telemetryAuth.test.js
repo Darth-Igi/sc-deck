@@ -327,7 +327,9 @@ test("leaf paths 5.0: no header, debug, location, contract, destination or perso
     "vehicle.state.quantum_travel.destination.",
   ];
   const exact = ["actor.state.player_name", "actor.state.crime_stat", "actor.state.uec_balance"];
-  const leaked = leaves5().filter((p) => exact.includes(p) || prefixes.some((x) => p.startsWith(x)));
+  // user decision: the name of the quantum destination may be shown (never stored), its id not
+  const allowed = "vehicle.state.quantum_travel.destination.display_name";
+  const leaked = leaves5().filter((p) => p !== allowed && (exact.includes(p) || prefixes.some((x) => p.startsWith(x))));
   assert.deepStrictEqual(leaked, []);
 });
 

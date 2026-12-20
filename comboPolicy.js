@@ -10,12 +10,14 @@ const idOf = (keys) =>
  * @param {object | null} config  validated config.json
  * @returns {{
  *   isAllowed: (keys: unknown) => boolean,
- *   isTriggerAllowed: (action: unknown, keys: unknown) => boolean, // pair of one widget
+ *   isTriggerAllowed: (action: unknown, keys: unknown) => boolean, // pair of one widget;
+ *                              // keys null: widget without keys (docs/adr/0017)
  * }}
  */
 function allowedCombos(config) {
   const allowed = new Set();
   const triggers = new Set(); // JSON [action, keys]
+  const keyless = new Set(); // actions of widgets without keys
   for (const page of config?.pages ?? []) {
     for (const panel of page?.panels ?? []) {
       for (const w of panel?.widgets ?? []) {
@@ -25,7 +27,9 @@ function allowedCombos(config) {
         }
         const keysId = idOf(w?.keys);
         for (const action of [w?.trigger, w?.trigger?.on, w?.trigger?.off]) {
-          if (keysId && action && typeof action === "string") triggers.add(JSON.stringify([action, keysId]));
+          if (!action || typeof action !== "string") continue;
+          if (keysId) triggers.add(JSON.stringify([action, keysId]));
+          else if (w.keys === undefined && (w.actionOnly === true || w.type === "quantum")) keyless.add(action);
         }
       }
     }
@@ -36,6 +40,7 @@ function allowedCombos(config) {
       return id !== null && allowed.has(id);
     },
     isTriggerAllowed: (action, keys) => {
+      if (keys === null) return typeof action === "string" && keyless.has(action);
       const id = idOf(keys);
       return id !== null && typeof action === "string" && triggers.has(JSON.stringify([action, id]));
     },

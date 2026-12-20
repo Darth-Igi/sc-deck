@@ -17,6 +17,15 @@ Toggle mit Telemetrie-Pfad, aber ohne Tasten; zeigt nur an.
 **Annunciator**:
 Warnlampe des Schiffs. Alle Lampen stehen als eigene Reihe zwischen Navigation und Panels.
 
+**Gauge**:
+Anzeige eines Telemetrie-Anteils als Balken mit Prozentwert, etwa Treibstoff.
+
+**Phase**:
+Abschnitt eines Quantumsprungs, den das Quantum-Widget zeigt, von SPOOLING über READY bis COOLDOWN.
+
+**Segment-Toggle**:
+Toggle, der beide Zustände nebeneinander zeigt, etwa SCM | NAV.
+
 ## Zustand
 
 **Vermuteter Zustand**:

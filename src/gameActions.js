@@ -1,5 +1,9 @@
 // Pure: which game action a widget triggers ("trigger" in config.json).
 
+/** Has neither keys nor an action of its own to run: display only. */
+export const isIndicator = (widget) =>
+  !widget.keys && widget.actionOnly !== true && widget.type !== "quantum";
+
 /**
  * @param {object} widget
  * @param {boolean} [target] the state a toggle should get

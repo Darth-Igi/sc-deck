@@ -69,6 +69,10 @@ export default {
     glow: false,
   },
 
+  gauge: { style: "slant", segment: 16, gap: 3, radius: 4, fill: "blueDot" },
+  quantum: { ready: "yellow", travel: "violet" },
+  segment: { accent: "yellow" },
+
   art: {
     // red cockpit shell glowing through the glass
     background: "radial-gradient(ellipse at 15% 130%, rgba(170, 20, 45, 0.4), transparent 60%), radial-gradient(ellipse at 95% -30%, rgba(170, 20, 45, 0.25), transparent 55%)",

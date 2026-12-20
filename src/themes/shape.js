@@ -58,3 +58,11 @@ export function fillSx(corner, fill, transition) {
   const style = { background: fill, ...(transition ? { transition } : {}) };
   return corner === "chamfer" ? { "&::before": style } : style;
 }
+
+// Cut pattern of a gauge bar: CSS mask that leaves gaps between blocks,
+// null for a solid bar. It lies over bar and track, so both show the same cells.
+export function barMask({ style, segment, gap }) {
+  if (style !== "segments" && style !== "slant") return null;
+  const angle = style === "slant" ? "115deg" : "90deg";
+  return `repeating-linear-gradient(${angle}, #000 0 ${segment}px, transparent ${segment}px ${segment + gap}px)`;
+}

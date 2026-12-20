@@ -153,6 +153,8 @@ sc-deck/
 
 - **Fenster ist `focusable: false`** (docs/adr/0001): Beenden deshalb über den
   globalen Shortcut **Ctrl+Alt+Q** oder den Quit-Button (Long-Press-gesichert).
+- **Vollbild ohne `resizable: false`**: Mit dieser Option füllt Electron 45 trotz `fullscreen: true` nur
+  den Arbeitsbereich, und die Taskleiste bleibt sichtbar.
 - **Tastenversand** (seit v2.8): `scancodeSender` wird beim Start
   fail-fast initialisiert (wie früher nut.js); Ladefehler landen als
   Warnung im Config-Ergebnis und pro Tastendruck als Fehler in der

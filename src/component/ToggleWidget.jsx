@@ -155,7 +155,10 @@ export default function ToggleWidget({ widget }) {
       />}
       label={widget.label}
       labelPlacement="bottom"
-      sx={locked ? { opacity: 0.35 } : undefined}
+      sx={{
+        ...(locked ? { opacity: 0.35 } : {}),
+        ...(widget.span ? { gridColumn: `span ${widget.span}` } : {}),
+      }}
     />
   )
 }

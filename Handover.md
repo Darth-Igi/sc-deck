@@ -12,7 +12,10 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   - Einstellungsfenster (⚙ halten) für Game.log-Pfad, Spielername, Passphrase (docs/adr/0014)
   - Telemetrie 5.0 mit Passphrase; Tastatur-Hook entfernt (docs/adr/0013)
   - 14 Toggles nutzen Spielaktionen statt Tasten (docs/adr/0016, Zuordnung in `docs/telemetry.md`)
-- Zuletzt grün: 345 Unit-Tests, 8 UI-Suiten. Der Main-Prozess lief gegen einen nachgebauten Spielserver.
+  - Vollbild-Fix, neue Widgets Gauge, Schild, Quantum, Segment-Toggle, automatischer Seitenwechsel
+    (docs/adr/0017). Die `config.json` ist darauf umgestellt, die alte liegt lokal als
+    `config.json.backup-2026-12-20`.
+- Zuletzt grün: 429 Unit-Tests, 9 UI-Suiten. Der Main-Prozess lief gegen einen nachgebauten Spielserver.
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 - `docs/agent-setup.md` hat eine uncommittete Änderung des Nutzers (nur Leerzeichen): nicht mitcommitten.
 
@@ -21,8 +24,12 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 Vorbereitung: in den Spieloptionen „Game Telemetry“ und „Game Telemetry Actions“ an, Deck mit `npm run dev`
 starten, Pfad und Passphrase eintragen. Die Statusleiste zeigt dann `TELEMETRY: LIVE`.
 
-- [ ] Im Schiff alle 14 Toggles je an und aus tippen. Besonders CPL (umgekehrt belegt), DOORS, PROX.
-  Meldet ein Widget einen Fehler, den Text aus der Statusleiste notieren (z. B. `MAP_INACTIVE`).
+- [x] 2026-12-20: Vollbild ohne Taskleiste, Fokus und fast alle Buttons in Ordnung; CPL und ESP schalteten nicht.
+- [ ] CPL (jetzt Umschalt-Aktion) und ESP (jetzt Taste `Ctrl+E`) schalten im Spiel.
+- [ ] Quantumsprung komplett: Phasen, Ziel, Restzeit, Antippen bei READY. Zeigt das Widget schon vor dem
+  Antippen ALIGNING statt READY? Dann `src/quantum.js` anpassen.
+- [ ] SCM/NAV, VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, REQUEST LANDING; Schilde, Rumpf, Treibstoff stimmen mit dem MFD überein.
+- [ ] Mining, Salvage oder Scan aktivieren: Das Deck wechselt die Seite und danach zurück.
 - [ ] Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
 - [ ] Ein- und aussteigen, Schiff wechseln: Die `Game.log` davon braucht der Agent für Abschnitt 3.
 - [ ] Einmal mit `"telemetry": { "enabled": false }`: Alles läuft über Tasten.
@@ -32,7 +39,7 @@ Die Aktionsliste in `recordings/` entstand im Hauptmenü. Ob die Aktionen im Sch
 
 ## 2. Entscheidungen des Nutzers
 
-- [ ] Was tun QNTM (`B`), NAV F (`F2`), HAIL (`F11`), HAIL LS (`Shift+F11`) und SEN (`V`) im Spiel? Erst dann
+- [ ] Was tun NAV F (`F2`), HAIL (`F11`), HAIL LS (`Shift+F11`) und SEN (`V`) im Spiel? Erst dann
   lassen sie sich einer Aktion zuordnen.
 - [ ] Reißt die Verbindung mitten in einer Aktion ab (gRPC `UNAVAILABLE`), sendet das Deck heute die Taste.
   Empfehlung: nur einen Fehler zeigen, die Aktion könnte schon gelaufen sein.

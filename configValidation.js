@@ -6,7 +6,18 @@ const { DEFAULT_PATTERNS } = require("./gamelog");
 const { localPathProblem } = require("./settings");
 const { isLoopbackAddress } = require("./telemetry");
 
-const VALID_TYPES = ["button", "toggle", "cycle", "boost"];
+const VALID_TYPES = ["button", "toggle", "cycle", "boost", "gauge", "shield", "quantum"];
+// types that never have keys (docs/adr/0017) and the fields they must not have
+const KEYLESS_FORBIDDEN = {
+  gauge: ["keys", "trigger", "hold", "action"],
+  shield: ["keys", "trigger", "hold", "action"],
+  quantum: ["keys", "hold", "action"],
+};
+const SPAN_TYPES = ["button", "toggle", "gauge", "shield", "quantum"];
+// actor.state.operator_mode without its prefix
+const OPERATOR_MODES = [
+  "FLIGHT", "COMBAT", "TURRET", "MISSILE", "SCANNING", "MINING", "QUANTUM_NAVIGATION", "REFUEL", "SALVAGE",
+];
 // warning lamps of the game telemetry (vehicle.state.annunciators.*), same
 // list as src/annunciators.js (ESM, not requirable from here)
 const ANNUNCIATOR_KEYS = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
@@ -34,6 +45,52 @@ function telemetryBindingProblem(b) {
     if (!list.length || !list.every(scalar)) return '"on" must be a value or a list of values.';
   }
   return null;
+}
+
+const isRatio = (v) => typeof v === "number" && v >= 0 && v <= 1;
+
+/** Errors of the widget fields added in v2.24 (without the widget reference). */
+function statusWidgetProblems(w) {
+  const out = [];
+  if (w.actionOnly !== undefined) {
+    if (typeof w.actionOnly !== "boolean") out.push('"actionOnly" must be true or false.');
+    else if (w.type !== "button" && w.type !== "toggle") out.push('"actionOnly" is only supported on buttons and toggles.');
+    else if (w.actionOnly) {
+      if (w.trigger === undefined) out.push('"actionOnly" needs a "trigger".');
+      for (const k of ["keys", "hold"]) if (w[k] !== undefined) out.push(`"${k}" does not go with "actionOnly".`);
+    }
+  }
+  if (w.segments !== undefined) {
+    const s = w.segments;
+    if (w.type !== "toggle") out.push('"segments" is only supported on toggles.');
+    else if (!Array.isArray(s) || s.length !== 2 || !s.every((x) => typeof x === "string" && x.trim()) || s[0] === s[1]) {
+      out.push('"segments" must be two different labels [off, on], e.g. ["SCM", "NAV"].');
+    }
+  }
+  if (w.readyWhen !== undefined) {
+    if (w.type !== "toggle") out.push('"readyWhen" is only supported on toggles.');
+    else if (!isTelemetryPath(w.readyWhen)) out.push('"readyWhen" must be a field path like "vehicle.state.master_mode.spooled".');
+  }
+  if (w.type === "gauge") {
+    if (!isTelemetryPath(w.value)) out.push('"value" must be a field path like "vehicle.state.health".');
+    const bad = ["warn", "critical"].filter((k) => w[k] !== undefined && !isRatio(w[k]));
+    for (const k of bad) out.push(`"${k}" must be a number 0-1.`);
+    if (!bad.length && (w.critical ?? 0.1) > (w.warn ?? 0.2)) {
+      out.push('"critical" must not be above "warn" (defaults: critical 0.1, warn 0.2).');
+    }
+  } else {
+    for (const k of ["value", "warn", "critical"]) if (w[k] !== undefined) out.push(`"${k}" is only supported on gauges.`);
+  }
+  if (Object.hasOwn(KEYLESS_FORBIDDEN, w.type) && !(typeof w.label === "string" && w.label.trim())) {
+    out.push('"label" is missing.');
+  }
+  if (w.type === "quantum" && !isActionName(w.trigger)) {
+    out.push('"trigger" must be an SC action name (e.g. "v_toggle_qdrive_engagement").');
+  }
+  for (const k of (Object.hasOwn(KEYLESS_FORBIDDEN, w.type) && KEYLESS_FORBIDDEN[w.type]) || []) {
+    if (w[k] !== undefined) out.push(`"${k}" is not supported on ${w.type} widgets.`);
+  }
+  return out;
 }
 
 const MAX_PATTERN_LENGTH = 500;
@@ -281,14 +338,15 @@ function validateConfig(config, keyEnum) {
 
         // "trigger": game action that runs instead of the keys (telemetry 5.0+),
         // toggles may name one per state. "keys" stays the fallback.
-        if (w?.trigger !== undefined) {
+        for (const problem of isPlainObject(w) ? statusWidgetProblems(w) : []) errors.push(`${wRef}: ${problem}`);
+        if (w?.trigger !== undefined && !Object.hasOwn(KEYLESS_FORBIDDEN, w.type)) {
           const t = w.trigger;
           const perState = typeof t === "object" && t !== null && !Array.isArray(t);
           if (w.type === "boost") errors.push(`${wRef}: "trigger" is not supported on boost widgets.`);
           else if (perState && w.type !== "toggle") errors.push(`${wRef}: "trigger" with "on"/"off" is only supported on toggles.`);
           else if (perState ? !(isActionName(t.on) && isActionName(t.off)) : !isActionName(t)) {
             errors.push(`${wRef}: "trigger" must be an SC action name or, on toggles, { "on": name, "off": name }.`);
-          } else if (w.type === "toggle" && w.keys === undefined) {
+          } else if (w.type === "toggle" && w.keys === undefined && w.actionOnly !== true) {
             errors.push(`${wRef}: "trigger" needs "keys" as the fallback.`);
           }
         }
@@ -319,7 +377,7 @@ function validateConfig(config, keyEnum) {
         // "span" (v2.23): widget spans that many columns of a grid panel
         if (w?.span !== undefined) {
           if (!(Number.isInteger(w.span) && w.span >= 1 && w.span <= 6)) errors.push(`${wRef}: "span" must be a whole number 1-6.`);
-          else if (w.type !== "button") errors.push(`${wRef}: "span" is only supported on buttons.`);
+          else if (!SPAN_TYPES.includes(w.type)) errors.push(`${wRef}: "span" is only supported on ${SPAN_TYPES.join(", ")}.`);
           else if (panel.rows !== undefined) errors.push(`${wRef}: "span" only applies to panels with "columns".`);
         }
 
@@ -395,8 +453,11 @@ function validateConfig(config, keyEnum) {
 
         // Indicator (v2.22): a toggle with "telemetry" and no "keys" only
         // shows the game state (coolers, life support: no keybinds in SC)
-        const indicator = w?.type === "toggle" && w?.keys === undefined && w?.telemetry !== undefined;
-        if (indicator) {
+        const keyless = w?.actionOnly === true || Object.hasOwn(KEYLESS_FORBIDDEN, w?.type);
+        const indicator = !keyless && w?.type === "toggle" && w?.keys === undefined && w?.telemetry !== undefined;
+        if (keyless) {
+          // checked by statusWidgetProblems
+        } else if (indicator) {
           if (w.action !== undefined) errors.push(`${wRef}: "action" needs "keys" (an indicator sends nothing).`);
         } else if (!Array.isArray(w?.keys) || w.keys.length === 0) {
           errors.push(`${wRef}: "keys" is missing or empty.`);
@@ -454,6 +515,22 @@ function validateConfig(config, keyEnum) {
     else if (!toggleIds.has(w.requires)) errors.push(`${wRef}: "requires": "${w.requires}" is not a toggle id.`);
     else if (masters.has(w.requires)) {
       errors.push(`${wRef}: "requires": "${w.requires}" has a "requires" itself (only one level supported).`);
+    }
+  }
+
+  // Optional "autoPage" (v2.24): operator mode -> page id
+  if (config.autoPage !== undefined) {
+    if (!isPlainObject(config.autoPage)) {
+      errors.push('"autoPage" must be an object ({ "MINING": "<page id>" }).');
+    } else {
+      const pageIds = new Set(config.pages.map((p) => p?.id).filter(Boolean));
+      for (const [mode, id] of Object.entries(config.autoPage)) {
+        if (!OPERATOR_MODES.includes(mode)) {
+          errors.push(`"autoPage": unknown mode "${mode}" (allowed: ${OPERATOR_MODES.join(", ")}).`);
+        } else if (!pageIds.has(id)) {
+          errors.push(`"autoPage.${mode}": ${JSON.stringify(id)} is not a page id.`);
+        }
+      }
     }
   }
 

@@ -39,9 +39,10 @@ Renderer (`src/`, ES-Module):
 - `telemetryShip.js` (pur): Sitz, Schiff, Theme-Klasse, Sperre zu Fuß
 - `annunciators.js` (pur): Warnlampen; `displayValues.js` (pur): Boost und Zähler
 - `gameActions.js` (pur): Auslöser eines Widgets (`trigger`)
+- `gauges.js`, `quantum.js` (pur): Balken, Schilde, Phasen des Quantumsprungs; `autoPage.js` (pur): Seite je Betriebsmodus
 - `joystick.js`: Gamepad-Polling, Button-Diff (pur)
 - `useLongPress.js`: Hooks `useLongPress`, `useTapOrHold`
-- `component/`: `Panel.jsx` verteilt auf `ButtonWidget`, `ToggleWidget`, `CycleWidget`, `BoostWidget`; dazu `PageNav`, `AnnunciatorBar`, `StatusBar`
+- `component/`: `Panel.jsx` verteilt auf `ButtonWidget`, `ToggleWidget`, `CycleWidget`, `BoostWidget`, `GaugeWidget`, `ShieldWidget`, `QuantumWidget`, `SegmentToggle`; dazu `PageNav`, `AnnunciatorBar`, `StatusBar`
 - `themes/`: `default.js` (alle Slots), `registry.js` (Präfix → Theme), `resolve.js` und `shape.js` (pur), `logos.js`, `ShipThemeProvider.jsx`, `manufacturers/`, `ships/`
 
 ## Harte Regeln

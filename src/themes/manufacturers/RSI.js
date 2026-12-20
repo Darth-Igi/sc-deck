@@ -80,6 +80,11 @@ export default {
     glow: false,
   },
 
+  // slanted blocks like the cut corners
+  gauge: { style: "slant", segment: 12, gap: 4, radius: 0, fill: "line", border: "transparent", track: "lineDim" },
+  quantum: { busy: "lavender", ready: "orange" },
+  segment: { accent: "orange" },
+
   art: {
     background: "linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(0, 0, 0, 0.18))",
   },

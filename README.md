@@ -121,6 +121,13 @@ Widget types (`type`), each with `id`, `label` and `keys` (names from
   (2-6 labels), `initial` is an index. Holding steps on without sending the key.
 - **`boost`** - the keys stay down while you hold the widget; shows the boost
   reserve from the telemetry.
+- **`gauge`** (no `keys`) - displays a telemetry ratio (0-1) as a bar with %:
+  `"value": "vehicle.state.flight.instruments.hydrogen_fuel"`. Below `warn`
+  (default 0.2) and `critical` (default 0.1) the color changes.
+- **`shield`** (no `keys`) - total shield level and the faces of the ship.
+- **`quantum`** (no `keys`) - phase of the quantum drive, target, time and
+  distance left. `"trigger": "v_toggle_qdrive_engagement"` runs on a tap, but
+  only when ready (jump) or while aligning or traveling (abort).
 
 Widget options:
 
@@ -134,14 +141,18 @@ Widget options:
   when the telemetry of SC 5.0+ is connected, e.g. `"v_ifcs_toggle_esp"`.
   Toggles can name one action per state:
   `{ "on": "v_lights_on", "off": "v_lights_off" }`. `keys` stays required as the
-  fallback. `npm run telemetry:actions` lists the actions the game offers.
+  fallback, except with `actionOnly`. `npm run telemetry:actions` lists the actions the game offers.
+- `actionOnly` (button, toggle): `true` = no `keys`, the widget only runs its
+  `trigger`. Without the telemetry a tap shows an error.
+- `segments` (toggle): `["SCM", "NAV"]` shows both states (off, on) side by side.
+- `readyWhen` (toggle with `segments`): telemetry path; the widget pulses while it is false.
 - `count` (button): telemetry path (or up to 4) of a number shown on the
   button, e.g. `"weapons.countermeasures.decoy.amount"`.
 - `global` (toggle, cycle): the state belongs to the player, not the ship, and
   survives ship changes.
 - `onFoot`: keeps the widget usable while the telemetry says you are not
   seated. All others are locked then.
-- `span` (button, panels with `columns`): width in columns, 1-6.
+- `span` (all but cycle and boost, panels with `columns`): width in columns, 1-6.
 - `spaceBefore`: extra gap above the widget.
 
 Panel options:
@@ -188,6 +199,12 @@ Optional `annunciators` section: a row of warning lamps from the telemetry,
 `{ "enabled": true, "lamps": ["pwr", { "key": "qdrv", "label": "QT" }] }`.
 Without `lamps` all ten are shown: `pwr`, `wpn`, `thr`, `shld`, `cool`, `qdrv`,
 `radr`, `prox`, `hit`, `misl`.
+
+Optional `autoPage` section: operator mode → page id, e.g.
+`{ "MINING": "ops", "SCANNING": "ops" }`. Entering the mode opens the page,
+leaving it returns to the previous one unless you paged by hand. Modes:
+`FLIGHT`, `COMBAT`, `TURRET`, `MISSILE`, `SCANNING`, `MINING`,
+`QUANTUM_NAVIGATION`, `REFUEL`, `SALVAGE`.
 
 Optional `input` section: `{ "joystick": true, "actionmaps": null }` lets
 joystick buttons (Gamepad API) flip the toggles of the action they are bound

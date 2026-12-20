@@ -101,6 +101,36 @@ export default {
     glow: true,               // glow around ON thumb and track
   },
 
+  // Bars of gauge, shield and quantum widgets (v2.24)
+  gauge: {
+    style: "solid",           // "solid" | "segments" | "slant" (cut pattern of bar and track)
+    segment: 14,              // segments/slant: length of one block in px
+    gap: 3,                   // segments/slant: space between blocks in px
+    radius: 5,
+    height: 20,
+    fill: "active",
+    track: "glow",            // unfilled part
+    border: "lineDim",        // "transparent" = no frame
+    low: "warn",              // value below "warn"
+    critical: "danger",       // value below "critical"
+  },
+
+  // Quantum widget: color per group of phases
+  quantum: {
+    idle: "textDim",          // off, standby, cooldown
+    busy: "warn",             // spooling, calibrating, aligning
+    ready: "active",          // ready to jump: filled and pulsing
+    readyText: "activeText",
+    travel: "line",
+  },
+
+  // Toggle with "segments" (SCM | NAV)
+  segment: {
+    accent: "active",         // selected half
+    text: "activeText",       // type on the selected half
+    idleText: "textDim",
+  },
+
   // Decorative extras: CSS background layered over the deck background
   // (pattern/gradient/url(...)), an overlay drawn ABOVE everything (e.g.
   // CRT scanlines; never catches pointer events) and a logo watermark
