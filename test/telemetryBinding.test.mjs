@@ -1,5 +1,6 @@
-// Mini test suite without a framework: node test/telemetryBinding.test.mjs
+// Unit tests: node --test test/telemetryBinding.test.mjs
 // Telemetry values -> toggle states (src/telemetryBinding.js).
+import { test } from "node:test";
 import assert from "node:assert";
 import {
   bindingOf,
@@ -12,12 +13,6 @@ import {
   mergeTelemetry,
   sameStates,
 } from "../src/telemetryBinding.js";
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const P = "vehicle.state.power.";
 const GEAR = "vehicle.state.flight.state.gear";
@@ -105,5 +100,3 @@ test("sameStates", () => {
   assert.ok(!sameStates({ a: true }, { a: false }));
   assert.ok(!sameStates({ a: true }, { a: true, b: false }));
 });
-
-console.log(`\n${passed} passed`);

@@ -1,6 +1,7 @@
-// Mini test suite without a framework: node test/actionmaps.test.js
+// Unit tests: node --test test/actionmaps.test.js
 // actionmaps.xml parsing + binding resolution (Phase C), with the user's
 // real file (fixtures/actionmaps-2026-10.xml: VKB rudder + two sticks).
+const { test } = require("node:test");
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
@@ -13,12 +14,6 @@ const {
   actionsOfConfig,
 } = require("../actionmaps");
 const { SCANCODES } = require("../scancodeSender");
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const real = parseActionMaps(
   fs.readFileSync(path.join(__dirname, "fixtures", "actionmaps-2026-10.xml"), "utf-8")
@@ -105,5 +100,3 @@ test("path next to Game.log; actions of a config (widgets + effects)", () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "config.json"), "utf-8"));
   assert.deepStrictEqual(actionsOfConfig(cfg).sort(), [...POWER].sort()); // HUD (v_view_cycle_fwd) removed in v2.23
 });
-
-console.log(`\nactionmaps: ${passed} tests passed`);

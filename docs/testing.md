@@ -1,9 +1,11 @@
 # Testing
 
 ```bash
-npm test        # 188 Unit-Tests, reines Node, plattformunabhängig
-npm run test:ui # baut und startet 6 Playwright-Suiten gegen dist/ mit
-                # gemockter window.scDeck-Bridge (braucht Python + Playwright)
+npm test        # 188 Unit-Tests mit node --test (Node >= 22), plattformunabhängig
+npm run test:ui # scripts/test-ui.mjs: baut einmal, startet alle test/*.test.py
+                # nacheinander gegen dist/ mit gemockter window.scDeck-Bridge,
+                # meldet Fehlschläge gesammelt (braucht Python + Playwright;
+                # anderer Interpreter per PYTHON)
 python test/screenshots.py <dir> [Klasse ...]
                 # kein Test: PNGs aller Seiten (Default + je Schiff), für
                 # Pixelvergleiche vor/nach Refactorings und Theme-Design
@@ -59,7 +61,9 @@ test/
 │                             gamelog.render – unabhängig von config.json
 ├── cycle.render.test.py      NEU v2.21: Playwright, Cycle-Widget
 ├── combat.render.test.py     NEU v2.23: Playwright, Boost, Gegenmaßnahmen,
-│                             Layout; lädt die config.json des Repos
+│                             Layout
+├── fixtures/combat-config.json  Stand v2.23 der config.json ohne gamelog,
+│                             für combat.render
 ├── telemetry.render.test.py  NEU v2.18: Playwright, eigene Config:
 │                             Live-Werte, Tap bestätigt/zurück, Fallback
 ├── hotreload.test.py         Playwright: Hot-Reload behält Seite/Toggle
@@ -71,6 +75,10 @@ test/
 
 ## Regeln und Lehren
 
+Neue Testdateien `*.test.js`/`*.test.mjs`/`*.test.py` in `test/` laufen automatisch
+mit. Unit-Testdateien laufen parallel in eigenen Prozessen. Wer Server oder Clients
+öffnet, schließt sie in einem `after`-Hook, sonst hängt der Lauf nach einem Fehlschlag.
+
 `render`/`hotreload`/`gamelog.render` waren seit dem Config-Update d05c52f
 rot (lasen die Nutzer-`config.json`, erwarteten SAFETIES/OVRCLK) und laden
 seit v2.22 `test/fixtures/ui-config.json`. Neue Suiten immer mit eigener
@@ -79,8 +87,8 @@ Config bauen. Die Reparatur deckte einen echten v2.19-Fehler auf:
 noch nicht angekommen war (getrennte IPC-Nachrichten) → behoben, Test.
 `render.test.py` entfernt `input` aus der geladenen Config, sonst bräche der
 Opt-in-Check.
-**Windows-Konsole:** Die Suiten geben `✓` aus – ohne
-`PYTHONIOENCODING=utf-8` (bzw. `chcp 65001`) bricht Python mit
+**Windows-Konsole:** Die Suiten geben `✓` aus – direkt gestartet und
+ohne `PYTHONIOENCODING=utf-8` (bzw. `chcp 65001`; `test:ui` setzt es selbst) bricht Python mit
 `UnicodeEncodeError` (cp1252) ab, obwohl der Test selbst grün wäre.
 Auf der Nutzer-Maschine: `python` (nicht `python3` – unter Windows ein
 Store-Alias ohne Python dahinter; `test:ui` ist entsprechend umgestellt),

@@ -1,6 +1,7 @@
-// Mini test suite without a framework: node test/telemetrySchema.test.js
+// Unit tests: node --test test/telemetrySchema.test.js
 // Embeds a hand-built telemetry FileDescriptorProto in junk bytes (like
 // in StarCitizen.exe) and checks that it is found, cut and decoded.
+const { test } = require("node:test");
 const assert = require("assert");
 const fs = require("fs");
 const os = require("os");
@@ -14,12 +15,6 @@ const {
   exePathFromGameLog,
   descriptorEnd,
 } = require("../telemetrySchema");
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const FDP = descriptor.FileDescriptorProto;
 const typesProto = Buffer.from(FDP.encode(FDP.fromObject({
@@ -99,5 +94,3 @@ test("exePathFromGameLog points to Bin64 next to the log", () => {
     path.join("G:", "SC", "LIVE", "Bin64", "StarCitizen.exe"),
   );
 });
-
-console.log(`\ntelemetrySchema: ${passed} passed`);

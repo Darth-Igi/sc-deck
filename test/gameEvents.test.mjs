@@ -1,4 +1,5 @@
-// Mini test suite without a framework: node test/gameEvents.test.mjs
+// Unit tests: node --test test/gameEvents.test.mjs
+import { test } from "node:test";
 import assert from "assert";
 import {
   applyGameEvent,
@@ -10,12 +11,6 @@ import {
   restoreSnapshot,
   mergeRemembered,
 } from "../src/gameEvents.js";
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const pages = [
   {
@@ -301,5 +296,3 @@ test("cycles: snapshot round trip keeps the index", () => {
   assert.deepStrictEqual(up.toggleStates, { lights: true, hud: 1, cam: 2 });
   assert.deepStrictEqual(up.vehicleMemory, { "A:P": { hud: 1 } });
 });
-
-console.log(`\n${passed} tests passed`);

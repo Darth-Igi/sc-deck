@@ -1,5 +1,5 @@
 """UI test (headless, v2.23): BOOST (hold = key down, reserve bar) and the
-countermeasure buttons with counts, on the bundled config.json (also checks
+countermeasure buttons with counts, on test/fixtures/combat-config.json (also checks
 the SHIP page layout). python test/combat.render.test.py [screenshot dir]
 Expects a finished build in dist/ (npm run build)."""
 import json, http.server, threading, functools, os, sys
@@ -13,8 +13,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8129), handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 shots = sys.argv[1] if len(sys.argv) > 1 else None
-config = json.load(open("config.json", encoding="utf-8"))
-config.pop("gamelog", None)
+config = json.load(open("test/fixtures/combat-config.json", encoding="utf-8"))
 B = "vehicle.state.flight.instruments.boost."
 D = "weapons.countermeasures.decoy.amount"
 N = "weapons.countermeasures.noise.amount"

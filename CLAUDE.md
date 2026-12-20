@@ -9,9 +9,9 @@ Stack: Electron, React 18, Vite, Zustand, MUI, koffi (SendInput), gRPC-Telemetri
 ## Befehle
 
 - `npm run dev`: Vite und Electron mit Hot-Reload
-- `npm test`: Unit-Tests, reines Node
+- `npm test`: Unit-Tests mit `node --test` (Node ≥ 22); einzeln: `node --test test/<datei>`
 - `npm run build`: Renderer nach `dist/`
-- `npm run test:ui`: baut und startet die Playwright-Suiten; unter Windows `PYTHONIOENCODING=utf-8` setzen, Python heißt dort `python`
+- `npm run test:ui`: baut einmal, startet alle `test/*.test.py` (Playwright) und listet Fehlschläge am Ende; einzelne Suite: `python test/<datei>` mit `PYTHONIOENCODING=utf-8`
 - `npm run dist:dir`: gepackte App in `release/win-unpacked`, ohne Tests
 - `npm run telemetry:record`: Telemetrie-Mitschnitt nach `recordings/` (Windows, laufendes Spiel)
 
@@ -31,7 +31,7 @@ Main (Repo-Root, CommonJS):
 - `actionmaps.js` (pur): `actionmaps.xml` → Bindings je Aktion
 - `telemetrySchema.js` (pur): Schema aus `StarCitizen.exe`
 - `telemetry.js` (pur): gRPC-Client mit Reconnect, Frames → flache Pfade
-- `scripts/build.mjs`: Packaging (`npm run dist*`); `scripts/telemetry-record.mjs`: Mitschnitt
+- `scripts/build.mjs`: Packaging (`npm run dist*`); `scripts/test-ui.mjs`: UI-Suiten; `scripts/telemetry-record.mjs`: Mitschnitt
 
 Renderer (`src/`, ES-Module):
 
@@ -57,7 +57,7 @@ Renderer (`src/`, ES-Module):
 - **Styling:** Farben und Formen sind Slots in `src/themes/default.js`, gelesen per `useShipTheme()` und `themeColor()`. Neue Slots bekommen als Default den bisherigen Wert; Farbslots kommen in `COLOR_SLOTS`/`NULLABLE_SLOTS` in `test/themes.test.mjs`. Pixelgleichheit mit `python test/screenshots.py <dir> [Klasse]` prüfen.
 - **MUI:** In `sx` bedeuten Zahlen ≤ 1 bei width/height Prozent. Pixel immer als String angeben (`"1px"`).
 - **Packaging:** Neue Main-Module und ihre node_modules gehören in `electron-builder.yml` und in `required` in `scripts/build.mjs`.
-- **UI-Tests:** Suiten laden `test/fixtures/ui-config.json` oder eine eigene Config, nie die Nutzer-`config.json` (Altlast: `combat.render.test.py` tut es noch). Nach jeder Änderung am UI-Verhalten `dist/` neu bauen und alle Suiten laufen lassen.
+- **UI-Tests:** Suiten laden eine Config aus `test/fixtures/` oder eine eigene, nie die Nutzer-`config.json`. Nach jeder Änderung am UI-Verhalten `dist/` neu bauen und alle Suiten laufen lassen.
 - **Fixtures:** Telemetrie-Mitschnitte vor der Übernahme von `actor.state.uec_balance` befreien, Spielernamen in Logs ersetzen.
 - **Patch-Drift:** Zuerst eine echte Game.log (`joined channel`, `ClearDriver`, `SetVehicleSpawningInformations`) bzw. das `schema.txt` eines neuen Mitschnitts vergleichen, erst dann Code ändern. Die Patterns sind Daten (`DEFAULT_PATTERNS`).
 - **Nutzerdateien:** `config.json` und gitignorierte Dateien (`design-examples/`, `src/themes/assets/`, `recordings/`, `Game.log`, `actionmaps.xml`) gehören dem Nutzer und bleiben unverändert.

@@ -1,4 +1,5 @@
-// Mini test suite without a framework: node test/gamelog.test.js
+// Unit tests: node --test test/gamelog.test.js
+const { test } = require("node:test");
 const assert = require("assert");
 const fs = require("fs");
 const os = require("os");
@@ -10,21 +11,6 @@ const {
   parseShipChannel,
   sessionIdOf,
 } = require("../gamelog");
-
-let passed = 0;
-const pending = [];
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
-function testAsync(name, fn) {
-  pending.push(
-    fn().then(
-      () => { passed++; console.log("  ✓", name); },
-      (e) => { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-    )
-  );
-}
 
 // Sample lines in the currently documented community format
 const L = {
@@ -450,7 +436,7 @@ test("pipeline: the same log read from the start again is not a new session", ()
 // ---- Tailer: real file on disk, short poll interval ----
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-testAsync("tailer reads appended lines, handles partial lines and truncation", async () => {
+test("tailer reads appended lines, handles partial lines and truncation", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scdeck-"));
   const file = path.join(dir, "Game.log");
   const lines = [];
@@ -489,5 +475,3 @@ testAsync("tailer reads appended lines, handles partial lines and truncation", a
   tailer.stop();
   fs.rmSync(dir, { recursive: true, force: true });
 });
-
-Promise.all(pending).then(() => console.log(`\n${passed} tests passed`));

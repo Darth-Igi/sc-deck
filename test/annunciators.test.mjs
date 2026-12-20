@@ -1,14 +1,9 @@
-// Mini test suite without a framework: node test/annunciators.test.mjs
+// Unit tests: node --test test/annunciators.test.mjs
 // Warning lamp row (src/annunciators.js, v2.22).
+import { test } from "node:test";
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
 import { ANNUNCIATOR_KEYS, lampsOf, lampStateOf } from "../src/annunciators.js";
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const A = "vehicle.state.annunciators.";
 
@@ -44,5 +39,3 @@ test("config.json: lamp row enabled with all ten in cockpit order", () => {
   const cfg = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf-8"));
   assert.deepStrictEqual(lampsOf(cfg.annunciators).map((l) => l.key), ANNUNCIATOR_KEYS);
 });
-
-console.log(`\n${passed} passed`);

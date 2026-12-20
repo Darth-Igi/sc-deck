@@ -1,5 +1,6 @@
-// Mini test suite without a framework: node test/inputActions.test.mjs
+// Unit tests: node --test test/inputActions.test.mjs
 // Physical input -> SC action -> toggle states (Phase C, renderer side).
+import { test } from "node:test";
 import assert from "assert";
 import fs from "fs";
 import { createRequire } from "module";
@@ -14,12 +15,6 @@ import { initialToggleStates } from "../src/gameEvents.js";
 
 const require = createRequire(import.meta.url);
 const { parseActionMaps, resolveBindings, actionsOfConfig } = require("../actionmaps.js");
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const config = JSON.parse(fs.readFileSync(new URL("../config.json", import.meta.url)));
 const real = parseActionMaps(
@@ -145,5 +140,3 @@ test("cycle with action: F4 (v_view_cycle_fwd) steps the view, wraps, status tex
   assert.deepStrictEqual(applyActions({}, ["v_view_cycle_fwd"], cyclePages).toggleStates, { hud: 1 }, "unknown = initial 0");
   assert.strictEqual(applyActions({ hud: 0 }, ["v_power_toggle"], cyclePages), null);
 });
-
-console.log(`\ninputActions: ${passed} tests passed`);

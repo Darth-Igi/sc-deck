@@ -74,6 +74,7 @@ sc-deck/
 │                          u. a. RightShift/RightControl/RightAlt-Combos)
 ├── vite.config.js
 ├── electron-builder.yml   Packaging (NSIS-Installer + portable .exe)
+├── scripts/test-ui.mjs    npm run test:ui: Build + alle Playwright-Suiten
 ├── scripts/build.mjs      npm run dist*: Tests, Vite-Build, electron-builder
 ├── CLAUDE.md, CONTEXT.md, Handover.md, CHANGELOG.md, docs/  Doku
 ├── design-examples/       Referenz-Screenshots der Schiffs-MFDs pro Theme

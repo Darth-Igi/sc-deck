@@ -1,14 +1,9 @@
-// Mini test suite without a framework: node test/configValidation.test.js
+// Unit tests: node --test test/configValidation.test.js
+const { test } = require("node:test");
 const assert = require("assert");
 const { validateConfig } = require("../configValidation");
 const { SCANCODE_KEY_NAMES: Key } = require("../scancodeSender");
 const fs = require("fs");
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const widget = (over = {}) => ({ type: "button", id: "w1", label: "W", keys: ["N"], ...over });
 const wrap = (widgets) => ({ pages: [{ id: "p", title: "P", panels: [{ id: "pl", title: "PL", widgets }] }] });
@@ -259,5 +254,3 @@ test("widget telemetry binding: toggles only, path or { path, on }", () => {
   assert.ok(errs(toggle({ on: "A" })).length > 0);
   assert.ok(errs(widget({ telemetry: "vehicle.state.power.weapons" })).some((e) => e.includes("only supported on toggles")));
 });
-
-console.log(`\n${passed} tests passed`);

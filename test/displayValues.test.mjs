@@ -1,13 +1,7 @@
-// Mini test suite without a framework: node test/displayValues.test.mjs
+// Unit tests: node --test test/displayValues.test.mjs
+import { test } from "node:test";
 import assert from "assert";
 import { boostOf, countsOf, formatCounts, isEmpty, BOOST_PATH } from "../src/displayValues.js";
-
-let passed = 0;
-const test = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`  ✓ ${name}`);
-};
 
 test("boost: unknown without reserves, else clamped values", () => {
   assert.strictEqual(boostOf({}), null);
@@ -36,5 +30,3 @@ test("empty: all known counts 0; unknown is not empty", () => {
   assert.ok(!isEmpty([0, null]));
   assert.ok(!isEmpty(null));
 });
-
-console.log(`\n${passed} tests passed`);
