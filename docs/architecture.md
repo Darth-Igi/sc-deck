@@ -59,7 +59,7 @@ sc-deck/
 ├── configValidation.js    Reines Node-Modul, prüft config.json inkl.
 │                          gamelog-Abschnitt; Key-Namen werden gegen die
 │                          Scancode-Tabelle validiert (injiziert)
-├── comboPolicy.js         Erlaubte Tastenkombinationen aus der Config (docs/adr/0015)
+├── comboPolicy.js         Erlaubte Tastenkombinationen und Aktionen aus der Config (docs/adr/0015, 0016)
 ├── settings.js            Persönliche Einstellungen: prüfen, über die Config
 │                          legen; Update der deployten Config (docs/adr/0014)
 ├── settingsPreload.js     Bridge des Einstellungsfensters

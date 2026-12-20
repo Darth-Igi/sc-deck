@@ -23,7 +23,7 @@ Main (Repo-Root, CommonJS):
 - `configValidation.js` (pur): prüft `config.json`
 - `scancodeSender.js` (pur bis auf koffi): `SCANCODES`, Event-Sequenz, SendInput
 - `gamelog.js` (pur): Parser, Tailer, Pipeline
-- `comboPolicy.js` (pur): erlaubte Tastenkombinationen; `settings.js` (pur): persönliche Einstellungen, Config-Update
+- `comboPolicy.js` (pur): erlaubte Tastenkombinationen und Aktionen; `settings.js` (pur): persönliche Einstellungen, Config-Update
 - `actionmaps.js` (pur): `actionmaps.xml` → Bindings je Aktion
 - `telemetrySchema.js` (pur): Schema aus `StarCitizen.exe`
 - `telemetry.js` (pur): gRPC-Client mit Reconnect, Frames → flache Pfade
@@ -38,6 +38,7 @@ Renderer (`src/`, ES-Module):
 - `telemetryBinding.js` (pur): Telemetrie-Werte → Toggles
 - `telemetryShip.js` (pur): Sitz, Schiff, Theme-Klasse, Sperre zu Fuß
 - `annunciators.js` (pur): Warnlampen; `displayValues.js` (pur): Boost und Zähler
+- `gameActions.js` (pur): Auslöser eines Widgets (`trigger`)
 - `joystick.js`: Gamepad-Polling, Button-Diff (pur)
 - `useLongPress.js`: Hooks `useLongPress`, `useTapOrHold`
 - `component/`: `Panel.jsx` verteilt auf `ButtonWidget`, `ToggleWidget`, `CycleWidget`, `BoostWidget`; dazu `PageNav`, `AnnunciatorBar`, `StatusBar`

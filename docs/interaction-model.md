@@ -1,6 +1,7 @@
 # Interaktionsmodell der Widgets
 
 - **Momentan-Buttons**: feuern auf **pointerdown** (minimale Latenz).
+- **Auslöser** (`trigger`): „Taste senden“ heißt unten immer Spielaktion oder Taste, siehe docs/adr/0016.
 - **Cycles** (NEU v2.21, `CycleWidget.jsx`): `"states": ["1ST", "3RD"]`
   (2–6 Labels), `"initial"` = Index. Tap (pointerup) = Taste senden + zum
   nächsten Zustand (rundum), Halten = weiterschalten **ohne** Taste

@@ -59,6 +59,9 @@ test/
 │                             persönliche Felder (Schema 5.0, echter gRPC-Server)
 ├── settings.test.js          22 Unit-Tests: Pfad- und Namensprüfung, Überlagern
 ├── configUpdate.test.js      16 Unit-Tests: Update der deployten Config
+├── triggerAction.test.js   51 Unit-Tests: Auslöser in Config, Freigabe und Telemetrie-Client
+├── gameActions.test.mjs      4 Unit-Tests: Auslöser je Toggle-Zustand
+├── trigger.render.test.py   UI: Aktion statt Taste, Halten, Ablehnung
 ├── comboPolicy.test.js       8 Unit-Tests: erlaubte Tastenkombinationen
 ├── keySender.test.js         19 Unit-Tests: Versand, Fehler, releaseAll
 ├── securityFixes.test.js     6 Unit-Tests: Regressionen aus der Sicherheitsprüfung

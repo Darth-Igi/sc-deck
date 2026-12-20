@@ -2,8 +2,8 @@
 // gRPC telemetry API (sc.game.telemetry.v1, 127.0.0.1:2942, ~15-20 Hz).
 //
 // Design notes (see docs/telemetry.md):
-// - Read-only: TelemetryStream and the list of triggerable actions. Nothing
-//   here triggers game actions.
+// - The stream only reads. triggerAction runs one game action per call; which
+//   ones are allowed decides comboPolicy.js, the fallback to keys main.js.
 // - Since 5.0 the game wants a passphrase ("authorization: Bearer ..."). It
 //   never appears in a status, an error or a log line.
 // - The schema comes from the installed StarCitizen.exe (telemetrySchema.js),
@@ -27,6 +27,7 @@ const protobuf = require("protobufjs");
 
 const PKG = "sc.game.telemetry.v1";
 const STREAM_METHOD = `/${PKG}.GameTelemetryService/TelemetryStream`;
+const TRIGGER_METHOD = `/${PKG}.GameTelemetryService/TriggerGameAction`;
 const LIST_ACTIONS_METHOD = `/${PKG}.GameTelemetryService/ListTriggerableActions`;
 const DEFAULT_ADDRESS = "127.0.0.1:2942";
 
@@ -42,6 +43,13 @@ const RETRY_MAX_MS = 15000;
 // game rejects every call for a while, also those of other apps.
 const AUTH_RETRY_MS = 30000;
 const CALL_TIMEOUT_MS = 5000;
+const ACTION_TIMEOUT_MS = 1500;
+// The game certainly did not act: the keys may be sent instead
+const NOT_RUN_STATUS = new Set(["UNKNOWN_ACTION", "FILTERED"]);
+const NOT_RUN_ERRORS = new Set([
+  "UNAUTHENTICATED", "PERMISSION_DENIED", "UNIMPLEMENTED",
+  "UNAVAILABLE", "FAILED_PRECONDITION", "RESOURCE_EXHAUSTED",
+]);
 // grpc-js honours proxy variables even for loopback targets
 const NO_PROXY = { "grpc.enable_http_proxy": 0 };
 
@@ -286,6 +294,7 @@ function createTelemetryClient({
   staleMs = STALE_MS,
   schemaRetryMs = 30000,
   authRetryMs = AUTH_RETRY_MS,
+  actionTimeoutMs = ACTION_TIMEOUT_MS,
 } = {}) {
   if (!isLoopbackAddress(address)) throw new Error("Telemetry address must be local (127.0.0.1:<port>)");
   const problem = passphrase ? passphraseProblem(passphrase) : null;
@@ -298,6 +307,7 @@ function createTelemetryClient({
   let currentRoot = null;
   let client = null;
   let call = null;
+  const openActions = new Set(); // running triggerAction calls
   let retryTimer = null;
   let staleTimer = null;
   let retryMs = retryMinMs;
@@ -440,9 +450,61 @@ function createTelemetryClient({
     }));
   }
 
+  /**
+   * Run a game action (5.0+). Never rejects.
+   * result: "done" | "keys" (certainly not run, the caller may send the keys)
+   *       | "refused" (refused or unclear: sending keys could act twice)
+   * @returns {Promise<{ result: string, detail: string }>}
+   */
+  function triggerAction(name) {
+    const answer = (result, detail) => ({ result, detail });
+    if (stopped || (status !== "live" && status !== "waiting")) {
+      return Promise.resolve(answer("keys", "not connected"));
+    }
+    const Request = currentRoot.lookup(`${PKG}.TriggerGameActionRequest`);
+    const Reply = currentRoot.lookup(`${PKG}.TriggerGameActionResponse`);
+    if (!Request || !Reply) return Promise.resolve(answer("keys", "not supported by this game version"));
+    return new Promise((resolve) => {
+      let pending = null;
+      try {
+        const body = Buffer.from(Request.encode(Request.create({ action_name: String(name) })).finish());
+        pending = ensureClient().makeUnaryRequest(
+          TRIGGER_METHOD,
+          () => body,
+          (b) => b, // decoded below, where an error can be caught
+          {},
+          metadata,
+          { deadline: Date.now() + actionTimeoutMs },
+          (err, buf) => {
+            openActions.delete(pending);
+            if (err) {
+              // the status name only: the server's text could repeat the passphrase
+              const code = grpc.status[err.code] || "error";
+              resolve(answer(NOT_RUN_ERRORS.has(code) ? "keys" : "refused", code));
+              return;
+            }
+            let state;
+            try {
+              const reply = Reply.decode(buf);
+              const names = Reply.fields.status.resolvedType.valuesById;
+              state = (names[reply.status] ?? "unknown status").replace("TRIGGER_GAME_ACTION_STATUS_", "");
+            } catch {
+              state = "unreadable reply";
+            }
+            resolve(answer(state === "OK" ? "done" : NOT_RUN_STATUS.has(state) ? "keys" : "refused", state));
+          },
+        );
+        openActions.add(pending);
+      } catch {
+        resolve(answer("refused", "call failed"));
+      }
+    });
+  }
+
   function stop() {
     if (stopped) return;
     stopped = true;
+    for (const c of openActions) c.cancel();
     clearTimeout(retryTimer);
     clearTimeout(staleTimer);
     if (call) {
@@ -457,7 +519,7 @@ function createTelemetryClient({
 
   setStatus("schema");
   connect();
-  return { stop, listActions, values: () => (differ ? differ.values() : {}) };
+  return { stop, listActions, triggerAction, values: () => (differ ? differ.values() : {}) };
 }
 
 module.exports = {

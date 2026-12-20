@@ -26,6 +26,7 @@ import {
   sameStates,
   syncToggleStates,
 } from "./telemetryBinding";
+import { triggerFor } from "./gameActions";
 import { inputsBlockedBySeat, isLockedOnFoot, vehicleOf } from "./telemetryShip";
 
 // Default key hold for a button's "hold" action. SC's hold threshold is not
@@ -290,7 +291,8 @@ export const useDeckStore = create((set, get) => ({
 
   // ---- Shared trigger logic: send keys + pressed/error feedback ----
   // `keys`/`holdMs` override the widget's combo (button long press)
-  _sendKeys: async (widget, keys = widget.keys, holdMs) => {
+  // `target`: the state a toggle should get, picks its on/off trigger
+  _sendKeys: async (widget, keys = widget.keys, holdMs, target) => {
     // on foot (telemetry): ship controls send nothing, see isLockedOnFoot
     if (isLockedOnFoot(get(), widget)) {
       set({
@@ -304,7 +306,11 @@ export const useDeckStore = create((set, get) => ({
     }
     set({ pressedId: widget.id, errorId: null });
 
-    const result = await window.scDeck.sendHotkey(keys, holdMs);
+    // a long press is a different function: always keys
+    const action = holdMs === undefined ? triggerFor(widget, target) : null;
+    const result = action
+      ? await window.scDeck.triggerAction(action, keys)
+      : await window.scDeck.sendHotkey(keys, holdMs);
 
     if (!result.ok) {
       console.error("Hotkey error:", result.error);
@@ -390,7 +396,7 @@ export const useDeckStore = create((set, get) => ({
     }
     const masterOn = !widget.requires || displayedValue(get(), widget.requires);
     const expected = !displayedValue(get(), widget.id);
-    const ok = await get()._sendKeys(widget);
+    const ok = await get()._sendKeys(widget, undefined, undefined, !isDisplayedOn(get(), widget));
     // an "onFoot" toggle bound to ship state: on foot the key does not reach
     // the ship, so its (assumed) ship state must not change either
     if (ok && widget.telemetry && inputsBlockedBySeat(get().telemetry)) return;

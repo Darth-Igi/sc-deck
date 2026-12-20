@@ -130,6 +130,11 @@ Widget options:
   state, e.g. `"vehicle.state.power.weapons"`, or
   `{ "path": ..., "on": [values that count as on] }`. Without `keys` the toggle
   becomes an indicator that only displays.
+- `trigger` (button, toggle, cycle): game action that runs instead of the keys
+  when the telemetry of SC 5.0+ is connected, e.g. `"v_ifcs_toggle_esp"`.
+  Toggles can name one action per state:
+  `{ "on": "v_lights_on", "off": "v_lights_off" }`. `keys` stays required as the
+  fallback. `npm run telemetry:actions` lists the actions the game offers.
 - `count` (button): telemetry path (or up to 4) of a number shown on the
   button, e.g. `"weapons.countermeasures.decoy.amount"`.
 - `global` (toggle, cycle): the state belongs to the player, not the ship, and

@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("scDeck", {
   getConfig: () => ipcRenderer.invoke("get-config"),
   sendHotkey: (keys, holdMs) => ipcRenderer.invoke("send-hotkey", keys, holdMs),
+  // Game action by name, the keys are the fallback (main.js decides)
+  triggerAction: (action, keys) => ipcRenderer.invoke("trigger-action", action, keys),
   // Held keys (BOOST): down until releaseKeys (main.js watchdog: 15 s max)
   holdKeys: (keys) => ipcRenderer.invoke("hold-keys", keys),
   releaseKeys: () => ipcRenderer.invoke("release-keys"),

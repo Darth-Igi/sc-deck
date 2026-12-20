@@ -279,6 +279,20 @@ function validateConfig(config, keyEnum) {
           errors.push(`${wRef}: "action" must be an SC action name (e.g. "v_power_toggle_weapons").`);
         }
 
+        // "trigger": game action that runs instead of the keys (telemetry 5.0+),
+        // toggles may name one per state. "keys" stays the fallback.
+        if (w?.trigger !== undefined) {
+          const t = w.trigger;
+          const perState = typeof t === "object" && t !== null && !Array.isArray(t);
+          if (w.type === "boost") errors.push(`${wRef}: "trigger" is not supported on boost widgets.`);
+          else if (perState && w.type !== "toggle") errors.push(`${wRef}: "trigger" with "on"/"off" is only supported on toggles.`);
+          else if (perState ? !(isActionName(t.on) && isActionName(t.off)) : !isActionName(t)) {
+            errors.push(`${wRef}: "trigger" must be an SC action name or, on toggles, { "on": name, "off": name }.`);
+          } else if (w.type === "toggle" && w.keys === undefined) {
+            errors.push(`${wRef}: "trigger" needs "keys" as the fallback.`);
+          }
+        }
+
         // "global": state belongs to the player, not the ship - not reset or
         // swapped on ship changes (camera view, v2.21)
         if (w?.global !== undefined) {

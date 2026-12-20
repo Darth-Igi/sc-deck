@@ -64,6 +64,7 @@
               "keys": [
                 "P"
               ],
+              "trigger": { "on": "v_power_set_weapons_on", "off": "v_power_set_weapons_off" },
               "action": "v_power_toggle_weapons",
               "requires": "pwr-all",
               "initial": true,
@@ -99,6 +100,7 @@
               "keys": [
                 "I"
               ],
+              "trigger": { "on": "v_power_set_thrusters_on", "off": "v_power_set_thrusters_off" },
               "action": "v_power_toggle_thrusters",
               "requires": "pwr-all",
               "initial": false,
@@ -134,6 +136,7 @@
               "keys": [
                 "O"
               ],
+              "trigger": { "on": "v_power_set_shields_on", "off": "v_power_set_shields_off" },
               "action": "v_power_toggle_shields",
               "requires": "pwr-all",
               "initial": true,
@@ -176,6 +179,7 @@
               "keys": [
                 "U"
               ],
+              "trigger": { "on": "v_power_set_on", "off": "v_power_set_off" },
               "action": "v_power_toggle",
               "initial": false,
               "telemetry": "vehicle.state.power.powerplants"
@@ -255,6 +259,7 @@
                 "RightShift",
                 "D"
               ],
+              "trigger": { "on": "v_open_all_doors", "off": "v_close_all_doors" },
               "initial": false
             },
             {
@@ -265,6 +270,7 @@
                 "RightControl",
                 "D"
               ],
+              "trigger": { "on": "v_lock_all_doors", "off": "v_unlock_all_doors" },
               "initial": true
             }
           ],
@@ -282,6 +288,7 @@
               "keys": [
                 "L"
               ],
+              "trigger": { "on": "v_lights_on", "off": "v_lights_off" },
               "initial": false,
               "telemetry": "vehicle.state.lights_enabled"
             },
@@ -293,6 +300,7 @@
                 "RightAlt",
                 "L"
               ],
+              "trigger": { "on": "v_light_amplification_on", "off": "v_light_amplification_off" },
               "initial": false,
               "telemetry": "vehicle.state.flight.settings.flight_light_amplification"
             }
@@ -319,6 +327,7 @@
                 "LeftControl",
                 "E"
               ],
+              "trigger": "v_ifcs_toggle_esp",
               "initial": true,
               "telemetry": "vehicle.state.flight.settings.ifcs_esp.enabled"
             },
@@ -330,6 +339,7 @@
                 "LeftAlt",
                 "C"
               ],
+              "trigger": { "on": "v_ifcs_vector_decoupling_off", "off": "v_ifcs_vector_decoupling_on" },
               "initial": false,
               "telemetry": "vehicle.state.flight.settings.ifcs_coupled.enabled"
             },
@@ -341,6 +351,7 @@
                 "LeftControl",
                 "G"
               ],
+              "trigger": { "on": "v_ifcs_gsafe_on", "off": "v_ifcs_gsafe_off" },
               "initial": true,
               "telemetry": "vehicle.state.flight.settings.ifcs_g_safe.enabled"
             },
@@ -352,6 +363,7 @@
                 "LeftControl",
                 "P"
               ],
+              "trigger": { "on": "v_ifcs_proximity_assist_on", "off": "v_ifcs_proximity_assist_off" },
               "initial": true
             }
           ]
@@ -368,6 +380,7 @@
               "keys": [
                 "N"
               ],
+              "trigger": { "on": "v_deploy_landing_system", "off": "v_retract_landing_system" },
               "initial": true,
               "telemetry": {
                 "path": "vehicle.state.flight.state.gear",
@@ -384,6 +397,7 @@
               "keys": [
                 "L"
               ],
+              "trigger": { "on": "v_lights_on", "off": "v_lights_off" },
               "initial": false,
               "telemetry": "vehicle.state.lights_enabled"
             },

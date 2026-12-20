@@ -273,6 +273,22 @@ Stick): Boost `LeftShift` (`v_afterburner`), Flare `H`
   `test/combat.render.test.py` (Layout, Balken, Halten/Loslassen, Zählen,
   Dimmen; optional Screenshot-Ordner als Argument).
 
+## Spielaktionen statt Tasten (2026-12-20)
+
+Widgets mit `trigger` rufen `TriggerGameAction` auf (`triggerAction` in `telemetry.js`, IPC `trigger-action`,
+Auswahl an/aus in `src/gameActions.js`). Wann die Tasten einspringen: docs/adr/0016. Das Spiel bietet in
+5.0.205.33738 191 Aktionen an, keine für den Kampf.
+
+| Widgets | Weg |
+| --- | --- |
+| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, CPL, G-SF, PROX, GEAR | Aktion je Zustand (an/aus) |
+| ESP | nur Umschalt-Aktion vorhanden |
+| +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH, PTT, ITCOM, ALARM, SIL | Taste, keine Aktion in der Liste |
+| SELF DESTRUCT | Taste mit Absicht: `v_self_destruct` könnte schon beim Antippen auslösen |
+| QNTM, NAV F, HAIL, HAIL LS, SEN | Taste: nicht belegt, welche Aktion der Taste entspricht |
+
+CPL ist umgekehrt belegt: an (gekoppelt) = `v_ifcs_vector_decoupling_off`.
+
 ## Risiken
 
 API seit 5.0 dokumentiert, aber ohne Zusage zur Abwärtskompatibilität; jeder Patch kann sie ändern

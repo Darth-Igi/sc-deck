@@ -743,6 +743,42 @@ handleDeck("send-hotkey", (keys, holdMs) => {
   return enqueueKeys(() => doSendKeys(keys, holdMs));
 });
 
+// Widgets with "trigger": the game runs the action itself (telemetry 5.0+).
+// The keys are the fallback, but only when the game certainly did not act -
+// otherwise a toggle would switch twice (docs/adr/0016).
+// Own queue: releasing BOOST must never wait for an answer of the game.
+const MAX_ACTION_WAIT_MS = 2000; // a tap older than that is dropped
+let actionQueue = Promise.resolve();
+let queuedActions = 0;
+
+async function runAction(action, keys, epoch, queuedAt) {
+  if (epoch !== keyEpoch) throw new Error("Page was reloaded");
+  if (Date.now() - queuedAt > MAX_ACTION_WAIT_MS) throw new Error("Game does not answer");
+  // checked when it runs: the config may have changed while it waited
+  if (!combos.isTriggerAllowed(action, keys)) throw new Error("Action is not in config.json");
+  if (!telemetryClient) return "keys";
+  const { result, detail } = await telemetryClient.triggerAction(action);
+  if (result !== "done" && result !== "keys") throw new Error(`Game refused the action (${detail})`);
+  return result;
+}
+
+handleDeck("trigger-action", async (action, keys) => {
+  if (queuedActions >= MAX_QUEUED_JOBS) return { ok: false, error: "Too many actions waiting" };
+  const epoch = keyEpoch;
+  const queuedAt = Date.now();
+  queuedActions += 1;
+  const job = actionQueue.then(() => runAction(action, keys, epoch, queuedAt));
+  actionQueue = job.then(() => {}, () => {}).then(() => { queuedActions -= 1; });
+  try {
+    if ((await job) === "done") return { ok: true };
+    if (epoch !== keyEpoch) throw new Error("Page was reloaded");
+  } catch (err) {
+    console.error("Game action not run:", err.message);
+    return { ok: false, error: String(err) };
+  }
+  return enqueueKeys(() => doSendKeys(keys));
+});
+
 // Runs a key job after all earlier ones; resolves to { ok, error? }
 // A job queued before a reload or quit is dropped (keyEpoch).
 let keyEpoch = 0;
