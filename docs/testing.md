@@ -11,6 +11,12 @@ python test/screenshots.py <dir> [Klasse ...]
                 # Pixelvergleiche vor/nach Refactorings und Theme-Design
 ```
 
+## CI
+
+`.github/workflows/ci.yml` läuft bei jedem Push und Pull Request: `unit` und `ui` unter
+Linux, `windows-build` unter Windows mit `npm run dist:dir`. Electron startet dort nicht;
+das Verhalten im Spiel prüft weiterhin der Nutzer.
+
 ## Dateien
 
 ```

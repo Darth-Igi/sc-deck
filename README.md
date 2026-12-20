@@ -1,5 +1,7 @@
 # SC Deck v2.4 - Cockpit panels + Game.log tracking (React + Zustand + MUI)
 
+[![CI](https://github.com/Darth-Igi/sc-deck/actions/workflows/ci.yml/badge.svg)](https://github.com/Darth-Igi/sc-deck/actions/workflows/ci.yml)
+
 Custom touch control surface for the CORSAIR XENEON EDGE. Sends key
 combinations to the system (e.g. for Star Citizen) from a freely
 configurable, ship-HUD-style interface.
