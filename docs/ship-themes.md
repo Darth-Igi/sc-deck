@@ -11,7 +11,8 @@ den Default gemergt, kürzester zuerst:
 ```
 RSI_Apollo_Medivac → default ← RSI ← RSI_Apollo (← RSI_Apollo_Medivac, falls vorhanden)
 MISC_Starfarer     → default ← MISC
-DRAK_Cutlass_Black → default
+DRAK_Cutlass_Black → default ← DRAK
+ARGO_MOLE          → default (kein Theme für ARGO)
 ```
 Hersteller-Themes sind damit einfach der kürzeste Präfix – keine
 Sonderlogik. Ein Theme listet **nur Abweichungen** (Deep-Merge).

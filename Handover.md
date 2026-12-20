@@ -8,8 +8,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - App: v2.23.0, committet (`179140f`), im Spiel noch ungetestet.
 - Agenten-Setup nach `docs/agent-setup.md` auf Branch `chore/agent-setup`:
   Phase 1 (`CLAUDE.md`), Phase 2 (Doku aufgeteilt), Phase 3 (`node --test`,
-  `scripts/test-ui.mjs`), Phase 4 (CI, alle drei Jobs grün) und
-  Phase 5 (Hooks) erledigt. Gepusht bis Phase 4.
+  `scripts/test-ui.mjs`), Phase 4 (CI, alle drei Jobs grün), Phase 5 (Hooks)
+  und Phase 6 (Skills in `.claude/skills/`) erledigt. Gepusht bis Phase 4.
 - Merge nach `main`: Vorschlag des Agenten, nach Phase 9 per Pull Request, wenn Abnahmekriterien, Windows-Prüfungen
   und CI erfüllt sind.
 
@@ -22,12 +22,12 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - [ ] Beim nächsten `npm run dist`: Der Testschritt ruft jetzt `npm test` auf; ungeprüft.
 - [ ] Branch-Schutz für `main` mit Pflicht-Checks `unit`, `ui`, `windows-build` einrichten.
 - [ ] Branch pushen (`! git push`); der Agent kann das seit Phase 5 nicht mehr.
-- [ ] Hooks prüfen: den Agenten um `git push --dry-run` bitten, das muss blockiert werden.
 - [ ] Repo auf privat stellen (geplant).
 
 ## Nächste Aufgaben für den Agenten
 
-- [ ] Agenten-Setup Phase 6: vier Projekt-Skills.
+- [ ] Agenten-Setup Phase 7: Subagenten `verifier` und `log-analyst`.
+- [ ] Phase 9: den Schritt mit dem `test-author` in den Skill `new-widget` aufnehmen.
 
 ## Wo was steht
 
