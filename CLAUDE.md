@@ -67,6 +67,7 @@ Renderer (`src/`, ES-Module):
 - Phasenweise arbeiten: erst Fragen, dann Vorschläge mit Begründung, dann gemeinsam festlegen.
 - Der Nutzer ist fit in JavaScript, kennt etwas AutoHotkey, mag kurze, klare Erklärungen und testet selbst (Notepad++, Spiel). Bei mehrdeutigen Architekturfragen nachfragen.
 - Am Ende einer Sitzung offene Punkte und nächste Aufgaben in `Handover.md` festhalten.
+- Hooks (`.claude/settings.json`): Ein Stop-Hook verlangt grüne Unit-Tests, ein Guard blockiert `git push`, `git reset --hard`, `git clean -f`, `git branch -D` und `rm -rf`. Solche Befehle führt der Nutzer selbst aus (`! <befehl>`).
 - Electron-Runtime, koffi/user32 und `npm run dist` prüft der Nutzer unter Windows. Benenne, was ungeprüft ist.
 
 ## Definition of Done
