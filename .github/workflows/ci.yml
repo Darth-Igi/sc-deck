@@ -62,15 +62,14 @@ jobs:
       - run: npm test
       - run: npm run dist:dir
 
-  # Runtime dependencies only. Reports, but does not fail the run until the
-  # baseline (docs/security-review-2026-12.md) is settled.
+  # What ships with the app: runtime dependencies and Electron itself, which
+  # npm only knows as a dev dependency (scripts/audit.mjs).
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-      - run: npm audit --omit=dev --audit-level=high
+      - run: node scripts/audit.mjs

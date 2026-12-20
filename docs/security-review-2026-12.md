@@ -40,7 +40,7 @@ Nachgeprüft vom `security-reviewer`; was er an den Korrekturen bemängelte, ist
 | S3 | behoben: Navigation und neue Fenster gesperrt, CSP, Absenderprüfung, `ELECTRON_START_URL` nur ungepackt |
 | S4 | behoben: nur bekannte Namen, Zeitlimit je Zeile und insgesamt, höchstens 4096 Zeichen je Zeile |
 | S5 | behoben: nur absolute Laufwerkspfade, auch in den Skripten |
-| S6 | offen, Electron-Upgrade |
+| S6 | behoben: Electron 45, der CI-Job `audit` prüft Electron mit und wird rot |
 | S7 | behoben: Watchdog an der Queue vorbei, verweigertes Loslassen wird wiederholt |
 | S8 | behoben |
 | S9 | behoben: 5 MB für Config, `actionmaps.xml` und `deck-state.json`, Log blockweise, Exe höchstens 1 GB |

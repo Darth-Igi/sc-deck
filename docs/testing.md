@@ -14,8 +14,8 @@ python test/screenshots.py <dir> [Klasse ...]
 ## CI
 
 `.github/workflows/ci.yml` läuft bei jedem Push und Pull Request: `unit` und `ui` unter
-Linux, `windows-build` unter Windows mit `npm run dist:dir`. `audit` meldet bekannte Lücken in
-Laufzeit-Abhängigkeiten, macht den Lauf aber vorerst nicht rot. Electron startet dort nicht;
+Linux, `windows-build` unter Windows mit `npm run dist:dir`. `audit` (`scripts/audit.mjs`)
+wird rot bei schweren bekannten Lücken in Laufzeit-Abhängigkeiten oder Electron. Electron startet dort nicht;
 das Verhalten im Spiel prüft weiterhin der Nutzer.
 
 ## Claude-Code-Hooks
