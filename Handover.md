@@ -5,30 +5,55 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 ## Stand (2026-12-20)
 
-- App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), im Spiel ungetestet.
-  Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
-- Umbau: Sicherheitsfunde (Stand je Fund in `docs/security-review-2026-12.md`), Einstellungsfenster (⚙ halten),
-  Telemetrie 5.0 mit Passphrase, Tastatur-Hook entfernt (docs/adr/0013 bis 0015),
-  14 Toggles nutzen Spielaktionen statt Tasten (docs/adr/0016, Zuordnung in `docs/telemetry.md`).
-- Gepusht ist `chore/agent-setup` bis Phase 8. Das Repo bleibt vorerst öffentlich.
+- App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), lokal committet,
+  **im Spiel ungetestet**. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
+- Inhalt des Umbaus:
+  - Sicherheitsfunde, Stand je Fund in `docs/security-review-2026-12.md`; Electron 45
+  - Einstellungsfenster (⚙ halten) für Game.log-Pfad, Spielername, Passphrase (docs/adr/0014)
+  - Telemetrie 5.0 mit Passphrase; Tastatur-Hook entfernt (docs/adr/0013)
+  - 14 Toggles nutzen Spielaktionen statt Tasten (docs/adr/0016, Zuordnung in `docs/telemetry.md`)
+- Zuletzt grün: 345 Unit-Tests, 8 UI-Suiten. Der Main-Prozess lief gegen einen nachgebauten Spielserver.
+- Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
+- `docs/agent-setup.md` hat eine uncommittete Änderung des Nutzers (nur Leerzeichen): nicht mitcommitten.
 
-## Offene Punkte für den Nutzer
+## 1. Zuerst: Test im Spiel (Nutzer)
 
-- [ ] Im Schiff: alle 14 Toggles mit `trigger` antippen, je an und aus. Besonders CPL (umgekehrt belegt), DOORS, PROX.
-- [ ] Nennen, was QNTM (`B`), NAV F (`F2`), HAIL (`F11`), HAIL LS und SEN (`V`) im Spiel tun, dann lassen sie sich zuordnen.
-- [ ] Entscheiden: Bei gRPC `UNAVAILABLE` (Verbindung reißt mitten im Aufruf ab) Taste senden wie jetzt oder Fehler zeigen?
-- [ ] Einstellungsfenster: Game.log-Pfad und Passphrase eintragen, Statusleiste zeigt `TELEMETRY: LIVE`.
-- [ ] Praxistest: Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
-- [ ] Test mit `"telemetry": { "enabled": false }`.
-- [ ] `npm run dist` und die gepackte App: alte Config wird als `config.json.backup-…` gesichert und ersetzt.
-- [ ] Git-History von Spielername und Pfad bereinigen (Force-Push, nur der Nutzer), **bevor** der neue Stand gepusht wird.
-- [ ] Branch-Schutz für `main` mit Pflicht-Checks `unit`, `ui`, `windows-build` einrichten.
+Vorbereitung: in den Spieloptionen „Game Telemetry“ und „Game Telemetry Actions“ an, Deck mit `npm run dev`
+starten, Pfad und Passphrase eintragen. Die Statusleiste zeigt dann `TELEMETRY: LIVE`.
 
-## Nächste Aufgaben für den Agenten
+- [ ] Im Schiff alle 14 Toggles je an und aus tippen. Besonders CPL (umgekehrt belegt), DOORS, PROX.
+  Meldet ein Widget einen Fehler, den Text aus der Statusleiste notieren (z. B. `MAP_INACTIVE`).
+- [ ] Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
+- [ ] Ein- und aussteigen, Schiff wechseln: Die `Game.log` davon braucht der Agent für Abschnitt 3.
+- [ ] Einmal mit `"telemetry": { "enabled": false }`: Alles läuft über Tasten.
+- [ ] `npm run dist` und die gepackte App: Die alte Config wird als `config.json.backup-…` gesichert und ersetzt.
 
+Die Aktionsliste in `recordings/` entstand im Hauptmenü. Ob die Aktionen im Schiff wirken, ist offen.
+
+## 2. Entscheidungen des Nutzers
+
+- [ ] Was tun QNTM (`B`), NAV F (`F2`), HAIL (`F11`), HAIL LS (`Shift+F11`) und SEN (`V`) im Spiel? Erst dann
+  lassen sie sich einer Aktion zuordnen.
+- [ ] Reißt die Verbindung mitten in einer Aktion ab (gRPC `UNAVAILABLE`), sendet das Deck heute die Taste.
+  Empfehlung: nur einen Fehler zeigen, die Aktion könnte schon gelaufen sein.
+- [ ] Sperrt das Spiel Aufrufe vorübergehend (`RESOURCE_EXHAUSTED`), sendet das Deck ebenfalls die Taste.
+  Empfehlung: so lassen. Änderungen an beiden Punkten betreffen `test/triggerAction.test.js`.
+- [ ] Version 2.24.0 freigeben (Skill `release`, `CHANGELOG.md` hat noch keinen Eintrag).
+
+## 3. Nächste Aufgaben für den Agenten
+
+- [ ] Fehler aus dem Spieltest beheben, Entscheidungen aus Abschnitt 2 umsetzen.
+- [ ] Schiffserkennung mit der ersten 5.0-`Game.log` prüfen, in der geflogen wurde (Skill `sc-patch-drift`).
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
-- [ ] Schiffserkennung mit der ersten 5.0-`Game.log` prüfen, in der geflogen wurde (bisher nur Hauptmenü).
-- [ ] Nach dem Push: CI mit allen vier Jobs prüfen, dann Pull Request nach `main` vorbereiten.
+- [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in
+  alten, öffentlichen Commits. Vorher ein Backup anlegen; die Ersetzungsliste bleibt außerhalb des Repos.
+
+## 4. Veröffentlichen, in dieser Reihenfolge
+
+1. Bereinigte History per Force-Push (nur der Nutzer), **bevor** der neue Stand gepusht wird.
+2. Neuen Stand pushen (Nutzer), dann alle vier CI-Jobs prüfen (Agent). Der Job `audit` lief noch nie in der CI.
+3. Pull Request nach `main`, Merge nur nach ausdrücklichem OK.
+4. Branch-Schutz für `main` mit den Pflicht-Checks `unit`, `ui`, `windows-build` (Nutzer).
 
 ## Wo was steht
 
