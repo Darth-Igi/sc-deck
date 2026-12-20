@@ -1,7 +1,7 @@
 // Game.log integration: turns Star Citizen's Game.log into semantic events
 // the deck can react to (reset/restore toggle states).
 //
-// Design notes (see handover_star_citizen_status.md):
+// Design notes (see docs/gamelog.md):
 // - The log is a ONE-WAY event stream, not a state reader. Component states
 //   (lights, power, shields) are NOT logged - we only get *triggers*.
 // - Line formats change between patches without notice. Therefore all

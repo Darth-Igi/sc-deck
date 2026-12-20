@@ -1,0 +1,31 @@
+# Backlog
+
+Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handover.md`.
+
+## Warten auf einen SC-Patch
+
+- **Raketen:** sobald ein Patch Modus oder Bestand liefert. Bei jedem Patch `schema.txt` prüfen.
+- **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007).
+- **Schilde, Rumpf, NAV/SCM:** Anzeige-Widgets ab 5.0 LIVE. Vorschlag vom 2026-11-26, im Detail nicht abgenommen.
+- **`TriggerGameAction` (Telemetrie Phase 4, ab 5.0 LIVE):** vorhandene `action`-Namen statt
+  Scancodes (kein Fensterfokus, keine Keybinding-Abhängigkeit), `ListTriggerableActions` zur
+  Config-Prüfung; der Scancode-Sender bleibt Fallback. Braucht
+  `server.game.telemetry.trigger.actions.enabled`, vom Autor ungetestet. Nicht abgenommen.
+
+## Features
+
+- Formular-basierter Editier-Modus in der App (schreibt `config.json`).
+- Waffen-Preset anzeigen (Felder `preset_name`/`preset_index` gibt es schon in 4.10). Vorschlag vom 2026-11-26, nicht abgenommen.
+- Power-Dreieck/Slider-Widget („Could have“).
+
+## Offene Prüfungen im Spiel
+
+- Schiffserkennung: im Log nicht belegt sind Tod, Zerstörung, Spielneustart und Wiedereinstieg nach erneutem Ausparken.
+- Persistenz: im Schiff Toggles setzen, App beenden und neu starten; Zustand und Theme müssen sofort wieder da sein.
+- Power: Reset-Werte nach F8, Kopplung der Kanäle (offen seit 2026-10-05).
+- Deck-Sperre: Bänke/Stühle in Stationen.
+
+## Rückmeldung des Nutzers
+
+- Logos: Größe, Deckkraft und Position auf dem Edge (pro Theme über `art.logo*` einstellbar).
+- Wirkung der Ship-Themes aus v2.11 auf dem Edge.

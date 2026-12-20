@@ -1,0 +1,105 @@
+# Testing
+
+```bash
+npm test        # 188 Unit-Tests, reines Node, plattformunabhängig
+npm run test:ui # baut und startet 6 Playwright-Suiten gegen dist/ mit
+                # gemockter window.scDeck-Bridge (braucht Python + Playwright)
+python test/screenshots.py <dir> [Klasse ...]
+                # kein Test: PNGs aller Seiten (Default + je Schiff), für
+                # Pixelvergleiche vor/nach Refactorings und Theme-Design
+```
+
+## Dateien
+
+```
+test/
+├── configValidation.test.js  32 Unit-Tests (inkl. gamelog, accent,
+│                             hold, rows/columns, input, action, effects)
+├── gamelog.test.js           36 Unit-Tests: Parser (Kanal-Pfad mit
+│                             echten Log-Zeilen, Session-Replays,
+│                             Legacy-Zonenpfad), Pipeline, Tailer
+├── gameEvents.test.mjs       24 Unit-Tests: Reset-/Restore-/Leave-Logik,
+│                             Cursor, Snapshot
+├── themes.test.mjs           16 Unit-Tests (Präfix-Kette, Merge,
+│                             Farbrollen, Slot-Tippfehler-Check, echte
+│                             Session → Theme-Kette, Logo-Auswahl)
+├── fixtures/
+│   ├── session-2026-09-28.log  NEU v2.12: schiffsrelevante Zeilen einer
+│   │                         echten Session (Handle → TestPilot), alle
+│   │                         Theme-Hersteller
+│   └── actionmaps-2026-10.xml  NEU v2.16: echte actionmaps.xml des
+│                             Nutzers (3 VKB-Geräte, keine Personendaten)
+├── actionmaps.test.js        8 Unit-Tests (v2.16): Parser, Geräte-GUID,
+│                             Defaults/Rebind/Unbind, Tastennamen
+├── inputActions.test.mjs     11 Unit-Tests (v2.16): Matcher (exakte
+│                             Modifier, Joystick per GUID), Flight Ready,
+│                             Master-Power
+├── input.test.mjs            9 Unit-Tests (v2.15): Scancode→Name,
+│                             Filter (eigene Tasten, Repeat, Fremd-
+│                             Injection), Gamepad-ID, Button-Diff
+├── scancode.test.js          10 Unit-Tests (Mapping, Flags,
+│                             Sequenz + Timing, Namensstabilität,
+│                             Struct-Layout)
+├── render.test.py            Playwright headless: Rendering, Toggle
+│                             (Tap + Long-Press-Korrektur), Nav,
+│                             Reset, Power-Seite (Spalten, Tap/Hold),
+│                             Input-Debug-Zeile, Eingaben → Power-
+│                             Toggles (v2.16), Quit, Error-Screen
+├── telemetrySchema.test.js   7 Unit-Tests: Descriptor finden/schneiden
+├── telemetry.test.js         NEU v2.18: 12 Tests, Differ gegen echte
+│                             Aufnahme, Client gegen echten gRPC-Server
+├── telemetryBinding.test.mjs NEU v2.18: 10 Unit-Tests live/pending/Sync
+├── telemetryShip.test.mjs    NEU v2.19: 7 Unit-Tests Sitz/Schiff/Theme
+├── annunciators.test.mjs     NEU v2.22: 3 Unit-Tests Lampenliste/-zustände
+├── displayValues.test.mjs    NEU v2.23: 3 Unit-Tests Boost + Bestände
+├── fixtures/telemetry/       NEU v2.18: Aurora-Mitschnitt (543 Frames,
+│                             ohne aUEC) + schema-4.10.201.48085.desc
+├── fixtures/ui-config.json   NEU v2.21: feste Config (Stand v2.17.2,
+│                             Handle → TestPilot) für render/hotreload/
+│                             gamelog.render – unabhängig von config.json
+├── cycle.render.test.py      NEU v2.21: Playwright, Cycle-Widget
+├── combat.render.test.py     NEU v2.23: Playwright, Boost, Gegenmaßnahmen,
+│                             Layout; lädt die config.json des Repos
+├── telemetry.render.test.py  NEU v2.18: Playwright, eigene Config:
+│                             Live-Werte, Tap bestätigt/zurück, Fallback
+├── hotreload.test.py         Playwright: Hot-Reload behält Seite/Toggle
+├── gamelog.render.test.py    Game-Events + Theme-Wechsel in der UI,
+│                             Persistenz (Queue, Restore, Cursor, Save)
+└── screenshots.py            NEU v2.10: Helfer (nicht in test:ui),
+                              PNGs aller Seiten, optional je Schiff
+```
+
+## Regeln und Lehren
+
+`render`/`hotreload`/`gamelog.render` waren seit dem Config-Update d05c52f
+rot (lasen die Nutzer-`config.json`, erwarteten SAFETIES/OVRCLK) und laden
+seit v2.22 `test/fixtures/ui-config.json`. Neue Suiten immer mit eigener
+Config bauen. Die Reparatur deckte einen echten v2.19-Fehler auf:
+`themeClassOf` ignorierte das Game.log-Schiff, solange der Watcher-Status
+noch nicht angekommen war (getrennte IPC-Nachrichten) → behoben, Test.
+`render.test.py` entfernt `input` aus der geladenen Config, sonst bräche der
+Opt-in-Check.
+**Windows-Konsole:** Die Suiten geben `✓` aus – ohne
+`PYTHONIOENCODING=utf-8` (bzw. `chcp 65001`) bricht Python mit
+`UnicodeEncodeError` (cp1252) ab, obwohl der Test selbst grün wäre.
+Auf der Nutzer-Maschine: `python` (nicht `python3` – unter Windows ein
+Store-Alias ohne Python dahinter; `test:ui` ist entsprechend umgestellt),
+Playwright via `pip install playwright` + `python -m playwright install
+chromium` installiert.
+
+**Pixelgleichheit beim Theme-Umbau:** Vor dem Umbau Referenz-PNGs des
+Default-Looks aufgenommen; nach jeder Stufe (Infrastruktur, erweiterte
+Slots, Themes) byte-identisch verglichen – der Default-Look ist durch
+v2.10 unverändert.
+
+Die Suiten interagieren mit echten Pointer-Events und brechen (gewollt) bei
+Interaktionsänderungen.
+
+**Gelernte Lektion (v2.4, in v2.9 erneut relevant geworden):** Nach
+UI-Verhaltensänderungen `dist/` neu bauen **und** die Playwright-Suiten
+anfassen, bevor ein Stand als "grün" gilt. Der Wechsel des Toggle-Taps
+auf pointerup hat erwartungsgemäß alle Toggle-Interaktionen in den
+UI-Tests gebrochen (dispatchten nur `pointerdown`) – Suiten wurden auf
+down+up-Taps umgestellt und um Long-Press-Assertions erweitert
+(pointerdown allein sendet nichts; Hold flippt ohne Keys; Release nach
+Hold ist kein zweites Toggle).

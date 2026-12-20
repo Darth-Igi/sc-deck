@@ -1,0 +1,279 @@
+# Telemetrie-API
+
+SC bringt eine inoffizielle, lokale **gRPC-Telemetrie** mit
+(`sc.game.telemetry.v1.GameTelemetryService`, `127.0.0.1:2942`, ~20 Hz,
+unverschlüsselt, Frames erst nach dem Spawn). Ziel: echte Schiffszustände statt
+Game.log + Eingaben-Mitlesen. Quellen: github.com/SpartanWolf723/sc-telemetry-api,
+github.com/Purzifal/sc_make_proto.
+
+- **Einschalten 4.10 LIVE:** `setx GRPC_CLIENT_SERVER_ENABLED true`, RSI
+  Launcher komplett beenden (Tray) und neu starten. Kontrolle im Game.log:
+  `Service 'sc.game.telemetry.v1.GameTelemetryService' registered`.
+  5.0: `server.game.telemetry.enabled = 1` in `USER.cfg`.
+  **Nie** `grpc.client.server.external` setzen (keine Authentifizierung).
+- **`telemetrySchema.js`** (Electron-frei, getestet): liest das Schema bei jedem
+  Start aus `StarCitizen.exe` (eingebettete FileDescriptorProtos
+  `sc/game/telemetry/v1/types.proto` + `api.proto`) → protobufjs-Root. Kein
+  mitgeliefertes `.proto`, also robust gegen Patch-Drift. Exe-Pfad:
+  `Bin64\StarCitizen.exe` neben dem Game.log.
+- **`npm run telemetry:record`** (`scripts/telemetry-record.mjs`): nur lesend.
+  Druckt jede Änderung diskreter Werte live (Floats nur in der Statistik),
+  ★ = Power-bezogen. Notiz + Enter setzt eine Marke. Ausgabe in
+  `recordings/<Zeit>/` (gitignored): `schema.txt`, `schema.desc`,
+  `frames.bin` (Rohframes, als Test-Fixture nutzbar), `changes.log`,
+  `summary.json` (Werte je Pfad + nie gesetzte Felder).
+- **Schema 4.10.201.48085:** `VehiclePowerState` = powerplants, engines,
+  weapons, coolers, life_support, gravity_generators, **sensors** (Radar?),
+  shield_generators, shield_emitters (alles bool, **keine Pip-Stufen**).
+  Warnlampen pwr/wpn/thr/shld/cool/qdrv/**radr**/prox/hit/misl. Noch nicht in
+  4.10: shields, health, master_mode, TriggerGameAction (erst 5.0).
+- **Stand 2026-11-29:** drei Mitschnitte im echten Spiel ausgewertet
+  (`recordings/2026-11-29-*`, gitignored): Starlancer TAC (Power-Teil
+  unbrauchbar – beim Nutzer waren Tasten vertauscht), ORIG m80, RSI Aurora
+  Mk2. Telemetrie lief stabil mit ~15–18 Hz.
+
+## Ergebnis Phase 0 (2026-11-29)
+
+| Widget | Feld (`vehicle.state.…`) | Befund |
+|---|---|---|
+| POWER (U) | `power.powerplants` | bestätigt; aus = Kühler, Life Support, Radar, Schilde, THR, WPN mit aus |
+| WPN / THR / SHLD | `power.weapons` / `power.engines` / `power.shield_generators` (+ `shield_emitters`) | bestätigt; THR kommt nach POWER/Flight Ready ~2 s später (Hochlaufen) |
+| Radar / Kühler / Life Support (MFD) | `power.sensors` / `power.coolers` / `power.life_support` | bestätigt – keine Keybinds; seit v2.22 Indikatoren |
+| HEADLIGHTS / LIGHTS | `lights_enabled` | bestätigt |
+| LIGHT AMPLIFICATION | `flight.settings.flight_light_amplification` | bestätigt |
+| ESP / CPL / G-SF | `flight.settings.ifcs_esp/ifcs_coupled/ifcs_g_safe` **`.enabled`** | bestätigt; `.active` fällt mit THR aus → nicht verwenden |
+| GEAR | `flight.state.gear` | bestätigt inkl. DEPLOYING/RETRACTING; VTOL analog `flight.state.vtol` |
+| QNTM (Button) | Warnlampe `annunciators.qdrv` = NOMINAL im Quantum-Modus | bestätigt; Schilde gehen dabei automatisch aus (wird gemeldet) |
+| DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` | **nie gesetzt** (m80 Rampe/Kofferraum, Aurora) → bleiben vermutet |
+| Power-Verteilung (+1/−1, Sensor-Wert) | – | **kein Feld** (nur kurz Warnlampe `wpn`) |
+| PROX, HUD | – | nicht getestet, laut Nutzer aktuell nicht relevant |
+| PTT, ITCOM, ALARM, SIL | – | kein Feld → bleiben vermutet |
+
+- **Sitz/Schiff:** `actor.state.seat_name` + `locomotion` sofort beim
+  Hinsetzen; der `vehicle`-Block (und Event `ACTOR_ENTER_SEAT`) kommt 5–7 s
+  später und **nur im Sitz** – stehend im Schiff gibt es keine
+  Schiffsdaten (auch keine Türen). Remote-Turret-Sitz: Daten ja, aber
+  **kein** `ENTER_SEAT`-Event. `crew_role` PILOT/CREW, flackert beim
+  Hinsetzen einmal kurz auf UNSPECIFIED.
+- **Wirksam oder gespeichert?** Bei m80/Aurora fallen bei POWER aus alle
+  Power-Bools inkl. `weapons` → wirksamer Zustand. (Abweichung bei der
+  Starlancer = vertauschte Tasten beim Nutzer.) `requires` bleibt trotzdem
+  für den Fallback ohne Telemetrie.
+- **Vollständigkeit:** Felder mit Standardwert fehlen im Frame (proto3),
+  Blöcke fehlen ganz, wenn sie nicht zutreffen (vehicle/weapons nur im Sitz).
+  Einzelne Frames ohne Block kommen vor → erst nach 10 Frames als „weg“
+  werten.
+- **Vergleich Game.log:** Aufstehen (`ClearDriver`) und `ACTOR_LEAVE_SEAT`
+  auf < 0,2 s gleich. Game.log kennt **kein Hinsetzen**, aber dafür das
+  Betreten des Schiffs schon beim Öffnen von außen (Comms-Kanal) – die
+  Telemetrie erst im Sitz. Game.log hat den Ausstieg aus der m80 zweimal
+  **nicht** gemeldet (kein „left the channel“). Keine Power/Gear/Quantum-
+  Infos im Log.
+- **Schiffsnamen weichen ab:** Telemetrie `RSI_Aurora_Mk2` / `ORIG_m80`,
+  Game.log-Kanal `RSI_Aurora_Mk_II` / `ORIG_M80`. Groß/klein fängt
+  `resolve.js` ab, **Mk2 vs. Mk_II nicht** → in Phase 2 lösen.
+- Boost-Spitzen in den Mitschnitten = Nutzer streift Shift (ignorieren).
+
+## Phase 1 (v2.18, 2026-11-29): Widgets zeigen den echten Zustand
+
+- **`telemetry.js`** (Main, Electron-frei): `createFrameDiffer(root)`
+  dekodiert Rohframes, füllt proto3-Standardwerte innerhalb vorhandener
+  Blöcke auf und liefert nur Änderungen als flache Pfade
+  (`{ "vehicle.state.power.weapons": true }`); `null` = unbekannt (Block
+  ≥ 10 Frames weg, Stream weg, 2 s keine Frames). Weitergeleitet werden nur
+  diskrete, nicht-wiederholte Felder (bool/enum/string/int) – keine Floats,
+  keine Listen (`weapons[]`; Ausnahmen seit v2.23: siehe Phase 3b), kein `force_feedback`, **kein aUEC-Stand**.
+  `createTelemetryClient` verbindet neu mit Backoff 1 s → 15 s und lädt vor
+  jedem Verbinden das Schema (gecacht nach Größe+mtime der Exe, ~100 ms
+  beim ersten Mal, nicht blockierend) → nach einem Patch passt es
+  automatisch. Status: `schema` / `connecting` (kein Spiel) / `waiting`
+  (verbunden, keine Frames) / `live` / `schema-failed`.
+- **`main.js`**: `updateTelemetry()` bei Start und Config-Hot-Reload
+  (`config.telemetry.enabled`, optional `address` – **nur Loopback**,
+  Validierung erzwingt das – und `exe`, Default `Bin64\StarCitizen.exe`
+  neben dem Game.log). Eigener IPC-Kanal **`telemetry-event`** (nicht
+  `game-event`: dort würde der Game.log-Cursor zurückgesetzt) +
+  `get-telemetry` für eine neu geladene Seite.
+- **`src/telemetryBinding.js`** (pure) + Store: Toggle-Option
+  `"telemetry": "<pfad>"` oder `{ "path": …, "on": [Enum-Werte] }` (GEAR:
+  DEPLOYED/DEPLOYING = an). Regeln:
+  - bekannter Wert gewinnt immer (`liveToggles`), unbekannt = vermuteter
+    Zustand wie bisher (Game.log + Eingaben);
+  - der Live-Wert wird in `toggleStates` zurückgeschrieben (Store-
+    Subscription, idempotent), damit Fallback und Per-Schiff-Speicher
+    vom echten Zustand weitermachen. Ausnahme: Subsystem „aus“ bei Master
+    „aus“ überschreibt den gemerkten Wert nicht (SC bringt WPN mit POWER
+    zurück);
+  - Deck-Tap zeigt den erwarteten Wert sofort (`pendingToggles`), bis das
+    Spiel bestätigt oder **1 s** vergeht (`PENDING_MS`; 500 ms aus dem Plan
+    erschien knapp) – dann wieder der Live-Wert;
+  - Long-Press auf einen Live-Toggle korrigiert nichts, meldet nur
+    `LIVE: <Label> IS ON/OFF (TELEMETRY)`.
+- **Statusleiste:** `TELEMETRY: LIVE (n)` (n = Widgets mit Live-Wert) /
+  `NO GAME` / `WAITING` / `READING SCHEMA` / `NO SCHEMA`.
+- **config.json:** `"telemetry": { "enabled": true }` + Bindungen an 11
+  Toggles (POWER, WPN, THR, SHLD, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION,
+  ESP, CPL, G-SF, GEAR). Ohne Bindung (unverändert vermutet): DOORS ×2,
+  PROX, HUD, PTT, ITCOM, ALARM, SIL.
+- **Paket:** `@grpc/grpc-js` + `protobufjs` in `dependencies`;
+  `telemetry.js`/`telemetrySchema.js` in `electron-builder.yml`, und der
+  node_modules-Filter lässt `@grpc`, `@js-sdsl`, `protobufjs`,
+  `@protobufjs`, `long` durch. `scripts/build.mjs` prüft jetzt nach dem
+  Build, dass alle Main-Module und diese Abhängigkeiten in `app.asar`
+  liegen (Lehre aus v2.17.2). Aus der gebauten asar per
+  `ELECTRON_RUN_AS_NODE` geladen und gegen die echte Exe getestet.
+- **Tests:** `test/telemetry.test.js` (Differ gegen echte, bereinigte
+  Aurora-Aufnahme `test/fixtures/telemetry/` – Hinsetzen, Flight Ready,
+  POWER aus/an, Aufstehen; Client gegen einen **echten lokalen
+  gRPC-Server**: live, Spiel weg → unbekannt + Reconnect, Stillstand →
+  waiting, Schema fehlt), `test/telemetryBinding.test.mjs`,
+  Config-Validierung, UI: `test/telemetry.render.test.py` (eigene Config).
+- **Praxistest im Spiel bestanden** (Nutzer, 2026-11-29).
+
+## Phase 2 (v2.19, 2026-11-29): Schiff, Sitz und Tastatur-Hook
+
+- **`src/telemetryShip.js`** (pure): `seatOf` (actor-Block: sitzend,
+  Rolle PILOT/CREW, Sitzname; null = unbekannt), `vehicleOf` (Klasse +
+  Instanz-ID aus `vehicle.state.class_name`/`name`, nur im Sitz).
+- **Theme:** `themeClassOf` = Dev-Vorschau > **sitzend: Telemetrie-Klasse**
+  > Game.log-Schiff > zuletzt gesessenes Schiff (nur ohne Game.log-
+  Tracking; gelöscht, wenn das Spiel weg ist). Damit wechselt das Theme
+  beim Hinsetzen auch dann, wenn das Game.log den Ausstieg aus dem
+  vorigen Schiff verpasst hat.
+- **Mk2 vs. Mk_II:** gelöst ohne Alias-Tabelle. Die Telemetrie liefert die
+  **Entity-Klasse** – dieselbe wie in den `ClearDriver`-Zeilen des
+  Game.log. Neuer Test in `themes.test.mjs`: die Entity-Namen aller 11
+  Schiffe aus `session-2026-09-28.log` (`ANVL_Hornet_F7A_Mk2`,
+  `CRUS_Spirit_A1`, `KRIG_L22_AlphaWolf`, `ORIG_m80`, …) landen im selben
+  Theme wie die Kanal-Namen. **Wichtig für neue Modell-Themes:** Key muss
+  zu beiden Schreibweisen passen (Präfix, Groß/klein egal) – sonst greift
+  es nur stehend oder nur sitzend.
+- **Statusleiste:** sitzend `SHIP: RSI Aurora Mk2 · PILOT` (Klasse mit
+  Leerzeichen, die Telemetrie hat keinen Anzeigenamen), sonst wie bisher
+  der Game.log-Name.
+- **Eingaben:** Weiß die Telemetrie sicher, dass man **nicht sitzt**,
+  zählen Tasten/Stick nicht (P zu Fuß ändert nichts). Unbekannt (keine
+  Telemetrie) = alte Regel. Ändert die Entscheidung von 2026-10-10
+  (docs/inputs.md „Aufstehen sperrt nicht“), deren Grund – Hinsetzen nicht
+  erkennbar – damit entfällt.
+- **Tastatur-Hook pausiert** (`main.js`, `updateKeyboardHook`), solange
+  die Telemetrie verbunden ist (`live`/`waiting`) **und** jeder per
+  Eingabe veränderbare Toggle (`action` oder Ziel eines `effects`-
+  Eintrags) eine `telemetry`-Bindung hat (`inputCoveredByTelemetry` in
+  `telemetry.js`). Erst wenn das Spiel weg ist (`connecting`/`off`),
+  läuft er wieder – `waiting` beendet die Pause nicht (kein Flattern).
+  Input-Debug zeigt dann `KB: PAUSED`. Joystick (Gamepad-API im Renderer)
+  läuft weiter, er ist kein globaler Hook.
+- Schiffswechsel und Per-Schiff-Speicher bleiben beim Game.log (docs/adr/0009).
+- **Tests:** `test/telemetryShip.test.mjs` (7), `inputCoveredByTelemetry`
+  in `telemetry.test.js`, Theme-Test oben, `telemetry.render.test.py`
+  Teil 2 (m80 laut Log → Aurora im Sitz → Theme/Status, gleicher Look mit
+  Log-Name, P sitzend zählt, P zu Fuß nicht). **Hook-Pause nur per
+  Logik-Test** – Electron-Main läuft nicht in den Tests.
+
+## Deck-Sperre zu Fuß (v2.20, 2026-11-29)
+
+Warum: docs/adr/0010.
+
+- `isLockedOnFoot(state, widget)` (`src/telemetryShip.js`): gesperrt, wenn
+  die Telemetrie **sicher** „nicht sitzend“ meldet (zu Fuß, EVA, Leiter …)
+  und das Widget kein `"onFoot": true` hat. Sitz unbekannt (keine
+  Telemetrie, Spiel aus, Stillstand) = **nie gesperrt**. Entsperrt sofort
+  beim Hinsetzen (`locomotion`), nicht erst mit dem Schiffsblock 5–7 s
+  später.
+- Gesperrt: `_sendKeys` schickt nichts (auch Halten bei +1/−1), Widget
+  blinkt kurz rot, Statusleiste `ON FOOT - SHIP CONTROLS LOCKED`;
+  gesperrte Widgets sind abgedunkelt (Opacity 0.35). Long-Press-Korrektur,
+  Seiten, ⟲ und Quit bleiben (schicken keine Tasten).
+- `onFoot`-Toggle **mit** `telemetry`-Bindung (Lichter): schickt zu Fuß die
+  Taste, ändert aber den Schiffszustand nicht – die Taste erreicht das
+  Schiff ja nicht. Ohne Bindung (PTT, HUD) flippt er wie gewohnt.
+- `config.json`: zuerst `onFoot` an PTT, HAIL, HAIL LS, HUD, HEADLIGHTS,
+  LIGHTS; nach dem Praxistest (Nutzer): **keine Ausnahmen** – zu Fuß ergibt
+  keine der Tasten Sinn. Die Option `onFoot` bleibt für spätere Widgets.
+- **Bett** (Aurora, m80) zählt laut Praxistest **nicht** als „sitzt“ –
+  das Deck bleibt dort gesperrt (gewollt). Bänke/Stühle in Stationen
+  ungeprüft. Turret-/Copilot-Sitz
+  gelten als sitzend. Physische Tastatur/Stick werden nicht blockiert –
+  nur das Deck.
+
+## Phase 3 (v2.22, 2026-11-29): Anzeige-Widgets aus der Telemetrie
+
+Nutzerentscheidungen: nicht steuerbare Power-Elemente aussehen **wie die
+anderen** (Toggle-Optik), **neben** die anderen im Panel POWER MANAGEMENT;
+Warnlampen als **eigene Reihe zwischen App-Leiste und Panels**, alle
+zehn, aber konfigurierbar.
+
+- **Indikator** = Toggle mit `telemetry` und **ohne `keys`**
+  (`configValidation.js` erlaubt das nur so; `action` dann verboten).
+  Tap sendet nichts (`COOLER: DISPLAY ONLY (SET IN THE GAME)`), Halten
+  korrigiert nichts, zu Fuß **nicht** abgedunkelt (`isLockedOnFoot`: ohne
+  Keys nichts zu sperren). Ohne Daten (stehend, kein Spiel) zeigt er
+  `initial`.
+- `config.json`: RADAR (`power.sensors`), COOLER (`power.coolers`),
+  LIFE SUP (`power.life_support`) als vierte Spalte im Panel POWER
+  MANAGEMENT (`rows: 3`).
+- **Pips/Slots** (Nutzerwunsch): **nicht möglich** – 4.10 meldet nur
+  an/aus je System, keine Verteilung (Phase 0, Powermanagement-Test). Bei
+  jedem Patch im neuen `schema.txt` nach Pip-/Slot-Feldern suchen.
+  `gravity_generators` war in allen Mitschnitten false → nicht gebaut.
+- **Warnlampen-Reihe** (`src/annunciators.js` pure, `AnnunciatorBar.jsx`):
+  `"annunciators": { "enabled": true, "lamps": ["pwr", …] }`, Einträge
+  auch `{ "key": "qdrv", "label": "QT" }`; ohne `lamps` alle zehn in
+  Cockpit-Reihenfolge, `enabled: false` oder fehlender Abschnitt = keine
+  Reihe. Zustände: unbekannt (gestrichelt, blass – nicht im Sitz), OFF
+  (dunkler Rahmen), NOMINAL (Theme-Farbe `active`), MINOR (gefüllt
+  `warn`), MAJOR (gefüllt `danger`, blinkt). Farben folgen dem
+  Schiffs-Theme. Gilt auf allen Seiten.
+- Tests: `test/annunciators.test.mjs`, Validierung (Indikator, Lampen),
+  `telemetry.render.test.py` Teil 4 (Lampen, Indikatoren, Dimmen zu Fuß).
+
+## Phase 3b (v2.23, 2026-12-03): Boost, Gegenmaßnahmen, Layout
+
+Nutzerentscheidungen: HUD-Widget **ganz raus** (Tastatur-Hook pausiert bei
+Telemetrie dadurch wieder); Treibstoff **nicht**; Raketen **ganz weg**
+(4.10 meldet weder Modus noch Bestand noch gewählten Typ – nur Aktionen);
+Boost als Anzeige + Button; Gegenmaßnahmen: Bestand + Buttons FLARE, CHAFF,
+BOTH. Tasten = SC-Tastatur-Defaults (Nutzer hat diese Aktionen nur auf dem
+Stick): Boost `LeftShift` (`v_afterburner`), Flare `H`
+(`v_weapon_countermeasure_decoy_launch`), Chaff `J` (`…_noise_launch`).
+
+- **Telemetrie** (`telemetry.js`): `FLOAT_LEAVES` – ausgewählte Floats
+  werden weitergereicht, gerundet auf ihren Schritt
+  (`boost.reserves` in 1-%-Schritten). `KEYED_LISTS` – Listen mit einem
+  Eintrag je Enum-Wert werden flach: `weapons.countermeasures.decoy.amount`
+  (DECOY = Flare), `….noise.amount` (NOISE = Chaff). Fehlt der Eintrag bei
+  vorhandenem Block → 0 (kurz nach dem Hinsetzen, dann der echte Wert).
+- **Widget `boost`** (`BoostWidget.jsx`): Halten = Taste unten (Pointer
+  Capture: Wegrutschen lässt nicht los, nur Abheben). Balken = Reserve,
+  leuchtet bei `engaged`, `danger` bei `critical`, gestrichelt ohne Daten.
+  Main: IPC `hold-keys`/`release-keys` über dieselbe Tasten-Queue, nur eine
+  gehaltene Kombi, **Watchdog 15 s**, Loslassen bei Reload/Absturz/Quit.
+  Bekannt: Während Boost gehalten wird, kommt ein Deck-Tap als Shift+Taste
+  im Spiel an (wie auf der echten Tastatur).
+- **Button-Option `count`** (Pfad oder Liste): Zahl(en) unter dem Label
+  (`48 · 5` bei BOTH), alles 0 → gedimmt, Zahl in `danger`; Tap sendet
+  trotzdem. BOTH = `["H", "J"]` als Akkord (beide Aktionen feuern).
+- **Layout-Optionen**: Panel `stack: true` (unter das vorige Panel, gleiche
+  Spalte; Spaltenbreite = breitestes Panel), `weight` (Breitenfaktor statt
+  Spaltenzahl, auch < 1), `columnWidth` (max. Spaltenbreite bei `rows`, px).
+  Widget `spaceBefore: true` (Abstand oben, 48 px), Button `span: n` (über n
+  Spalten). Button mit `accent` zeigt die Farbe jetzt auch in Ruhe (Rahmen +
+  Schrift) – betrifft auch SELF DESTRUCT.
+- **SHIP-Seite** (nach Nutzer-Feedback): POWER MANAGEMENT (`columnWidth` 130,
+  `weight` 2) | SYSTEM (`weight` 0.6 ≈ alte Breite; POWER, RESET, Abstand,
+  BOOST) | COUNTERMEASURES (`columns` 2: FLARE + CHAFF nebeneinander, BOTH
+  darunter über beide Spalten, rot = „Panik-Knopf“; Panel-Option `gap` 5 =
+  40 px Abstand gegen Vertippen, Default 2 = 16 px) | DOORS über LIGHTS
+  (`weight` 1.9). Seite FLIGHT: Panel DISPLAY nur noch NAV F.
+- Tests: `test/displayValues.test.mjs`, Validierung, Differ (Fixture: 48/5),
+  `test/combat.render.test.py` (Layout, Balken, Halten/Loslassen, Zählen,
+  Dimmen; optional Screenshot-Ordner als Argument).
+
+## Risiken
+
+API inoffiziell/undokumentiert, kann jeder Patch ändern
+(deshalb Schema aus der Exe + Fallbacks). Lesen unkritisch;
+`TriggerGameAction` ist Eingabe-Injektion über eine Spiel-Schnittstelle.
+Reddit-Post (r/starcitizen „New telemetry feature is insane“) konnte nicht
+gelesen werden (Fetch blockiert), Infos stammen aus den GitHub-Repos.

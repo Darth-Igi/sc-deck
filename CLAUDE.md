@@ -65,18 +65,31 @@ Renderer (`src/`, ES-Module):
 ## Zusammenarbeit
 
 - Phasenweise arbeiten: erst Fragen, dann Vorschläge mit Begründung, dann gemeinsam festlegen.
-- Der Nutzer ist fit in JavaScript, mag kurze, klare Erklärungen und testet selbst im Spiel.
+- Der Nutzer ist fit in JavaScript, kennt etwas AutoHotkey, mag kurze, klare Erklärungen und testet selbst (Notepad++, Spiel). Bei mehrdeutigen Architekturfragen nachfragen.
+- Am Ende einer Sitzung offene Punkte und nächste Aufgaben in `Handover.md` festhalten.
 - Electron-Runtime, koffi/user32 und `npm run dist` prüft der Nutzer unter Windows. Benenne, was ungeprüft ist.
 
 ## Definition of Done
 
-`npm test` ist grün, bei UI- oder Build-Änderungen auch `npm run build` und `npm run test:ui`, und die betroffene Doku (`Handover.md`, `README.md`) ist nachgezogen.
+`npm test` ist grün, bei UI- oder Build-Änderungen auch `npm run build` und `npm run test:ui`, und die betroffene Doku ist nachgezogen:
+
+- Verhalten oder Technik → das Themen-Dokument in `docs/`; Config-Schema → `README.md`
+- Entscheidung mit echter Alternative → neues ADR in `docs/adr/`; neuer Begriff → `CONTEXT.md`
+- neue Version → eine Zeile in `CHANGELOG.md`; Stand und nächste Schritte → `Handover.md`; Späteres → `docs/backlog.md`
+
+Jede Information steht an genau einer Stelle, andere Dateien verweisen darauf.
 
 ## Mehr Kontext
 
-`Handover.md` ist lang; lies nur den passenden Abschnitt:
+Vor Änderungen das passende Dokument lesen:
 
-- §4 `main.js`, §5 Tastenversand, §6–6c Game.log und Eingaben, §6d Telemetrie: vor Änderungen am jeweiligen Modul
-- §7 Ship-Themes: vor Theme-Arbeit; §8 Interaktionsmodell: vor Änderungen an Widgets oder Gesten
-- §9 Einschränkungen, §10 Testing, §11 offene Schritte: vor Planung und Testumbau
-- `README.md`: Config-Schema aus Nutzersicht; `docs/agent-setup.md`: laufender Umbau der Agenten-Infrastruktur
+- `Handover.md`: aktueller Stand und nächste Aufgaben, zu Beginn jeder Sitzung
+- `CONTEXT.md`: Glossar; die Begriffe dort in Code, Doku und Gesprächen verwenden
+- `docs/architecture.md`: `main.js`, Config-Laden, Fenster, Packaging, Anti-Cheat
+- `docs/key-sending.md`: Tastenversand; `docs/inputs.md`: Tastatur-Hook, Joystick, Aktionen
+- `docs/gamelog.md`: Parser, Schiffserkennung, Persistenz; `docs/telemetry.md`: gRPC, Bindungen, Anzeige-Widgets
+- `docs/power-management.md`: Power-Seite; `docs/ship-themes.md`: Themes, Slots, Logos
+- `docs/interaction-model.md`: Tap, Halten, Widgets; `docs/testing.md`: Suiten und Stolperfallen
+- `docs/known-limitations.md`: bewusste Grenzen, bevor du etwas als Bug behandelst
+- `docs/adr/`: warum etwas so entschieden ist, bevor du es umbaust
+- `docs/agent-setup.md`: laufender Umbau der Agenten-Infrastruktur

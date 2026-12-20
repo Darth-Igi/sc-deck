@@ -1,7 +1,7 @@
 // Telemetry client (Phase 1): live ship state from Star Citizen's local
 // gRPC telemetry API (sc.game.telemetry.v1, 127.0.0.1:2942, ~15-20 Hz).
 //
-// Design notes (see Handover.md section 6d):
+// Design notes (see docs/telemetry.md):
 // - Read-only: only TelemetryStream. Nothing here triggers game actions.
 // - The schema comes from the installed StarCitizen.exe (telemetrySchema.js),
 //   so it always matches the running build; no .proto is shipped.
