@@ -7,8 +7,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 - App: v2.23.0, committet (`179140f`), im Spiel noch ungetestet.
 - Agenten-Setup nach `docs/agent-setup.md` auf Branch `chore/agent-setup`:
-  Phase 1 (`CLAUDE.md`), Phase 2 (Doku aufgeteilt) und Phase 3 (`node --test`,
-  `scripts/test-ui.mjs`) erledigt.
+  Phase 1 (`CLAUDE.md`), Phase 2 (Doku aufgeteilt), Phase 3 (`node --test`,
+  `scripts/test-ui.mjs`) und Phase 4 (CI, alle drei Jobs grün) erledigt. Branch ist gepusht.
 
 ## Offene Punkte für den Nutzer
 
@@ -17,11 +17,12 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   Layout auf dem Edge ok (Gewichte in `config.json`).
 - [ ] Test mit `"telemetry": { "enabled": false }`.
 - [ ] Beim nächsten `npm run dist`: Der Testschritt ruft jetzt `npm test` auf; ungeprüft.
+- [ ] Branch-Schutz für `main` mit Pflicht-Checks `unit`, `ui`, `windows-build` einrichten.
+- [ ] Repo auf privat stellen (geplant).
 
 ## Nächste Aufgaben für den Agenten
 
-- [ ] Agenten-Setup Phase 4: CI mit GitHub Actions (Push des Branches nur nach OK).
-- [ ] Phase 5: Git-Guard auch für das PowerShell-Tool, nicht nur für Bash.
+- [ ] Agenten-Setup Phase 5: Hooks. Git-Guard auch für das PowerShell-Tool, nicht nur für Bash.
 
 ## Wo was steht
 

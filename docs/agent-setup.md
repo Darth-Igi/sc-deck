@@ -1,6 +1,6 @@
 # Auftrag an Claude Code: Agenten-Setup für sc-deck
 
-20\. Dez. 2026 · @Walter
+20\. Dez. 2026 · @Darth-Igi
 
 ## Kontext und Ziel
 
