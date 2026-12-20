@@ -1,7 +1,8 @@
-// Mini test suite without a framework: node test/scancode.test.js
+// Unit tests: node --test test/scancode.test.js
 // Tests the pure parts of scancodeSender.js (mapping + event sequence)
 // plus the koffi struct layout. The actual SendInput call only runs on
 // the Windows target machine.
+const { test } = require("node:test");
 const assert = require("assert");
 const fs = require("fs");
 const {
@@ -11,12 +12,6 @@ const {
   buildInputSequence,
   buildTimedSequence,
 } = require("../scancodeSender");
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 test("right modifiers carry the extended flag, left ones do not", () => {
   assert.deepStrictEqual(SCANCODES.LeftControl, [0x1d, false]);
@@ -125,5 +120,3 @@ test("koffi INPUT struct layout matches Win32 (40 bytes on x64)", () => {
   const INPUT = koffi.struct("T_INPUT", { type: "uint32", u: U });
   assert.strictEqual(koffi.sizeof(INPUT), 40);
 });
-
-console.log(`\nscancode: ${passed} tests passed`);

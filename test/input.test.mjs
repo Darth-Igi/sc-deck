@@ -1,7 +1,8 @@
-// Mini test suite without a framework: node test/input.test.mjs
+// Unit tests: node --test test/input.test.mjs
 // Pure parts of the physical input listening (Phase B): keyboard hook
 // record filter (inputHook.js, main process) and joystick button diff
 // (src/joystick.js, renderer). The hook itself only runs on Windows.
+import { test } from "node:test";
 import assert from "assert";
 import { createRequire } from "module";
 import { parseGamepadId, diffGamepadButtons } from "../src/joystick.js";
@@ -9,12 +10,6 @@ import { parseGamepadId, diffGamepadButtons } from "../src/joystick.js";
 const require = createRequire(import.meta.url);
 const { keyNameFromScan, createKeyEventFilter } = require("../inputHook.js");
 const { DECK_EXTRA_INFO, SCANCODES } = require("../scancodeSender.js");
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const LLKHF_EXTENDED = 0x01, LLKHF_INJECTED = 0x10, LLKHF_UP = 0x80;
 const raw = (scan, flags = 0, extraInfo = 0) => ({ scan, flags, extraInfo });
@@ -93,5 +88,3 @@ test("joystick diff: several devices, empty slots, unplug forgets state", () => 
   assert.deepStrictEqual(evs.map((e) => [e.slot, e.button, e.down]), [[2, 1, true]], "no fake release on unplug");
   assert.strictEqual(prev.size, 1);
 });
-
-console.log(`\ninput: ${passed} tests passed`);

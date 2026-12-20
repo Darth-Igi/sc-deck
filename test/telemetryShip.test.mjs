@@ -1,5 +1,6 @@
-// Mini test suite without a framework: node test/telemetryShip.test.mjs
+// Unit tests: node --test test/telemetryShip.test.mjs
 // Ship + seat from telemetry values (src/telemetryShip.js).
+import { test } from "node:test";
 import assert from "node:assert";
 import {
   seatOf,
@@ -10,12 +11,6 @@ import {
   seatInfoOf,
   isLockedOnFoot,
 } from "../src/telemetryShip.js";
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 // as the game sends them (recording 2026-11-29, Aurora Mk2)
 const onFoot = {
@@ -97,5 +92,3 @@ test("isLockedOnFoot: ship widgets locked only when known standing, onFoot exemp
   const eva = { ...onFoot, "actor.state.locomotion": "ACTOR_LOCOMOTION_STATE_EVA" };
   assert.strictEqual(isLockedOnFoot({ telemetry: eva }, thr), true, "anything but seated");
 });
-
-console.log(`\n${passed} passed`);

@@ -1,4 +1,4 @@
-// Mini test suite without a framework: node test/telemetry.test.js
+// Unit tests: node --test test/telemetry.test.js
 // Frame differ against a real (sanitized) recording, and the reconnecting
 // client against a real local gRPC server streaming that recording.
 //
@@ -6,6 +6,7 @@
 // recordings/2026-11-29-13-45-14 (sit down, Flight Ready, POWER off/on,
 // stand up), aUEC balance removed. Format as the recorder's frames.bin:
 // float64 LE epoch ms, uint32 LE length, frame bytes.
+const { after, test } = require("node:test");
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
@@ -36,10 +37,6 @@ function readFrames(file) {
   return frames;
 }
 const frames = readFrames(path.join(FIX, "aurora-flightready.bin"));
-
-let passed = 0;
-const tests = [];
-const test = (name, fn) => tests.push([name, fn]);
 
 const P = "vehicle.state.power.";
 
@@ -166,9 +163,15 @@ test("inputCoveredByTelemetry: hook may pause only if all input toggles are boun
 
 // ---- client against a real gRPC server -----------------------------------
 
+// Runs even when a test fails half-way; an open server or a client that
+// keeps reconnecting would otherwise keep the process alive.
+const open = [];
+after(() => open.forEach((close) => close()));
+
 function startServer(port, onCall) {
   return new Promise((resolve, reject) => {
     const server = new grpc.Server();
+    open.push(() => server.forceShutdown());
     server.register(STREAM_METHOD, onCall, (b) => b, (b) => b, "serverStream");
     server.bindAsync(`127.0.0.1:${port}`, grpc.ServerCredentials.createInsecure(), (err, bound) =>
       err ? reject(err) : resolve({ server, port: bound })
@@ -222,6 +225,7 @@ test("client: live values, then unknown when the game goes away, reconnect", asy
     retryMaxMs: 100,
     staleMs: 5000,
   });
+  open.push(() => client.stop());
   try {
     await waitFor(() => rec.values[P + "powerplants"] === true, 3000, "live powerplants");
     assert.ok(rec.statuses.includes("live"));
@@ -252,6 +256,7 @@ test("client: no frames for staleMs = unknown + waiting, stream stays open", asy
     onChange: rec.onChange,
     staleMs: 150,
   });
+  open.push(() => client.stop());
   try {
     await waitFor(() => rec.values[P + "powerplants"] === true, 3000, "live");
     await waitFor(() => rec.statuses[rec.statuses.length - 1] === "waiting", 3000, "waiting");
@@ -271,21 +276,8 @@ test("client: schema not readable -> schema-failed, nothing else", async () => {
     onChange: rec.onChange,
     schemaRetryMs: 60000,
   });
+  open.push(() => client.stop());
   await waitFor(() => rec.statuses.includes("schema-failed"), 1000, "schema-failed");
   client.stop();
   assert.deepStrictEqual(rec.statuses, ["schema", "schema-failed", "stopped"]);
 });
-
-(async () => {
-  for (const [name, fn] of tests) {
-    try {
-      await fn();
-      passed++;
-      console.log("  ✓", name);
-    } catch (e) {
-      console.error("  ✗", name, "\n   ", e.message);
-      process.exitCode = 1;
-    }
-  }
-  console.log(`\n${passed}/${tests.length} passed`);
-})();

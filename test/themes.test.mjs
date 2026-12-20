@@ -1,4 +1,5 @@
-// Mini test suite without a framework: node test/themes.test.mjs
+// Unit tests: node --test test/themes.test.mjs
+import { test } from "node:test";
 import assert from "assert";
 import { readFileSync } from "fs";
 import { createRequire } from "module";
@@ -13,12 +14,6 @@ import {
 } from "../src/themes/resolve.js";
 import defaultTheme from "../src/themes/default.js";
 import { SHIP_THEMES } from "../src/themes/registry.js";
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const base = {
   colors: { line: "cyan", danger: "red" },
@@ -225,5 +220,3 @@ test("font scale is a positive number in every theme", () => {
     assert.ok(typeof s === "number" && s > 0, `${key}: font.scale = ${s}`);
   }
 });
-
-console.log(`\n${passed} tests passed`);
