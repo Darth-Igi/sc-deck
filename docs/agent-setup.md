@@ -1,7 +1,7 @@
 # Auftrag an Claude Code: Agenten-Setup für sc-deck
 
 20\. Dez. 2026 · @Darth-Igi
-
+   
 ## Kontext und Ziel
 
 Richte das Repo so ein, dass Claude Code schneller, sicherer und mit weniger Kontextverbrauch daran arbeitet. Es geht um die Entwicklungsinfrastruktur, nicht um neue Funktionen der App.
