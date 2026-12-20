@@ -67,12 +67,13 @@ Renderer (`src/`, ES-Module):
 - Phasenweise arbeiten: erst Fragen, dann Vorschläge mit Begründung, dann gemeinsam festlegen.
 - Der Nutzer ist fit in JavaScript, kennt etwas AutoHotkey, mag kurze, klare Erklärungen und testet selbst (Notepad++, Spiel). Bei mehrdeutigen Architekturfragen nachfragen.
 - Am Ende einer Sitzung offene Punkte und nächste Aufgaben in `Handover.md` festhalten.
+- Fragen zu `Game.log`, `recordings/` oder `actionmaps.xml` gehen an den Subagenten `log-analyst`; die Dateien sind zu groß für den Hauptkontext.
 - Hooks (`.claude/settings.json`): Ein Stop-Hook verlangt grüne Unit-Tests, ein Guard blockiert `git push`, `git reset --hard`, `git clean -f`, `git branch -D` und `rm -rf`. Solche Befehle führt der Nutzer selbst aus (`! <befehl>`).
 - Electron-Runtime, koffi/user32 und `npm run dist` prüft der Nutzer unter Windows. Benenne, was ungeprüft ist.
 
 ## Definition of Done
 
-`npm test` ist grün, bei UI- oder Build-Änderungen auch `npm run build` und `npm run test:ui`, und die betroffene Doku ist nachgezogen:
+Vor dem Abschluss einer Aufgabe mit Codeänderungen prüft der Subagent `verifier`. `npm test` ist grün, bei UI- oder Build-Änderungen auch `npm run build` und `npm run test:ui`, und die betroffene Doku ist nachgezogen:
 
 - Verhalten oder Technik → das Themen-Dokument in `docs/`; Config-Schema → `README.md`
 - Entscheidung mit echter Alternative → neues ADR in `docs/adr/`; neuer Begriff → `CONTEXT.md`

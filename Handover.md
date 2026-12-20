@@ -8,8 +8,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - App: v2.23.0, committet (`179140f`), im Spiel noch ungetestet.
 - Agenten-Setup nach `docs/agent-setup.md` auf Branch `chore/agent-setup`:
   Phase 1 (`CLAUDE.md`), Phase 2 (Doku aufgeteilt), Phase 3 (`node --test`,
-  `scripts/test-ui.mjs`), Phase 4 (CI, alle drei Jobs grün), Phase 5 (Hooks)
-  und Phase 6 (Skills in `.claude/skills/`) erledigt. Gepusht bis Phase 4.
+  `scripts/test-ui.mjs`), Phase 4 (CI, alle drei Jobs grün), Phase 5 (Hooks),
+  Phase 6 (Skills in `.claude/skills/`) und Phase 7 (`verifier`, `log-analyst` in
+  `.claude/agents/`) erledigt. Gepusht bis Phase 6.
 - Merge nach `main`: Vorschlag des Agenten, nach Phase 9 per Pull Request, wenn Abnahmekriterien, Windows-Prüfungen
   und CI erfüllt sind.
 
@@ -26,7 +27,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 ## Nächste Aufgaben für den Agenten
 
-- [ ] Agenten-Setup Phase 7: Subagenten `verifier` und `log-analyst`.
+- [ ] Agenten-Setup Phase 8: Doku-Drift in der README beheben.
 - [ ] Phase 9: den Schritt mit dem `test-author` in den Skill `new-widget` aufnehmen.
 
 ## Wo was steht
