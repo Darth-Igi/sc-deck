@@ -17,6 +17,17 @@ python test/screenshots.py <dir> [Klasse ...]
 Linux, `windows-build` unter Windows mit `npm run dist:dir`. Electron startet dort nicht;
 das Verhalten im Spiel prüft weiterhin der Nutzer.
 
+## Claude-Code-Hooks
+
+Eingerichtet in `.claude/settings.json`, Skripte in `.claude/hooks/`:
+
+- `check-tests.mjs` (Stop): Sind Code-, Config- oder Fixture-Dateien uncommittet geändert, läuft
+  `npm test`. Bei Rot arbeitet der Agent weiter. Beim zweiten Versuch darf er aufhören,
+  sonst gäbe es eine Schleife.
+- `git-guard.mjs` (vor jedem Bash- und PowerShell-Befehl): blockiert Push und destruktive
+  Befehle. Er verhindert Versehen und ist keine Sandbox; was ein aufgerufenes Skript tut,
+  sieht er nicht. Tests: `node --test .claude/hooks/git-guard.test.mjs` (nicht in `npm test`).
+
 ## Dateien
 
 ```

@@ -7,3 +7,4 @@ release/
 /src/themes/assets/
 /actionmaps.xml
 /recordings/
+/.claude/settings.local.json
