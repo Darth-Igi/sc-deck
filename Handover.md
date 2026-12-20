@@ -6,11 +6,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 ## Stand (2026-12-20)
 
 - App: v2.23.0, committet (`179140f`), im Spiel noch ungetestet.
-- Agenten-Setup nach `docs/agent-setup.md` auf Branch `chore/agent-setup`:
-  Phase 1 (`CLAUDE.md`), Phase 2 (Doku aufgeteilt), Phase 3 (`node --test`,
-  `scripts/test-ui.mjs`), Phase 4 (CI, alle drei Jobs grün), Phase 5 (Hooks),
-  Phase 6 (Skills in `.claude/skills/`), Phase 7 (`verifier`, `log-analyst` in
-  `.claude/agents/`) und Phase 8 (README aktualisiert) erledigt. Gepusht bis Phase 6.
+- Agenten-Setup nach `docs/agent-setup.md` auf Branch `chore/agent-setup`: alle neun Phasen umgesetzt.
+  Gepusht bis Phase 8; der CI-Job `audit` ist noch nicht gelaufen.
+- Security-Baseline: 13 Funde, davon einer hoch (`docs/security-review-2026-12.md`), noch keiner behoben.
 - Merge nach `main`: Vorschlag des Agenten, nach Phase 9 per Pull Request, wenn Abnahmekriterien, Windows-Prüfungen
   und CI erfüllt sind.
 
@@ -22,13 +20,13 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - [ ] Test mit `"telemetry": { "enabled": false }`.
 - [ ] Beim nächsten `npm run dist`: Der Testschritt ruft jetzt `npm test` auf; ungeprüft.
 - [ ] Branch-Schutz für `main` mit Pflicht-Checks `unit`, `ui`, `windows-build` einrichten.
-- [ ] Branch pushen (`! git push`); der Agent kann das seit Phase 5 nicht mehr.
-- [ ] Repo auf privat stellen (geplant).
+- [ ] Repo auf privat stellen, **erst danach** Phase 9 pushen (`! git push`): Der Security-Bericht nennt offene Schwachstellen.
+- [ ] Bis S1 behoben ist: `input.debug` in der `config.json` auf `false`, wenn die Anzeige nicht gebraucht wird.
 
 ## Nächste Aufgaben für den Agenten
 
-- [ ] Agenten-Setup Phase 9: `security-reviewer`, `test-author`, CI-Job `audit`.
-- [ ] Phase 9: den Schritt mit dem `test-author` in den Skill `new-widget` aufnehmen.
+- [ ] Nach dem Push: CI mit allen vier Jobs prüfen, dann Pull Request nach `main` vorbereiten.
+- [ ] Danach Vorschlag: Sicherheitsfunde S1 bis S3 als eigene Aufgabe (Verhalten der App ändert sich).
 
 ## Wo was steht
 

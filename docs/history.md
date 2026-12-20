@@ -151,6 +151,10 @@ Kurzfassung der Arbeitssitzungen, chronologisch. Versionen im Überblick: `CHANG
 31. **v2.23** (2026-12-03): Boost-Widget, Gegenmaßnahmen, Layout-Optionen, HUD-Widget
     entfernt (Details: docs/telemetry.md, „Phase 3b“). 188 Unit-Tests + 6 UI-Suiten grün.
 
+32. **Agenten-Setup** (2026-12-20, ohne neue Version): `CLAUDE.md`, Handover in `docs/` aufgeteilt,
+    Tests auf `node --test`, CI, Hooks, vier Skills, vier Subagenten, Security-Baseline.
+    Auftrag: `docs/agent-setup.md`.
+
 ## Praxistests ohne eigenen Eintrag
 
 - Praxistest v2.22 (Nutzer, 2026-12-03): F4 synchron ✓, Indikatoren ✓,

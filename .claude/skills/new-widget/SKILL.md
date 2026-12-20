@@ -8,6 +8,10 @@ description: Checkliste für neue Widgets im SC Deck. Nutzen, wenn ein neuer Wid
 Zuerst mit dem Nutzer klären: Wie sieht es aus, wo steht es, was passiert bei Tap und Halten, woher
 kommt der Zustand (vermutet oder Telemetrie)? Begriffe aus `CONTEXT.md` verwenden.
 
+Aus den Antworten eine kurze Spec schreiben und sie mit Modulnamen, Exporten und Signaturen dem
+Subagenten `test-author` geben. Er schreibt die Tests zu Schritt 1 und 2, sie müssen rot sein. Erst
+dann implementieren; seine Tests nur nach Rückfrage beim Nutzer ändern.
+
 1. **Config:** Feld in `configValidation.js` prüfen, gute und schlechte Werte in
    `test/configValidation.test.js` testen. Das Feld ist optional, bestehende Configs bleiben gültig.
 2. **Logik:** als reines Modul in `src/` mit eigener `test/<modul>.test.mjs`; `src/store.js` bindet
@@ -27,4 +31,4 @@ kommt der Zustand (vermutet oder Telemetrie)? Begriffe aus `CONTEXT.md` verwende
 Die `config.json` des Nutzers bleibt unverändert; den passenden Ausschnitt als Vorschlag zeigen.
 
 Fertig, wenn jeder Punkt erledigt oder als nicht zutreffend benannt ist und `npm test` und
-`npm run test:ui` grün sind.
+`npm run test:ui` laut Subagent `verifier` grün sind.

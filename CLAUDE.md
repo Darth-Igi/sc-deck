@@ -1,9 +1,6 @@
 # SC Deck
 
-Touch-Oberfläche für das CORSAIR XENEON EDGE (2560×720), die Tastenkombinationen an Star Citizen sendet.
-Panels, Buttons und Toggles kommen aus `config.json`; die Optik folgt dem aktuellen Schiff (Ship-Themes).
-Toggle-Zustände sind vermutet und werden über Game.log, Tastatur/Joystick und Telemetrie mit dem Spiel abgeglichen.
-
+Touch-Oberfläche für das CORSAIR XENEON EDGE (2560×720), die Tastenkombinationen an Star Citizen sendet. Panels, Buttons und Toggles kommen aus `config.json`; die Optik folgt dem aktuellen Schiff (Ship-Themes). Toggle-Zustände sind vermutet und werden über Game.log, Tastatur/Joystick und Telemetrie mit dem Spiel abgeglichen.
 Stack: Electron, React 18, Vite, Zustand, MUI, koffi (SendInput), gRPC-Telemetrie. Zielplattform ist Windows 11.
 
 ## Befehle
@@ -62,10 +59,15 @@ Renderer (`src/`, ES-Module):
 - **Patch-Drift:** Zuerst eine echte Game.log (`joined channel`, `ClearDriver`, `SetVehicleSpawningInformations`) bzw. das `schema.txt` eines neuen Mitschnitts vergleichen, erst dann Code ändern. Die Patterns sind Daten (`DEFAULT_PATTERNS`).
 - **Nutzerdateien:** `config.json` und gitignorierte Dateien (`design-examples/`, `src/themes/assets/`, `recordings/`, `Game.log`, `actionmaps.xml`) gehören dem Nutzer und bleiben unverändert.
 
+## Abläufe
+
+- **Neue Funktion:** Der Subagent `test-author` bekommt Spec, Modul, Exporte und Signaturen und schreibt rote Tests, ohne die Implementierung zu kennen. Dann implementierst du, bis sie grün sind. Seine Tests änderst du nur nach Rückfrage beim Nutzer. Zum Schluss prüft der `verifier`.
+- **Sicherheit:** Nach Änderungen an Main-Modulen, `preload.js`, `src/index.html`, CI oder Abhängigkeiten läuft der Subagent `security-reviewer`.
+- **Größere Vorhaben** (mehrere Module oder mehr als eine Session) beginnen mit dem `Plan`-Agenten oder, falls verfügbar, `wayfinder` bzw. `grill-with-docs`. Jede Entscheidung daraus wird ein ADR.
+
 ## Zusammenarbeit
 
-- Phasenweise arbeiten: erst Fragen, dann Vorschläge mit Begründung, dann gemeinsam festlegen.
-- Der Nutzer ist fit in JavaScript, kennt etwas AutoHotkey, mag kurze, klare Erklärungen und testet selbst (Notepad++, Spiel). Bei mehrdeutigen Architekturfragen nachfragen.
+- Phasenweise arbeiten: erst Fragen, dann Vorschläge mit Begründung, dann gemeinsam festlegen. Der Nutzer ist fit in JavaScript, kennt etwas AutoHotkey, mag kurze, klare Erklärungen und testet selbst (Notepad++, Spiel). Bei mehrdeutigen Architekturfragen nachfragen.
 - Am Ende einer Sitzung offene Punkte und nächste Aufgaben in `Handover.md` festhalten.
 - Fragen zu `Game.log`, `recordings/` oder `actionmaps.xml` gehen an den Subagenten `log-analyst`; die Dateien sind zu groß für den Hauptkontext.
 - Hooks (`.claude/settings.json`): Ein Stop-Hook verlangt grüne Unit-Tests, ein Guard blockiert `git push`, `git reset --hard`, `git clean -f`, `git branch -D` und `rm -rf`. Solche Befehle führt der Nutzer selbst aus (`! <befehl>`).
@@ -81,9 +83,7 @@ Vor dem Abschluss einer Aufgabe mit Codeänderungen prüft der Subagent `verifie
 
 Jede Information steht an genau einer Stelle, andere Dateien verweisen darauf.
 
-## Mehr Kontext
-
-Vor Änderungen das passende Dokument lesen:
+## Mehr Kontext: vor Änderungen das passende Dokument lesen
 
 - `Handover.md`: aktueller Stand und nächste Aufgaben, zu Beginn jeder Sitzung
 - `CONTEXT.md`: Glossar; die Begriffe dort in Code, Doku und Gesprächen verwenden
@@ -92,6 +92,6 @@ Vor Änderungen das passende Dokument lesen:
 - `docs/gamelog.md`: Parser, Schiffserkennung, Persistenz; `docs/telemetry.md`: gRPC, Bindungen, Anzeige-Widgets
 - `docs/power-management.md`: Power-Seite; `docs/ship-themes.md`: Themes, Slots, Logos
 - `docs/interaction-model.md`: Tap, Halten, Widgets; `docs/testing.md`: Suiten und Stolperfallen
-- `docs/known-limitations.md`: bewusste Grenzen, bevor du etwas als Bug behandelst
+- `docs/security-review-2026-12.md`: bekannte Sicherheitsfunde, vor Arbeit an Hook, IPC oder Electron; `docs/known-limitations.md`: bewusste Grenzen, bevor du etwas als Bug behandelst
 - `docs/adr/`: warum etwas so entschieden ist, bevor du es umbaust
-- `docs/agent-setup.md`: laufender Umbau der Agenten-Infrastruktur
+- `docs/agent-setup.md`: Auftrag zum Umbau der Agenten-Infrastruktur
