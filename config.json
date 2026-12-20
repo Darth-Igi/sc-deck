@@ -1,14 +1,10 @@
 {
   "gamelog": {
     "enabled": true,
-    "path": "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\LIVE\\Game.log",
-    "pollMs": 750,
-    "playerName": "TestPilot"
+    "pollMs": 750
   },
   "input": {
-    "keyboard": true,
-    "joystick": true,
-    "debug": true
+    "joystick": true
   },
   "telemetry": {
     "enabled": true

@@ -1,6 +1,6 @@
 # SC Deck
 
-Touch-Oberfläche für das CORSAIR XENEON EDGE (2560×720), die Tastenkombinationen an Star Citizen sendet. Panels, Buttons und Toggles kommen aus `config.json`; die Optik folgt dem aktuellen Schiff (Ship-Themes). Toggle-Zustände sind vermutet und werden über Game.log, Tastatur/Joystick und Telemetrie mit dem Spiel abgeglichen.
+Touch-Oberfläche für das CORSAIR XENEON EDGE (2560×720), die Tastenkombinationen an Star Citizen sendet. Panels, Buttons und Toggles kommen aus `config.json`; die Optik folgt dem aktuellen Schiff (Ship-Themes). Toggle-Zustände sind vermutet und werden über Game.log, Joystick und Telemetrie mit dem Spiel abgeglichen.
 Stack: Electron, React 18, Vite, Zustand, MUI, koffi (SendInput), gRPC-Telemetrie. Zielplattform ist Windows 11.
 
 ## Befehle
@@ -10,7 +10,7 @@ Stack: Electron, React 18, Vite, Zustand, MUI, koffi (SendInput), gRPC-Telemetri
 - `npm run build`: Renderer nach `dist/`
 - `npm run test:ui`: baut einmal, startet alle `test/*.test.py` (Playwright) und listet Fehlschläge am Ende; einzelne Suite: `python test/<datei>` mit `PYTHONIOENCODING=utf-8`
 - `npm run dist:dir`: gepackte App in `release/win-unpacked`, ohne Tests
-- `npm run telemetry:record`: Telemetrie-Mitschnitt nach `recordings/` (Windows, laufendes Spiel)
+- `npm run telemetry:record`: Telemetrie-Mitschnitt nach `recordings/`; `telemetry:actions`: auslösbare Spielaktionen (Windows, laufendes Spiel)
 
 ## Modulkarte
 
@@ -19,12 +19,11 @@ Stack: Electron, React 18, Vite, Zustand, MUI, koffi (SendInput), gRPC-Telemetri
 Main (Repo-Root, CommonJS):
 
 - `main.js`: Fenster, Monitorwahl, Config laden, IPC, Verdrahtung aller Quellen
-- `preload.js`: Bridge `window.scDeck`
+- `preload.js`: Bridge `window.scDeck`; `settingsPreload.js`: Bridge des Einstellungsfensters (`src/settings.html`)
 - `configValidation.js` (pur): prüft `config.json`
 - `scancodeSender.js` (pur bis auf koffi): `SCANCODES`, Event-Sequenz, SendInput
 - `gamelog.js` (pur): Parser, Tailer, Pipeline
-- `inputHook.js` (pur bis auf Worker und koffi): Rohdaten → Key-Namen, Filter
-- `inputHookWorker.js`: Tastatur-Hook im Worker-Thread (koffi)
+- `comboPolicy.js` (pur): erlaubte Tastenkombinationen; `settings.js` (pur): persönliche Einstellungen, Config-Update
 - `actionmaps.js` (pur): `actionmaps.xml` → Bindings je Aktion
 - `telemetrySchema.js` (pur): Schema aus `StarCitizen.exe`
 - `telemetry.js` (pur): gRPC-Client mit Reconnect, Frames → flache Pfade
@@ -55,7 +54,7 @@ Renderer (`src/`, ES-Module):
 - **MUI:** In `sx` bedeuten Zahlen ≤ 1 bei width/height Prozent. Pixel immer als String angeben (`"1px"`).
 - **Packaging:** Neue Main-Module und ihre node_modules gehören in `electron-builder.yml` und in `required` in `scripts/build.mjs`.
 - **UI-Tests:** Suiten laden eine Config aus `test/fixtures/` oder eine eigene, nie die Nutzer-`config.json`. Nach jeder Änderung am UI-Verhalten `dist/` neu bauen und alle Suiten laufen lassen.
-- **Fixtures:** Telemetrie-Mitschnitte vor der Übernahme von `actor.state.uec_balance` befreien, Spielernamen in Logs ersetzen.
+- **Persönliche Daten:** Pfade, Namen und Passphrasen gehören in die `settings.json` des Nutzers, nie ins Repo. Spielernamen und „client node“-IDs in Log-Fixtures ersetzen; Mitschnitte bereinigt `createFrameSanitizer`.
 - **Patch-Drift:** Zuerst eine echte Game.log (`joined channel`, `ClearDriver`, `SetVehicleSpawningInformations`) bzw. das `schema.txt` eines neuen Mitschnitts vergleichen, erst dann Code ändern. Die Patterns sind Daten (`DEFAULT_PATTERNS`).
 - **Nutzerdateien:** `config.json` und gitignorierte Dateien (`design-examples/`, `src/themes/assets/`, `recordings/`, `Game.log`, `actionmaps.xml`) gehören dem Nutzer und bleiben unverändert.
 
@@ -88,10 +87,10 @@ Jede Information steht an genau einer Stelle, andere Dateien verweisen darauf.
 - `Handover.md`: aktueller Stand und nächste Aufgaben, zu Beginn jeder Sitzung
 - `CONTEXT.md`: Glossar; die Begriffe dort in Code, Doku und Gesprächen verwenden
 - `docs/architecture.md`: `main.js`, Config-Laden, Fenster, Packaging, Anti-Cheat
-- `docs/key-sending.md`: Tastenversand; `docs/inputs.md`: Tastatur-Hook, Joystick, Aktionen
+- `docs/key-sending.md`: Tastenversand; `docs/inputs.md`: Joystick, Aktionen
 - `docs/gamelog.md`: Parser, Schiffserkennung, Persistenz; `docs/telemetry.md`: gRPC, Bindungen, Anzeige-Widgets
 - `docs/power-management.md`: Power-Seite; `docs/ship-themes.md`: Themes, Slots, Logos
 - `docs/interaction-model.md`: Tap, Halten, Widgets; `docs/testing.md`: Suiten und Stolperfallen
-- `docs/security-review-2026-12.md`: bekannte Sicherheitsfunde, vor Arbeit an Hook, IPC oder Electron; `docs/known-limitations.md`: bewusste Grenzen, bevor du etwas als Bug behandelst
+- `docs/security-review-2026-12.md`: bekannte Sicherheitsfunde, vor Arbeit an IPC oder Electron; `docs/known-limitations.md`: bewusste Grenzen, bevor du etwas als Bug behandelst
 - `docs/adr/`: warum etwas so entschieden ist, bevor du es umbaust
 - `docs/agent-setup.md`: Auftrag zum Umbau der Agenten-Infrastruktur

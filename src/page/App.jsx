@@ -33,6 +33,7 @@ export default function App() {
   const loadConfig = useDeckStore((s) => s.loadConfig);
   const init = useDeckStore((s) => s.init);
   const quit = useDeckStore((s) => s.quit);
+  const openSettings = useDeckStore((s) => s.openSettings);
   const ship = useShipTheme();
   const hud = ship.colors;
 
@@ -72,7 +73,7 @@ export default function App() {
   }, [handleTelemetryEvent]);
 
   useEffect(() => {
-    // Physical keyboard (main process hook, config.input.keyboard)
+    // SC bindings for the joystick buttons (actionmaps.xml, main process)
     if (window.scDeck.onInputEvent) {
       return window.scDeck.onInputEvent((event) => handleInputEvent(event));
     }
@@ -135,6 +136,16 @@ export default function App() {
             }}
           >
             RELOAD
+          </Box>
+          <Box
+            onPointerDown={openSettings}
+            sx={{
+              border: `1px solid ${hud.line}`, borderRadius: "8px",
+              color: hud.line, px: 3, py: 1, cursor: "pointer",
+              fontWeight: 700, letterSpacing: "0.1em",
+            }}
+          >
+            SETTINGS
           </Box>
           <Box
             onPointerDown={quit}

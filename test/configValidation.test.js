@@ -121,8 +121,8 @@ test("hold: rejected on toggles, bad keys/holdMs/label detected", () => {
 
 test("input section: booleans only", () => {
   const cfg = (input) => ({ ...wrap([widget()]), input });
-  assert.deepStrictEqual(validateConfig(cfg({ keyboard: true, joystick: false, debug: true }), Key).errors, []);
-  assert.ok(validateConfig(cfg({ keyboard: "yes" }), Key).errors.some((e) => e.includes("input.keyboard")));
+  assert.deepStrictEqual(validateConfig(cfg({ joystick: false }), Key).errors, []);
+  assert.ok(validateConfig(cfg({ joystick: "yes" }), Key).errors.some((e) => e.includes("input.joystick")));
   assert.ok(validateConfig(cfg([]), Key).errors.some((e) => e.includes('"input" must be an object')));
 });
 

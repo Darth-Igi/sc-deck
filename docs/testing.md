@@ -1,7 +1,7 @@
 # Testing
 
 ```bash
-npm test        # 188 Unit-Tests mit node --test (Node >= 22), plattformunabhängig
+npm test        # Unit-Tests mit node --test (Node >= 22), plattformunabhängig
 npm run test:ui # scripts/test-ui.mjs: baut einmal, startet alle test/*.test.py
                 # nacheinander gegen dist/ mit gemockter window.scDeck-Bridge,
                 # meldet Fehlschläge gesammelt (braucht Python + Playwright;
@@ -54,9 +54,16 @@ test/
 ├── inputActions.test.mjs     11 Unit-Tests (v2.16): Matcher (exakte
 │                             Modifier, Joystick per GUID), Flight Ready,
 │                             Master-Power
-├── input.test.mjs            9 Unit-Tests (v2.15): Scancode→Name,
-│                             Filter (eigene Tasten, Repeat, Fremd-
-│                             Injection), Gamepad-ID, Button-Diff
+├── input.test.mjs            3 Unit-Tests: Gamepad-ID, Button-Diff
+├── telemetryAuth.test.js     20 Unit-Tests: Passphrase, Aktionsliste, Proxy,
+│                             persönliche Felder (Schema 5.0, echter gRPC-Server)
+├── settings.test.js          22 Unit-Tests: Pfad- und Namensprüfung, Überlagern
+├── configUpdate.test.js      16 Unit-Tests: Update der deployten Config
+├── comboPolicy.test.js       8 Unit-Tests: erlaubte Tastenkombinationen
+├── keySender.test.js         19 Unit-Tests: Versand, Fehler, releaseAll
+├── securityFixes.test.js     6 Unit-Tests: Regressionen aus der Sicherheitsprüfung
+├── hardening.test.js         18 Unit-Tests: Config-Pfade, Patterns, Tailer
+├── settings.render.test.py   Einstellungsfenster mit gemockter Bridge
 ├── scancode.test.js          10 Unit-Tests (Mapping, Flags,
 │                             Sequenz + Timing, Namensstabilität,
 │                             Struct-Layout)

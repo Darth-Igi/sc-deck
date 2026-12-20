@@ -61,9 +61,15 @@ the game), which means Alt+F4 does not work. Instead:
 
 - **Development** (`npm run dev` / `npm start`): the `config.json` **in the
   project folder** is read directly. Nothing is copied to AppData.
-- **Packaged app** (.exe): on first launch the bundled config is copied to
-  `%APPDATA%/sc-deck/config.json` (Electron `userData`) and read from there
-  afterwards - the install directory is read-only after packaging.
+- **Packaged app** (.exe): the bundled config is copied to
+  `%APPDATA%/sc-deck/config.json` (Electron `userData`) and read from there -
+  the install directory is read-only after packaging. An app update replaces
+  the copy as long as you have not edited it; an edited one is kept.
+
+**Personal settings** - Game.log path, player name and the telemetry
+passphrase - are not part of `config.json`. Hold **⚙** on the deck to open the
+settings window. They are stored in `%APPDATA%/sc-deck/settings.json`, the
+passphrase encrypted for your Windows user.
 
 **Config hot reload**: the active config file is watched. Just save - the
 UI reloads immediately, keeping the current page and all toggle states. If
@@ -157,7 +163,7 @@ More widget options:
 
 - `action` (widget): the Star Citizen action the widget triggers, e.g.
   `"v_power_toggle_weapons"`. With input listening on, pressing that
-  action's binding on the keyboard or joystick flips the toggle too.
+  action's joystick binding flips the toggle too.
   Bindings come from SC's `actionmaps.xml`. Keyboard defaults for the power
   actions and flight ready are built in, because SC only stores changed
   bindings.
@@ -178,15 +184,12 @@ Optional `annunciators` section: a row of warning lamps from the telemetry,
 Without `lamps` all ten are shown: `pwr`, `wpn`, `thr`, `shld`, `cool`, `qdrv`,
 `radr`, `prox`, `hit`, `misl`.
 
-Optional `input` section (all off by default):
-`{ "keyboard": true, "joystick": true, "debug": true, "actionmaps": null }`
-listens to physical keyboard input (low-level hook, listen-only; the deck's
-own keys are filtered out) and joystick buttons (Gamepad API). `actionmaps`
-is the path to SC's `actionmaps.xml`. With `null` or no value, the deck
-looks for it next to Game.log in `LIVE\user\client\0\Profiles\default\`,
-and it reloads the file when it changes. While Game.log tracking is on,
-inputs only count while you are in a ship. `debug` shows the last inputs and
-their matched action in the status bar. Nothing is written to disk.
+Optional `input` section: `{ "joystick": true, "actionmaps": null }` lets
+joystick buttons (Gamepad API) flip the toggles of the action they are bound
+to. `actionmaps` is the path to SC's `actionmaps.xml`. With `null` or no value,
+the deck looks for it next to Game.log in `LIVE\user\client\0\Profiles\default\`,
+and it reloads the file when it changes. While Game.log tracking is on, inputs
+only count while you are in a ship. The deck does not listen to the keyboard.
 
 Optional `effects` section: SC action → toggles it sets to a fixed state,
 applied to a physical press and to a deck tap of a widget with that action:
@@ -251,16 +254,13 @@ Enable it in `config.json`:
 ```json
 "gamelog": {
   "enabled": true,
-  "path": "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\LIVE\\Game.log",
-  "pollMs": 750,
-  "playerName": "YourHandle"
+  "pollMs": 750
 }
 ```
 
-- `path` may be `null` -> the default install path above is used.
-- `playerName` is optional; normally the handle is auto-detected from the
-  login line in the log. Setting it makes entity filtering exact from the
-  first line on.
+- Set the path to the Game.log and (optional) your player name in the settings
+  window (hold **⚙**). Without a path the default install path is used; the
+  name is normally auto-detected from the login line in the log.
 - `patterns` (optional object of regex strings) overrides the built-in log
   line patterns. **Log formats change between patches without notice** - if
   tracking silently stops working after an update, compare the current

@@ -20,17 +20,21 @@
 //                  plus all schema fields never seen with a non-default value
 //
 // Read-only: only TelemetryStream (and nothing that triggers game actions).
+// Personal fields (player name, balance, location, contract, CrimeStat, shard)
+// are removed from every frame before anything is logged or written.
 
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { authMetadata, exePath as resolveExe, readPassphrase } from "./telemetry-cli.mjs";
 
 const require = createRequire(import.meta.url);
 const grpc = require("@grpc/grpc-js");
 const protobuf = require("protobufjs");
 const schema = require("../telemetrySchema.js");
+const { createFrameSanitizer, isLoopbackAddress, NO_PROXY } = require("../telemetry.js");
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = "sc.game.telemetry.v1";
@@ -46,18 +50,12 @@ function arg(name, fallback) {
   return i !== -1 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
 
-function defaultExe() {
-  try {
-    const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8"));
-    if (cfg.gamelog?.path) return schema.exePathFromGameLog(cfg.gamelog.path);
-  } catch {
-    // fall through
-  }
-  return "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\LIVE\\Bin64\\StarCitizen.exe";
-}
-
-const exePath = arg("exe", defaultExe());
+const exePath = resolveExe();
 const addr = arg("addr", "127.0.0.1:2942");
+if (!isLoopbackAddress(addr)) {
+  console.error("--addr muss eine lokale Adresse sein, z. B. 127.0.0.1:2942");
+  process.exit(1);
+}
 const stamp = new Date().toISOString().replace(/[:T]/g, "-").replace(/\..+/, "");
 const outDir = path.resolve(arg("out", path.join(ROOT, "recordings", stamp)));
 
@@ -66,6 +64,8 @@ console.log(`Schema aus ${exePath} …`);
 const { version, descriptorSet, root } = schema.loadSchemaFromExe(exePath);
 const Response = root.lookupType(`${PKG}.TelemetryStreamResponse`);
 console.log(`Build ${version}`);
+const sanitize = createFrameSanitizer(root);
+const metadata = authMetadata(grpc, await readPassphrase());
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, "schema.txt"), `# StarCitizen.exe ${version}\n${schema.describeSchema(root)}\n`);
@@ -152,7 +152,8 @@ function track(p, value) {
 
 const show = (v) => JSON.stringify(v);
 
-function onFrame(buf) {
+function onFrame(raw) {
+  const buf = sanitize(raw);
   const now = Date.now();
   const head = Buffer.alloc(12);
   head.writeDoubleLE(now, 0);
@@ -230,7 +231,7 @@ function writeSummary() {
 }
 
 // ---------- gRPC ----------
-const client = new grpc.Client(addr, grpc.credentials.createInsecure());
+const client = new grpc.Client(addr, grpc.credentials.createInsecure(), NO_PROXY);
 let status = "";
 function setStatus(s) {
   if (s !== status) {
@@ -245,6 +246,7 @@ function connect() {
     () => Buffer.alloc(0),   // TelemetryStreamRequest is empty
     (b) => b,                // keep raw bytes; decoded in onFrame
     {},
+    metadata,
   );
   let gotFrame = false;
   call.on("data", (buf) => {

@@ -1,7 +1,10 @@
 // Validation for config.json - deliberately free of Electron dependencies
 // so it can be tested in isolation. The key enum is injected.
 
-const { MAX_HOLD_MS } = require("./scancodeSender");
+const { MAX_HOLD_MS, SCANCODES } = require("./scancodeSender");
+const { DEFAULT_PATTERNS } = require("./gamelog");
+const { localPathProblem } = require("./settings");
+const { isLoopbackAddress } = require("./telemetry");
 
 const VALID_TYPES = ["button", "toggle", "cycle", "boost"];
 // warning lamps of the game telemetry (vehicle.state.annunciators.*), same
@@ -15,10 +18,7 @@ const isPositiveInt = (v) => Number.isInteger(v) && v > 0;
 const isActionName = (v) => typeof v === "string" && /^[A-Za-z0-9_]+$/.test(v);
 const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 
-// Telemetry: loopback only (the game's API has no authentication), and
-// field paths like "vehicle.state.power.weapons"
-const isLoopbackAddress = (v) =>
-  typeof v === "string" && /^(127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/.test(v);
+// Telemetry field paths like "vehicle.state.power.weapons"
 const isTelemetryPath = (v) => typeof v === "string" && /^[a-z_]+(\.[a-z0-9_]+)+$/.test(v);
 
 /** Error text for a widget "telemetry" binding, or null if valid. */
@@ -35,6 +35,43 @@ function telemetryBindingProblem(b) {
   }
   return null;
 }
+
+const MAX_PATTERN_LENGTH = 500;
+/** Capture groups of a regex source. Counts the brackets instead of running
+ * the regex: a hostile one can block even on an empty string. */
+function groupCount(src) {
+  let count = 0;
+  let inClass = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === "\\") i += 1; // escaped character
+    else if (inClass) inClass = ch !== "]";
+    else if (ch === "[") inClass = true;
+    else if (ch === "(" && (src[i + 1] !== "?" || /^\?<[^=!]/.test(src.slice(i + 1, i + 4)))) count += 1;
+  }
+  return count;
+}
+
+/** Error text for a "gamelog.patterns" entry, or null if valid. */
+function patternProblem(name, src) {
+  if (!Object.hasOwn(DEFAULT_PATTERNS, name)) {
+    return `is unknown (allowed: ${Object.keys(DEFAULT_PATTERNS).join(", ")}).`;
+  }
+  if (typeof src !== "string") return "must be a regex string.";
+  if (src.length > MAX_PATTERN_LENGTH) return `must not be longer than ${MAX_PATTERN_LENGTH} characters.`;
+  try {
+    new RegExp(src); // syntax only, never executed here
+    const need = groupCount(DEFAULT_PATTERNS[name]);
+    if (groupCount(src) < need) return `needs ${need} capture group(s) like the built-in pattern.`;
+  } catch (e) {
+    return `is not a valid regex: ${e.message}`;
+  }
+  return null;
+}
+
+// Windows keys open system functions (Win+R) and are never needed in the game
+const isWindowsKey = (k) =>
+  Object.hasOwn(SCANCODES, k) && SCANCODES[k][1] && [0x5b, 0x5c].includes(SCANCODES[k][0]);
 
 /** Unknown key names in a combo (hasOwnProperty, not `in`: `in` would also
  * accept prototype members like "toString" as valid key names). */
@@ -72,8 +109,9 @@ function validateConfig(config, keyEnum) {
       if (g.enabled !== undefined && typeof g.enabled !== "boolean") {
         errors.push('"gamelog.enabled" must be true or false.');
       }
-      if (g.path !== undefined && g.path !== null && typeof g.path !== "string") {
-        errors.push('"gamelog.path" must be a string (path to Game.log).');
+      if (g.path !== undefined && g.path !== null) {
+        const problem = localPathProblem(g.path, "Game.log");
+        if (problem) errors.push(`"gamelog.path" ${problem}`);
       }
       if (g.pollMs !== undefined && (typeof g.pollMs !== "number" || g.pollMs < 100)) {
         errors.push('"gamelog.pollMs" must be a number >= 100.');
@@ -86,35 +124,32 @@ function validateConfig(config, keyEnum) {
           errors.push('"gamelog.patterns" must be an object of regex strings.');
         } else {
           for (const [name, src] of Object.entries(g.patterns)) {
-            if (typeof src !== "string") {
-              errors.push(`"gamelog.patterns.${name}" must be a regex string.`);
-              continue;
-            }
-            try {
-              new RegExp(src);
-            } catch (e) {
-              errors.push(`"gamelog.patterns.${name}" is not a valid regex: ${e.message}`);
-            }
+            const problem = patternProblem(name, src);
+            if (problem) errors.push(`"gamelog.patterns.${name}" ${problem}`);
           }
         }
       }
     }
   }
 
-  // Optional physical input listening (keyboard hook / joysticks)
+  // Optional physical input listening (joysticks)
   if (config.input !== undefined) {
     const inp = config.input;
     if (typeof inp !== "object" || inp === null || Array.isArray(inp)) {
       errors.push('"input" must be an object.');
     } else {
-      for (const k of ["keyboard", "joystick", "debug"]) {
-        if (inp[k] !== undefined && typeof inp[k] !== "boolean") {
-          errors.push(`"input.${k}" must be true or false.`);
-        }
+      if (inp.joystick !== undefined && typeof inp.joystick !== "boolean") {
+        errors.push('"input.joystick" must be true or false.');
+      }
+      // removed in v2.24 (docs/adr/0013)
+      for (const k of ["keyboard", "debug"]) {
+        if (inp[k] !== undefined) warnings.push(`"input.${k}" is no longer supported and can be removed.`);
       }
       // null/missing -> derived from the Game.log path
-      if (inp.actionmaps !== undefined && inp.actionmaps !== null && typeof inp.actionmaps !== "string") {
-        errors.push('"input.actionmaps" must be a string (path to actionmaps.xml).');
+      if (inp.actionmaps !== undefined && inp.actionmaps !== null) {
+        const problem = localPathProblem(inp.actionmaps) ??
+          (/\.xml$/i.test(inp.actionmaps) ? null : "must point to an .xml file.");
+        if (problem) errors.push(`"input.actionmaps" ${problem}`);
       }
     }
   }
@@ -128,12 +163,13 @@ function validateConfig(config, keyEnum) {
       if (t.enabled !== undefined && typeof t.enabled !== "boolean") {
         errors.push('"telemetry.enabled" must be true or false.');
       }
-      // The API has no authentication - never talk to it across the network
+      // Not encrypted - never talk to it across the network
       if (t.address !== undefined && !isLoopbackAddress(t.address)) {
         errors.push('"telemetry.address" must be a local address like "127.0.0.1:2942".');
       }
-      if (t.exe !== undefined && t.exe !== null && typeof t.exe !== "string") {
-        errors.push('"telemetry.exe" must be a string (path to StarCitizen.exe).');
+      if (t.exe !== undefined && t.exe !== null) {
+        const problem = localPathProblem(t.exe, "StarCitizen.exe");
+        if (problem) errors.push(`"telemetry.exe" ${problem}`);
       }
     }
   }
@@ -356,6 +392,7 @@ function validateConfig(config, keyEnum) {
               `${wRef}: unknown key "${k}" - see SCANCODES in scancodeSender.js for valid names (e.g. "LeftControl", "F5", "N").`
             );
           }
+          if (w.keys.some(isWindowsKey)) errors.push(`${wRef}: Windows keys are not allowed.`);
           if (w.keys.length > 4) {
             warnings.push(`${wRef}: ${w.keys.length} keys at once - unusual, intended?`);
           }
@@ -378,6 +415,7 @@ function validateConfig(config, keyEnum) {
                 for (const k of unknownKeys(h.keys, keyEnum)) {
                   errors.push(`${wRef}: unknown key "${k}" in "hold.keys".`);
                 }
+                if (h.keys.some(isWindowsKey)) errors.push(`${wRef}: Windows keys are not allowed in "hold.keys".`);
               }
             }
             if (

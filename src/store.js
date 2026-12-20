@@ -32,9 +32,6 @@ import { inputsBlockedBySeat, isLockedOnFoot, vehicleOf } from "./telemetryShip"
 // documented; per widget overridable via "hold.holdMs" (config.json).
 export const DEFAULT_BUTTON_HOLD_MS = 800;
 
-// Physical input events kept for the debug display
-const INPUT_HISTORY = 4;
-
 let initStarted = false;
 
 // Physical input -> SC actions; rebuilt whenever new bindings arrive
@@ -110,32 +107,22 @@ export const useDeckStore = create((set, get) => ({
   },
 
   // ---- Physical input (see src/inputActions.js) ----
-  inputConfig: {},           // config.input: { keyboard, joystick, debug, actionmaps }
+  inputConfig: {},           // config.input: { joystick, actionmaps }
   effects: {},               // config.effects: { [action]: { [toggleId]: boolean } }
   inputBindings: null,       // { path, state, bindings, warnings } from actionmaps.js
-  keyboardHookState: null,   // "running" | "failed" | "stopped" | "off"
   joystickDevices: [],       // [{ slot, name, vendor, product, buttons }]
-  lastInputs: [],            // newest first, max INPUT_HISTORY entries
 
-  // Key transitions from the main process hook, button transitions from
-  // the joystick poller. A press bound to an SC action the deck tracks
+  // Button transitions from the joystick poller. A press bound to an SC action the deck tracks
   // updates the toggles - only while in a ship (Game.log), otherwise e.g.
   // P on foot would flip WPN. Without Game.log tracking there is no way to
   // tell, so inputs always count.
   handleInputEvent: (event) => {
-    if (event.type === "input-status") {
-      set({ keyboardHookState: event.state });
-      return;
-    }
     if (event.type === "input-bindings") {
       matchActions = createActionMatcher(event.bindings);
       set({ inputBindings: event });
       return;
     }
     const actions = matchActions(event);
-    set((state) => ({
-      lastInputs: [{ ...event, actions, time: Date.now() }, ...state.lastInputs].slice(0, INPUT_HISTORY),
-    }));
     const { gamelogState, currentVehicleId, toggleStates, pages, effects, telemetry } = get();
     if (!actions.length || (gamelogState && !currentVehicleId)) return;
     // telemetry knows we are not in a seat: no key can reach a ship (Phase 2)
@@ -292,6 +279,9 @@ export const useDeckStore = create((set, get) => ({
   },
 
   goToPage: (index) => set({ currentPageIndex: index }),
+
+  // Game.log path, player name, telemetry passphrase (own window)
+  openSettings: () => window.scDeck.openSettings?.(),
 
   quit: () => {
     flushDeckState(); // IPC is ordered: saved before the quit is handled

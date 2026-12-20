@@ -141,26 +141,6 @@ test("differ: unknownAll forgets everything and reports it", () => {
   assert.ok(P + "powerplants" in d.apply(frames[200].bytes).changes);
 });
 
-test("inputCoveredByTelemetry: hook may pause only if all input toggles are bound", () => {
-  const { inputCoveredByTelemetry } = require("../telemetry");
-  const cfg = (widgets, effects) => ({ pages: [{ panels: [{ widgets }] }], effects });
-  const wpn = { type: "toggle", id: "wpn", action: "v_power_toggle_weapons", telemetry: P + "weapons" };
-  const all = { type: "toggle", id: "all", action: "v_power_toggle", telemetry: P + "powerplants" };
-  const doors = { type: "toggle", id: "doors" }; // no action: input never touches it
-  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, all, doors])), true);
-  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, { ...all, telemetry: undefined }])), false);
-  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, doors], { v_flightready: { doors: true } })), false, "effects target");
-  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn], { v_flightready: { once: true, wpn: true } })), true);
-  assert.strictEqual(inputCoveredByTelemetry(cfg([doors])), true, "nothing to track");
-  const real = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "config.json"), "utf8"));
-  // the HUD cycle tracks F4 (v_view_cycle_fwd) - no telemetry field, so
-  // the hook has to keep running for it
-  assert.strictEqual(inputCoveredByTelemetry(real), true, "bundled config (v2.23, HUD removed): hook pauses again");
-  const view = { type: "cycle", id: "hud", keys: ["F4"], action: "v_view_cycle_fwd", states: ["1ST", "3RD"] };
-  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, view])), false);
-  assert.strictEqual(inputCoveredByTelemetry(cfg([wpn, { ...view, action: undefined }])), true, "cycle without action");
-});
-
 // ---- client against a real gRPC server -----------------------------------
 
 // Runs even when a test fails half-way; an open server or a client that

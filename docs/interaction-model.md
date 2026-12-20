@@ -19,11 +19,6 @@
     Stick-Button 16 (laut `actionmaps.xml` des Nutzers) schalten das Deck
     mit (`applyActions` steppt Cycles; Tastatur-Default F4 in
     `DEFAULT_KEYBOARD_BINDINGS`). Deck-Tap steppt genau einmal.
-    **Folge:** `inputCoveredByTelemetry` ist mit so einem Cycle `false` →
-    der **Tastatur-Hook pausiert nicht** bei Telemetrie (sonst sähe
-    das Deck F4 nicht). Zu Fuß zählen Eingaben weiterhin nicht – F4 zu
-    Fuß (3 Ansichten) wird also nicht mitgezählt; Abweichung per Halten
-    korrigieren.
   - `"global": true` (Toggles/Cycles): Zustand gehört dem Spieler, nicht
     dem Schiff – Schiffswechsel/Aussteigen/Zerstörung lassen ihn stehen
     (`keepGlobal` in `applyGameEvent`); Tod und Spielneustart setzen ihn

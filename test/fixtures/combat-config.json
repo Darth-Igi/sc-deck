@@ -1,8 +1,6 @@
 {
   "input": {
-    "keyboard": true,
-    "joystick": true,
-    "debug": true
+    "joystick": true
   },
   "telemetry": {
     "enabled": true

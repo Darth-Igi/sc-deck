@@ -2,7 +2,10 @@
 // gRPC telemetry API (sc.game.telemetry.v1, 127.0.0.1:2942, ~15-20 Hz).
 //
 // Design notes (see docs/telemetry.md):
-// - Read-only: only TelemetryStream. Nothing here triggers game actions.
+// - Read-only: TelemetryStream and the list of triggerable actions. Nothing
+//   here triggers game actions.
+// - Since 5.0 the game wants a passphrase ("authorization: Bearer ..."). It
+//   never appears in a status, an error or a log line.
 // - The schema comes from the installed StarCitizen.exe (telemetrySchema.js),
 //   so it always matches the running build; no .proto is shipped.
 // - The main process decodes and DIFFS the frames; the renderer only gets
@@ -24,6 +27,7 @@ const protobuf = require("protobufjs");
 
 const PKG = "sc.game.telemetry.v1";
 const STREAM_METHOD = `/${PKG}.GameTelemetryService/TelemetryStream`;
+const LIST_ACTIONS_METHOD = `/${PKG}.GameTelemetryService/ListTriggerableActions`;
 const DEFAULT_ADDRESS = "127.0.0.1:2942";
 
 // A top-level block must be missing for this many frames before its values
@@ -34,11 +38,28 @@ const ABSENT_FRAMES = 10;
 const STALE_MS = 2000;
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 15000;
+// Wrong or missing passphrase: wait long - after a burst of wrong ones the
+// game rejects every call for a while, also those of other apps.
+const AUTH_RETRY_MS = 30000;
+const CALL_TIMEOUT_MS = 5000;
+// grpc-js honours proxy variables even for loopback targets
+const NO_PROXY = { "grpc.enable_http_proxy": 0 };
 
 const SKIPPED_KINDS = new Set(["float", "double", "bytes"]);
-// Not needed for the deck, and the aUEC balance is nothing to pass around.
-const SKIPPED_PATHS = new Set(["actor.state.uec_balance"]);
-const SKIPPED_PREFIXES = ["force_feedback."];
+// Personal data: never forwarded (leafPathsOf) and removed from recordings
+// (createFrameSanitizer). game.debug carries shard id and name.
+const PERSONAL_PATHS = [
+  "actor.state.player_name",
+  "actor.state.uec_balance",
+  "actor.state.crime_stat",
+  "actor.state.location",
+  "actor.state.tracked_contract",
+  "vehicle.state.quantum_travel.destination",
+  "game.debug",
+];
+// Not needed for the deck: header changes with every frame
+const SKIPPED_PATHS = [...PERSONAL_PATHS, "force_feedback", "header"];
+const isSkipped = (p) => SKIPPED_PATHS.some((s) => p === s || p.startsWith(`${s}.`));
 
 // Floats that ARE forwarded, rounded to the given step so a value only
 // changes when the display would (v2.23)
@@ -101,6 +122,7 @@ function leafPathsOf(Response) {
     for (const f of type.fieldsArray) {
       f.resolve();
       const p = `${prefix}${f.name}`;
+      if (isSkipped(p)) continue;
       if (f.repeated && KEYED_LISTS[p] && f.resolvedType instanceof protobuf.Type) {
         keyedLeaves(f.resolvedType, p, KEYED_LISTS[p], out);
         continue;
@@ -111,8 +133,6 @@ function leafPathsOf(Response) {
       } else {
         const kind = f.resolvedType instanceof protobuf.Enum ? "enum" : f.type;
         if (SKIPPED_KINDS.has(kind) && !(p in FLOAT_LEAVES)) continue;
-        if (SKIPPED_PATHS.has(p)) continue;
-        if (SKIPPED_PREFIXES.some((s) => p.startsWith(s))) continue;
         out[p] = kind;
       }
     }
@@ -207,6 +227,41 @@ function createFrameDiffer(root) {
   return { apply, unknownAll, values: () => ({ ...values }), blocks };
 }
 
+/** Loopback only: the connection is not encrypted. */
+function isLoopbackAddress(v) {
+  const m = typeof v === "string" && /^(?:127\.0\.0\.1|localhost|\[::1\]):(\d{1,5})$/.exec(v);
+  return Boolean(m) && !v.endsWith("\n") && Number(m[1]) >= 1 && Number(m[1]) <= 65535;
+}
+
+/** Why a telemetry passphrase is invalid (without repeating it), or null. */
+function passphraseProblem(v) {
+  if (typeof v !== "string" || v.length < 1 || v.length > 128) {
+    return "The telemetry passphrase must have 1 to 128 characters.";
+  }
+  if (!/^[\x20-\x7e]+$/.test(v) || v !== v.trim()) {
+    return "The telemetry passphrase may only contain printable ASCII characters, without spaces at either end.";
+  }
+  return null;
+}
+
+/**
+ * Raw TelemetryStreamResponse -> the same frame without PERSONAL_PATHS. Fields
+ * the schema does not know are dropped too, they could hold anything.
+ */
+function createFrameSanitizer(root) {
+  const Response = root.lookupType(`${PKG}.TelemetryStreamResponse`);
+  return function sanitize(buf) {
+    const frame = Response.toObject(Response.decode(buf), { defaults: false });
+    for (const p of PERSONAL_PATHS) {
+      const keys = p.split(".");
+      const last = keys.pop();
+      const parent = valueAt(frame, keys.join("."));
+      if (parent && typeof parent === "object") delete parent[last];
+    }
+    return Buffer.from(Response.encode(Response.fromObject(frame)).finish());
+  };
+}
+
 /**
  * Reconnecting stream client.
  * @param {object} opts
@@ -214,11 +269,14 @@ function createFrameDiffer(root) {
  * @param {Function} opts.loadSchema  async () => protobufjs Root (from the exe)
  * @param {Function} opts.onChange    ({ changes, events }) - only when non-empty
  * @param {Function} opts.onStatus    (state, detail) - "schema" | "connecting" |
- *                                    "waiting" | "live" | "schema-failed" | "stopped"
+ *                                    "waiting" | "live" | "unauthorized" |
+ *                                    "schema-failed" | "stopped"
+ * @param {string}   [opts.passphrase] from the game options (5.0+)
  * @param {object}   [opts.grpc]      injectable @grpc/grpc-js (tests)
  */
 function createTelemetryClient({
   address = DEFAULT_ADDRESS,
+  passphrase = null,
   loadSchema,
   onChange = () => {},
   onStatus = () => {},
@@ -227,7 +285,14 @@ function createTelemetryClient({
   retryMaxMs = RETRY_MAX_MS,
   staleMs = STALE_MS,
   schemaRetryMs = 30000,
+  authRetryMs = AUTH_RETRY_MS,
 } = {}) {
+  if (!isLoopbackAddress(address)) throw new Error("Telemetry address must be local (127.0.0.1:<port>)");
+  const problem = passphrase ? passphraseProblem(passphrase) : null;
+  if (problem) throw new Error(problem);
+  const metadata = new grpc.Metadata();
+  if (passphrase) metadata.set("authorization", `Bearer ${passphrase}`);
+
   let stopped = false;
   let differ = null;
   let currentRoot = null;
@@ -273,6 +338,20 @@ function createTelemetryClient({
     retryMs = Math.min(retryMs * 2, retryMaxMs);
   }
 
+  function scheduleAuthRetry() {
+    if (stopped) return;
+    clearTimeout(staleTimer);
+    dropValues();
+    setStatus("unauthorized", passphrase ? "passphrase rejected" : "passphrase missing");
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(connect, authRetryMs);
+  }
+
+  function ensureClient() {
+    client ??= new grpc.Client(address, grpc.credentials.createInsecure(), NO_PROXY);
+    return client;
+  }
+
   // Schema before every connect: loadSchema is expected to cache (the main
   // process keys it by exe size + mtime), so after a game patch - which
   // always restarts the game and thereby the stream - the new schema is used.
@@ -295,23 +374,23 @@ function createTelemetryClient({
       currentRoot = root;
       differ = createFrameDiffer(root);
     }
-    if (!client) {
-      client = new grpc.Client(address, grpc.credentials.createInsecure());
-      setStatus("connecting");
-    }
-    call = client.makeServerStreamRequest(
+    // "unauthorized" stays visible until the game accepts the passphrase
+    if (status === "schema" || status === "schema-failed") setStatus("connecting");
+    call = ensureClient().makeServerStreamRequest(
       STREAM_METHOD,
       () => Buffer.alloc(0), // TelemetryStreamRequest is empty
       (b) => b,              // keep raw bytes, the differ decodes
       {},
+      metadata,
     );
     const thisCall = call;
     let ended = false;
-    const end = (reason) => {
+    const end = (reason, code) => {
       if (ended || thisCall !== call) return;
       ended = true;
       call = null;
-      scheduleReconnect(reason);
+      if (code === grpc.status.UNAUTHENTICATED) scheduleAuthRetry();
+      else scheduleReconnect(reason);
     };
     thisCall.on("metadata", () => {
       if (thisCall === call) setStatus("waiting"); // connected, frames come after the spawn
@@ -331,8 +410,34 @@ function createTelemetryClient({
       armStale();
       emit(result.changes, result.events);
     });
-    thisCall.on("error", (err) => end(grpc.status[err.code] || err.message));
+    thisCall.on("error", (err) => end(grpc.status[err.code] || "error", err.code));
     thisCall.on("end", () => end("stream ended"));
+  }
+
+  /** Actions the game accepts (5.0+): [{ name, category, holdable }]. */
+  async function listActions() {
+    const root = await loadSchema();
+    if (stopped) throw new Error("Telemetry client is stopped");
+    const Request = root.lookup(`${PKG}.ListTriggerableActionsRequest`);
+    const Reply = root.lookup(`${PKG}.ListTriggerableActionsResponse`);
+    if (!Request || !Reply) throw new Error("Game actions are not supported by this game version");
+    const buf = await new Promise((resolve, reject) => {
+      ensureClient().makeUnaryRequest(
+        LIST_ACTIONS_METHOD,
+        () => Buffer.alloc(0), // ListTriggerableActionsRequest is empty
+        (b) => b,
+        {},
+        metadata,
+        { deadline: Date.now() + CALL_TIMEOUT_MS },
+        // the status name only: the server's text could repeat the passphrase
+        (err, reply) => (err ? reject(new Error(`Listing game actions failed: ${grpc.status[err.code] || "error"}`)) : resolve(reply)),
+      );
+    });
+    return Reply.decode(buf).actions.map((a) => ({
+      name: a.action_name ?? "",
+      category: a.category ?? "",
+      holdable: Boolean(a.holdable),
+    }));
   }
 
   function stop() {
@@ -352,38 +457,15 @@ function createTelemetryClient({
 
   setStatus("schema");
   connect();
-  return { stop, values: () => (differ ? differ.values() : {}) };
-}
-
-/**
- * True if every toggle that physical input can change - a toggle with
- * "action", or one an "effects" entry sets - also has a "telemetry"
- * binding, and no cycle widget tracks an action. Then live telemetry makes the keyboard hook redundant and it can
- * pause (Phase 2). Without such toggles there is nothing to track either.
- */
-function inputCoveredByTelemetry(config) {
-  const toggles = new Map();
-  for (const page of config?.pages || []) {
-    for (const panel of page.panels || []) {
-      for (const w of panel.widgets || []) {
-        if (w.type === "toggle") toggles.set(w.id, w);
-        // a cycle with "action" (camera view on F4) has no telemetry field:
-        // it needs the hook, so it keeps it running (v2.21)
-        if (w.type === "cycle" && w.action) return false;
-      }
-    }
-  }
-  const tracked = new Set();
-  for (const w of toggles.values()) if (w.action) tracked.add(w.id);
-  for (const sets of Object.values(config?.effects || {})) {
-    for (const id of Object.keys(sets || {})) if (toggles.has(id)) tracked.add(id);
-  }
-  return [...tracked].every((id) => toggles.get(id).telemetry !== undefined);
+  return { stop, listActions, values: () => (differ ? differ.values() : {}) };
 }
 
 module.exports = {
-  inputCoveredByTelemetry,
   createFrameDiffer,
+  createFrameSanitizer,
+  isLoopbackAddress,
+  passphraseProblem,
+  NO_PROXY,
   createTelemetryClient,
   leafPathsOf,
   DEFAULT_ADDRESS,

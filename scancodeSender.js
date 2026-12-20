@@ -139,12 +139,88 @@ function buildTimedSequence(keys, { keyDelayMs, holdMs }) {
   }));
 }
 
+/**
+ * Combo logic on top of a synchronous sendEvent({ name, scan, extended, up }).
+ * Pure apart from sleep, so it is unit-tested without Windows. Keeps track of
+ * every key that is down: whatever fails or is aborted, nothing stays pressed.
+ */
+function createKeySender({ sendEvent, sleep, keyDelayMs = 15, holdMs = 30 }) {
+  const down = new Map(); // "scan:extended" -> event, in press order
+  let generation = 0;     // releaseAll() ends the calls in progress
+
+  const idOf = (ev) => `${ev.scan}:${ev.extended}`;
+  function emit({ name, scan, extended, up }) {
+    const ev = { name, scan, extended, up };
+    sendEvent(ev);
+    if (up) down.delete(idOf(ev));
+    else down.set(idOf(ev), ev);
+  }
+
+  function releaseQuietly(events) {
+    for (const ev of [...events].reverse()) {
+      try {
+        emit({ ...ev, up: true });
+      } catch {
+        // keep going: the other keys must come up
+      }
+    }
+  }
+
+  // Events with "delayAfter". A failed down releases what this call pressed;
+  // a failed up does not stop the remaining ups.
+  async function play(events) {
+    const started = generation;
+    const pressed = [];
+    let failure = null;
+    for (const ev of events) {
+      if (generation !== started) return;
+      try {
+        emit(ev);
+        if (!ev.up) pressed.push(ev);
+      } catch (err) {
+        if (!ev.up) {
+          releaseQuietly(pressed);
+          throw err;
+        }
+        failure ??= err;
+      }
+      if (ev.delayAfter) await sleep(ev.delayAfter);
+    }
+    if (failure) throw failure;
+  }
+
+  const half = (keys, up) => {
+    const events = buildInputSequence(keys).filter((ev) => ev.up === up);
+    return events.map((ev, i) => ({ ...ev, delayAfter: i < events.length - 1 ? keyDelayMs : 0 }));
+  };
+
+  return {
+    /** Presses the combo (in order), holds, releases in reverse order.
+     * Events are spaced a few ms apart so games that sample input per frame
+     * reliably see modifiers before the main key. `opts.holdMs` overrides the
+     * hold for long presses (SC "hold" activations like power MAX/MIN). */
+    sendCombo: async (keys, opts = {}) =>
+      play(buildTimedSequence(keys, { keyDelayMs, holdMs: opts.holdMs ?? holdMs })),
+    /** Held keys (v2.23, BOOST): only the downs (in order) or only the ups
+     * (reversed). The caller must release - main.js guards that with a watchdog. */
+    pressCombo: async (keys) => play(half(keys, false)),
+    releaseCombo: async (keys) => play(half(keys, true)),
+    /** Synchronous: everything up, calls in progress send nothing more.
+     * Returns false if Windows refused a release - that key stays on the list,
+     * so calling again retries it. */
+    releaseAll() {
+      generation += 1;
+      const events = [...down.values()];
+      releaseQuietly(events);
+      return down.size === 0;
+    },
+  };
+}
+
 // ---- FFI part (win32 only) ----
 
-// Tag in KEYBDINPUT.dwExtraInfo on every event we inject. The input hook
-// (inputHook.js) drops events carrying it - so the deck's own key presses
-// are not mistaken for physical input, while keys injected by OTHER tools
-// (Joystick Gremlin, AHK ...) still count. ASCII "SDCK".
+// Tag in KEYBDINPUT.dwExtraInfo on every event we inject, so other tools can
+// tell the deck's key presses from physical ones. ASCII "SDCK".
 const DECK_EXTRA_INFO = 0x5344434b;
 
 const KEYEVENTF_EXTENDEDKEY = 0x0001;
@@ -225,34 +301,7 @@ function createScancodeSender(opts = {}) {
     }
   }
 
-  /** Presses the combo (in order), holds, releases in reverse order.
-   * Events are spaced a few ms apart so games that sample input per frame
-   * reliably see modifiers before the main key. `opts.holdMs` overrides the
-   * hold for long presses (SC "hold" activations like power MAX/MIN). */
-  async function sendCombo(keys, opts = {}) {
-    const timing = { keyDelayMs, holdMs: opts.holdMs ?? holdMs };
-    for (const ev of buildTimedSequence(keys, timing)) {
-      sendOne(ev);
-      if (ev.delayAfter) await sleep(ev.delayAfter);
-    }
-  }
-
-  /** Held keys (v2.23, BOOST): only the downs (in order) or only the ups
-   * (reversed), spaced like sendCombo. The caller must release - main.js
-   * guards that with a watchdog. */
-  async function sendHalf(keys, up) {
-    const seq = buildInputSequence(keys).filter((ev) => ev.up === up);
-    for (let i = 0; i < seq.length; i++) {
-      sendOne(seq[i]);
-      if (i < seq.length - 1) await sleep(keyDelayMs);
-    }
-  }
-
-  return {
-    sendCombo,
-    pressCombo: (keys) => sendHalf(keys, false),
-    releaseCombo: (keys) => sendHalf(keys, true),
-  };
+  return createKeySender({ sendEvent: sendOne, sleep, keyDelayMs, holdMs });
 }
 
 module.exports = {
@@ -263,5 +312,6 @@ module.exports = {
   buildTimedSequence,
   MAX_HOLD_MS,
   DECK_EXTRA_INFO,
+  createKeySender,
   createScancodeSender,
 };

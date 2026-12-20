@@ -25,6 +25,8 @@
 // unit-tested with plain Node (see test/gamelog.test.js).
 
 const fs = require("fs");
+const vm = require("vm");
+const { StringDecoder } = require("string_decoder");
 const path = require("path");
 
 // ---- Default patterns (current community-documented formats) ----
@@ -92,11 +94,53 @@ const DEFAULT_PATTERNS = {
   ignoreEntities: "^(PU_|NPC_|AIModule_|Kopion|Quasigrazer|vlk_|xeno)",
 };
 
+// Lines longer than this are never evaluated. Real event lines are far below;
+// the limit bounds the regex work per line.
+const MAX_LINE_LENGTH = 4096;
+
+// A pattern from the config is foreign code: a regex like (a+)+$ could block
+// the main process - which also sends the keys - for minutes. It runs with a
+// time limit and is switched off when it exceeds it. (V8 can only interrupt a
+// regex inside a vm script.) The built-in patterns run directly.
+const PATTERN_TIMEOUT_MS = 100;
+// Also over all lines: many lines just below the limit would block as well.
+const PATTERN_BUDGET_MS = 250;
+const PATTERN_BUDGET_PER_LINE_MS = 0.2;
+const runRegex = new vm.Script("re.exec(line)");
+
+function guardedPattern(name, regex) {
+  const context = vm.createContext({ re: regex, line: "" });
+  let disabled = false;
+  let spent = 0;
+  let budget = PATTERN_BUDGET_MS;
+  const switchOff = (why) => {
+    disabled = true;
+    console.warn(`[gamelog] pattern "${name}" switched off: ${why}`);
+  };
+  const exec = (line) => {
+    if (disabled) return null;
+    context.line = line;
+    const started = performance.now();
+    try {
+      return runRegex.runInContext(context, { timeout: PATTERN_TIMEOUT_MS });
+    } catch (err) {
+      switchOff(err.code || err.message);
+      return null;
+    } finally {
+      spent += performance.now() - started;
+      budget += PATTERN_BUDGET_PER_LINE_MS;
+      if (!disabled && spent > budget) switchOff("too slow");
+    }
+  };
+  return { exec, test: (line) => exec(line) !== null };
+}
+
 function compilePatterns(overrides = {}) {
-  const merged = { ...DEFAULT_PATTERNS, ...overrides };
   const compiled = {};
-  for (const [name, src] of Object.entries(merged)) {
-    compiled[name] = new RegExp(src, "i");
+  for (const [name, src] of Object.entries(DEFAULT_PATTERNS)) {
+    compiled[name] = Object.hasOwn(overrides, name)
+      ? guardedPattern(name, new RegExp(overrides[name], "i"))
+      : new RegExp(src, "i");
   }
   return compiled;
 }
@@ -161,7 +205,7 @@ function parseShipChannel(channel) {
   let rest = words;
   for (const n of [2, 1]) {
     const key = words.slice(0, n).join(" ").toLowerCase();
-    if (words.length > n && MANUFACTURER_CODES[key]) {
+    if (words.length > n && Object.hasOwn(MANUFACTURER_CODES, key)) {
       code = MANUFACTURER_CODES[key];
       rest = words.slice(n);
       break;
@@ -284,6 +328,7 @@ function createGameLogParser({ onEvent, patterns, playerName } = {}) {
   }
 
   function feedLine(line) {
+    if (line.length > MAX_LINE_LENGTH) return;
     let m;
 
     // Player handle (cheap checks first: both lines are rare)
@@ -441,6 +486,7 @@ function createGameLogTailer({
 } = {}) {
   let pos = null; // null = not initialized yet
   let partial = "";
+  let decoder = new StringDecoder("utf8");
   let lineNo = 0;  // 1-based number of the last delivered line since offset 0
   let timer = null;
   let stopped = false;
@@ -453,18 +499,44 @@ function createGameLogTailer({
     }
   };
 
-  function readNewBytes(size) {
-    return new Promise((resolve) => {
-      const stream = fs.createReadStream(filePath, {
-        start: pos,
-        end: size - 1,
-        encoding: "utf-8",
-      });
-      let data = "";
-      stream.on("data", (c) => (data += c));
-      stream.on("end", () => resolve(data));
-      stream.on("error", () => resolve(null));
-    });
+  // One bad line must not end the polling
+  function deliver(line) {
+    lineNo += 1;
+    try {
+      onLine(line, lineNo);
+    } catch (err) {
+      console.error(`[gamelog] line ${lineNo} failed:`, err.message);
+    }
+  }
+
+  // Block by block: the log of a long session has tens of MB. pos, decoder
+  // and partial always match, so a read error just continues there later.
+  async function readNewBytes(size) {
+    const stream = fs.createReadStream(filePath, { start: pos, end: size - 1 });
+    try {
+      for await (const chunk of stream) {
+        if (stopped) return;
+        pos += chunk.length;
+        partial += decoder.write(chunk);
+        const lines = partial.split(/\r?\n/);
+        partial = lines.pop(); // last element may be an incomplete line
+        // an endless line is never evaluated, only its beginning is kept
+        if (partial.length > 2 * MAX_LINE_LENGTH) partial = partial.slice(0, 2 * MAX_LINE_LENGTH);
+        for (const line of lines) {
+          if (line) deliver(line);
+          if (stopped) return;
+        }
+      }
+    } catch {
+      // file locked or gone: next poll
+    }
+  }
+
+  function restartAt(offset) {
+    pos = offset;
+    partial = "";
+    lineNo = 0;
+    decoder = new StringDecoder("utf8"); // a character may span two reads
   }
 
   async function poll() {
@@ -476,9 +548,7 @@ function createGameLogTailer({
     } catch {
       // Log not there (game not running / wrong path): keep waiting.
       status("missing");
-      pos = null;
-      partial = "";
-      lineNo = 0;
+      restartAt(null);
       schedule();
       return;
     }
@@ -489,24 +559,11 @@ function createGameLogTailer({
       pos = fromStart ? 0 : st.size;
     } else if (st.size < pos) {
       // File shrank -> game restarted and recreated the log.
-      pos = 0;
-      partial = "";
-      lineNo = 0;
+      restartAt(0);
       if (onTruncate) onTruncate();
     }
 
-    if (st.size > pos) {
-      const chunk = await readNewBytes(st.size);
-      if (chunk !== null) {
-        pos = st.size;
-        partial += chunk;
-        const lines = partial.split(/\r?\n/);
-        partial = lines.pop(); // last element may be an incomplete line
-        for (const line of lines) {
-          if (line) onLine(line, ++lineNo);
-        }
-      }
-    }
+    if (st.size > pos) await readNewBytes(st.size);
     schedule();
   }
 

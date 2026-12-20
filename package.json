@@ -16,7 +16,8 @@
     "dist:dir": "node scripts/build.mjs --dir --skip-tests",
     "test": "node --test \"test/*.test.js\" \"test/*.test.mjs\"",
     "test:ui": "node scripts/test-ui.mjs",
-    "telemetry:record": "node scripts/telemetry-record.mjs"
+    "telemetry:record": "node scripts/telemetry-record.mjs",
+    "telemetry:actions": "node scripts/telemetry-actions.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.13.0",

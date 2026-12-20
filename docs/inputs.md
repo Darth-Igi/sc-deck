@@ -1,46 +1,24 @@
 # Physische Eingaben
 
-## Physische Eingaben mitlesen (NEU v2.15, Phase B – Prototyp)
+## Joystick mitlesen
 
-Ziel (Phase C): Toggle-Zustände auch dann nachführen, wenn der Nutzer die
-Aktion **an Tastatur oder Joystick** auslöst statt am Deck. Phase B liefert
-nur die Rohdaten + eine Debug-Zeile in der StatusBar.
+Toggle-Zustände werden auch dann nachgeführt, wenn der Nutzer die Aktion am Joystick auslöst statt am
+Deck. Die Tastatur wird nicht mitgelesen (docs/adr/0013).
 
-Config (alles opt-in, Default aus):
-```json
-"input": { "keyboard": true, "joystick": true, "debug": true }
-```
+Config (Default aus): `"input": { "joystick": true, "actionmaps": null }`
 
-- **Tastatur** (`inputHook.js` + `inputHookWorker.js`, Main-Prozess):
-  `WH_KEYBOARD_LL` per koffi in einem **eigenen Worker-Thread**, der in
-  `GetMessageW` blockiert. Grund: docs/adr/0005.
-  Gemessen: Callback ~30 µs, Tastenversand unverändert. Stop per
-  `PostThreadMessageW(WM_QUIT)`. Der Hook hört nur zu (`CallNextHookEx`).
-- **Eigene Tasten** werden über `dwExtraInfo` = `DECK_EXTRA_INFO`
-  ("SDCK", gesetzt in `scancodeSender.js`) erkannt und verworfen – **nicht**
-  über `LLKHF_INJECTED`, denn Tasten von Joystick Gremlin/AHK sind ebenfalls
-  injiziert und sollen zählen (Debug zeigt sie mit „(INJ)“). Auto-Repeat
-  wird verworfen, nur echte Down/Up-Wechsel. Namen = SCANCODES-Schema
-  (Aliase → erster Name, z. B. LeftWin).
 - **Joystick** (`src/joystick.js`, Renderer): Chromium-Gamepad-API, Polling
   alle 16 ms. Button-Nummer **1-basiert** = SC-Zählung (`js3_button13`).
   Vendor/Product aus der Gamepad-ID passen zur GUID in `actionmaps.xml`
   (`{0200231D-…}` = Product 0200, Vendor 231D) → Zuordnung js1–js3 in
   Phase C darüber.
-- **Datenschutz:** technisch ein globaler Key-Listener → opt-in, Events
-  gehen nur per IPC `input-event` an den Renderer, nie in Datei/Konsole.
-- **Verifiziert (Entwicklungsrechner = Zielsystem):** Hook in Electron,
-  Filter eigener Tasten (0 Events), Fremd-Injection sichtbar, Repeat
-  verworfen, Worker lädt auch aus `app.asar` (dist:dir).
-- **Im Spiel bestätigt (Nutzer, 2026-10-08):** (1) Tasten kommen an,
-  während SC im Vordergrund ist. (2) Die Gamepad-API liefert Daten, obwohl
-  das Deck-Fenster keinen Fokus hat. (3) Alle VKB-Geräte erscheinen mit
-  ihren Buttons, und die Nummern passen zur SC-Zählung (`js3_button13` =
-  `B13`). Der Raw-Input-Fallback wird damit nicht gebraucht.
+- **Im Spiel bestätigt (Nutzer, 2026-10-08):** Die Gamepad-API liefert Daten, obwohl das Deck-Fenster
+  keinen Fokus hat. Alle VKB-Geräte erscheinen mit ihren Buttons, und die Nummern passen zur
+  SC-Zählung (`js3_button13` = `B13`). Ein Raw-Input-Fallback wird nicht gebraucht.
 
 ## Eingaben → Toggle-Zustände (NEU v2.16, Phase C)
 
-Tastatur- und Joystick-Eingaben (voriger Abschnitt) werden über die SC-Belegungen
+Joystick-Eingaben (voriger Abschnitt) werden über die SC-Belegungen
 den Aktionen zugeordnet und führen die Toggles nach – auch wenn der Nutzer
 am Stick statt am Deck schaltet.
 
@@ -49,7 +27,7 @@ Config:
 { "type": "toggle", "id": "pwr-wpn", "label": "WPN", "keys": ["P"],
   "action": "v_power_toggle_weapons", "initial": false }
 "effects": { "v_flightready": { "pwr-all": true, "pwr-wpn": true, "pwr-thr": true, "pwr-shld": true } }
-"input": { "keyboard": true, "joystick": true, "debug": true, "actionmaps": null }
+"input": { "joystick": true, "actionmaps": null }
 ```
 
 - **`action` am Widget** (docs/adr/0006): Ein Druck auf eine Belegung
@@ -98,16 +76,15 @@ Config:
   (`LIVE\user\client\0\Profiles\default\actionmaps.xml`, beim Nutzer
   vorhanden). `fs.watchFile` (2 s) lädt bei Änderungen neu – SC schreibt die
   Datei beim Verlassen der Keybindings bzw. Spielende. Fehlt die Datei,
-  gelten nur die Defaults (Debug: `MAP: MISSING`).
+  gelten nur die Defaults.
 - **Matching** (`inputActions.js`, Renderer): feuert beim **Drücken**.
-  Tastatur-Combos zählen nur mit **genau** ihren Modifiern (LeftAlt+P ≠ P,
-  wie in SC). IPC: Bindings kommen als `input-event` vom Typ
+  Der Matcher kann auch Tastatur-Events (Combos nur mit **genau** ihren Modifiern), bekommt seit
+  docs/adr/0013 aber keine mehr; nur die UI-Suiten nutzen ihn noch so. IPC: Bindings kommen als `input-event` vom Typ
   `input-bindings` (Push bei Start/Config-/Dateiänderung) plus
   `getInputBindings()` beim Init, weil der Push vor dem Listener kommen kann.
 - **Nur im Schiff:** Ist Game.log-Tracking aktiv, zählen Eingaben nur mit
   `currentVehicleId` – sonst würde P zu Fuß WPN flippen. Ohne Game.log
-  zählen sie immer. Status: `INPUT: WPN → ON`; Debug-Zeile hängt `→ <action>`
-  an.
+  zählen sie immer. Status: `INPUT: WPN → ON`.
 - **Bekannte Grenzen:** Liegen auf einem Button eine Tap- und eine
   Hold-Aktion, löst SC die Tap-Aktion erst beim Loslassen aus – für die
   Toggle-Aktionen beim Nutzer nicht der Fall. +1/−1/RESET bleiben ohne

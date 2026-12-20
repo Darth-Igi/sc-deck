@@ -1,8 +1,8 @@
 # Security-Review: Baseline 2026-12-20
 
 Stand: v2.23.0, Branch `chore/agent-setup`. Geprüft vom Subagenten `security-reviewer` (statisch, ganzes
-Repo), wichtige Funde danach am Code nachgestellt. Behoben ist noch nichts; die Aufgaben stehen in
-`docs/backlog.md` unter „Sicherheit“.
+Repo), wichtige Funde danach am Code nachgestellt. Die Tabelle beschreibt den Stand
+vor den Korrekturen; was daraus wurde, steht unter „Stand der Behebung“.
 
 **Kurzfassung:** Kein Weg gefunden, die App von außen zu übernehmen. Das größte Thema ist der
 Tastatur-Hook: Er ist in der ausgelieferten Config an, und die Debug-Zeile zeigt auch Tasten, die
@@ -27,6 +27,30 @@ Nachweis: **N** = nachgestellt (Code ausgeführt), **C** = im Code nachgelesen, 
 | S11 | niedrig | Nur die Config-Prüfung beschränkt die Telemetrie auf Loopback, nicht der Client und nicht `--addr` im Mitschnitt-Skript. grpc-js beachtet zudem Proxy-Variablen. | `telemetry.js:299`, `scripts/telemetry-record.mjs:60` | C |
 | S12 | niedrig | Der Mitschnitt schreibt den aUEC-Stand in Konsole und Dateien (`recordings/` ist gitignoriert). | `scripts/telemetry-record.mjs` | C |
 | S13 | niedrig | CI: Actions hängen an Tags statt Commit-SHAs, `playwright` hat keine feste Version. Mit Dev-Paketen meldet `npm audit` 29 Funde, außer Electron nur in Build und Entwicklung. | `.github/workflows/ci.yml`, `package-lock.json` | N |
+
+## Stand der Behebung (2026-12-20)
+
+Nachgeprüft vom `security-reviewer`; was er an den Korrekturen bemängelte, ist behoben und in
+`test/securityFixes.test.js` abgesichert.
+
+| Nr. | Stand |
+| --- | --- |
+| S1 | behoben: Hook und Debug-Anzeige entfernt (docs/adr/0013) |
+| S2 | behoben: nur Kombinationen aus der Config, Windows-Tasten verboten (docs/adr/0015) |
+| S3 | behoben: Navigation und neue Fenster gesperrt, CSP, Absenderprüfung, `ELECTRON_START_URL` nur ungepackt |
+| S4 | behoben: nur bekannte Namen, Zeitlimit je Zeile und insgesamt, höchstens 4096 Zeichen je Zeile |
+| S5 | behoben: nur absolute Laufwerkspfade, auch in den Skripten |
+| S6 | offen, Electron-Upgrade |
+| S7 | behoben: Watchdog an der Queue vorbei, verweigertes Loslassen wird wiederholt |
+| S8 | behoben |
+| S9 | behoben: 5 MB für Config, `actionmaps.xml` und `deck-state.json`, Log blockweise, Exe höchstens 1 GB |
+| S10 | im Arbeitsstand behoben, **Git-Historie offen** |
+| S11 | behoben: Prüfung im Client und im Skript, Proxy abgeschaltet |
+| S12 | behoben: Mitschnitte werden vor dem Schreiben bereinigt |
+| S13 | Actions und `playwright` auf feste Versionen; Funde in Dev-Paketen offen |
+
+Neu und bewusst hingenommen: Die Telemetrie-Passphrase geht an jedes Programm auf dem lokalen Port
+(`docs/known-limitations.md`).
 
 ## In Ordnung
 

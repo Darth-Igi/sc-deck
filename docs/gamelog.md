@@ -139,7 +139,7 @@ nichts übernommen. Ohne aktiviertes Game.log-Tracking wird nichts gespeichert.
 ```json
 "gamelog": {
   "enabled": true,
-  "path": "G:\\Spiele\\...\\LIVE\\Game.log",  // null → Default-Pfad
+  "path": "C:\\Games\\...\\LIVE\\Game.log",  // null → Default-Pfad
   "pollMs": 750,
   "playerName": "Handle"   // optional; sonst Auto-Erkennung
 }

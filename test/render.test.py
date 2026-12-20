@@ -21,7 +21,8 @@ def mock(page, result):
       window.scDeck = {{
         getConfig: async () => ({json.dumps(result)}),
         sendHotkey: async (keys, holdMs) => {{ window.__lastKeys = keys; window.__lastHold = holdMs; return {{ ok: true }}; }},
-        quitApp: async () => {{ window.__quit = true; }}
+        quitApp: async () => {{ window.__quit = true; }},
+        openSettings: async () => {{ window.__settings = (window.__settings || 0) + 1; }}
       }};
     """)
 
@@ -123,6 +124,18 @@ with sync_playwright() as p:
     assert max(cx) - min(cx) < 2 and boxes[0]["y"] < boxes[1]["y"] < boxes[2]["y"], f"power column layout broken: {boxes}"
     print("✓ power page ok (column layout, tap = +1, hold = long key hold)")
 
+    # Settings (own window in main.js): long press, it takes the game's focus
+    settings_btn = page.locator('[aria-label="Settings"]')
+    settings_btn.dispatch_event("pointerdown")
+    page.wait_for_timeout(200)
+    settings_btn.dispatch_event("pointerup")
+    page.wait_for_timeout(600)
+    assert page.evaluate("window.__settings") is None, "short tap must NOT open the settings"
+    settings_btn.dispatch_event("pointerdown")
+    page.wait_for_timeout(800)
+    settings_btn.dispatch_event("pointerup")
+    assert page.evaluate("window.__settings") == 1, "settings button does not open the settings once"
+
     # Quit is long-press guarded too: short tap must not quit
     quit_btn = page.locator('[aria-label="Quit app"]')
     quit_btn.dispatch_event("pointerdown")
@@ -136,10 +149,9 @@ with sync_playwright() as p:
     assert not errors, f"JS errors: {errors}"
     print("✓ happy path ok (panels, toggle, navigation, quit button)")
 
-    # --- Input debug line (Phase B): keyboard hook events via the bridge,
-    # joystick buttons via a mocked Gamepad API ---
+    # --- Physical input: events via the bridge, mocked Gamepad API ---
     page3 = browser.new_page(viewport={"width": 2560, "height": 720})
-    cfg3 = dict(config, input={"keyboard": True, "joystick": True, "debug": True})
+    cfg3 = dict(config, input={"joystick": True})
     page3.add_init_script(f"""
       window.__inputListeners = [];
       window.__pads = [null, null, null, null];
@@ -157,21 +169,6 @@ with sync_playwright() as p:
     """)
     page3.goto("http://127.0.0.1:8123/")
     page3.wait_for_timeout(1200)
-    dbg = page3.locator("[data-input-debug]")
-    assert "JS: NONE" in dbg.inner_text(), dbg.inner_text()
-    page3.evaluate("window.__input({type:'input-status', source:'keyboard', state:'running'})")
-    page3.evaluate("window.__input({type:'input', source:'keyboard', key:'F5', down:true, injected:false})")
-    page3.evaluate("window.__pad(Array.from({length: 16}, (_, i) => i === 12))")
-    page3.wait_for_timeout(200)
-    text = dbg.inner_text()
-    assert "KB: RUNNING" in text, text
-    assert "1=VKBsim Gladiator EVO R [16]" in text, text  # inner_text collapses spaces
-    assert "JS1 VKBsim Gladiator EVO R B13↓" in text, text  # 1-based like SC's js_button13
-    assert "KB F5↓" in text, text
-    # without "debug" the line stays hidden (main page above)
-    assert page.locator("[data-input-debug]").count() == 0, "debug line must be opt-in"
-    print("✓ input debug ok (hook status, key + joystick button events, opt-in)")
-
     # --- Phase C: physical inputs -> SC actions -> power toggles ---
     # Bindings as main sends them (resolved from the real actionmaps.xml in
     # test/actionmaps.test.js); no Game.log in this mock = inputs always count.
@@ -190,7 +187,6 @@ with sync_playwright() as p:
     sw = lambda label: page3.locator(f'label:has-text("{label}") input[type=checkbox]').first
     power = ["POWER", "WPN", "THR", "SHLD"]
     assert not any(sw(l).is_checked() for l in power), "power must start OFF (parked ship)"
-    assert "MAP: LOADED" in dbg.inner_text(), dbg.inner_text()
 
     key = lambda k, down=True: page3.evaluate(
         f"window.__input({{type:'input', source:'keyboard', key:'{k}', down:{str(down).lower()}, injected:false}})")
@@ -198,7 +194,6 @@ with sync_playwright() as p:
     key("P"); key("P", False)
     page3.wait_for_timeout(150)
     assert not sw("WPN").is_checked(), "P while master power is off does nothing (SC ignores it)"
-    assert "→ v_power_toggle_weapons" in dbg.inner_text(), dbg.inner_text()
     key("U"); key("U", False)
     page3.wait_for_timeout(150)
     assert shown() == [True, True, False, True], f"U on a fresh ship: WPN + SHLD on, THR off ({shown()})"
@@ -260,7 +255,6 @@ with sync_playwright() as p:
     page4.evaluate(press_u)
     page4.wait_for_timeout(150)
     assert not pwr4.is_checked(), "on foot (Game.log active, no ship) U must not flip POWER"
-    assert "MAP: LOADED" in page4.locator("[data-input-debug]").inner_text(), "bindings via getInputBindings"
     page4.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'AEGS_Gladius:me', vehicleClass:'AEGS_Gladius'})")
     page4.evaluate(press_u)
     page4.wait_for_timeout(150)

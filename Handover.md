@@ -5,28 +5,28 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 ## Stand (2026-12-20)
 
-- App: v2.23.0, committet (`179140f`), im Spiel noch ungetestet.
-- Agenten-Setup nach `docs/agent-setup.md` auf Branch `chore/agent-setup`: alle neun Phasen umgesetzt.
-  Gepusht bis Phase 8; der CI-Job `audit` ist noch nicht gelaufen.
-- Security-Baseline: 13 Funde, davon einer hoch (`docs/security-review-2026-12.md`), noch keiner behoben.
-- Merge nach `main`: Vorschlag des Agenten, nach Phase 9 per Pull Request, wenn Abnahmekriterien, Windows-Prüfungen
-  und CI erfüllt sind.
+- App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), im Spiel ungetestet.
+  Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
+- Umbau: Sicherheitsfunde (Stand je Fund in `docs/security-review-2026-12.md`), Einstellungsfenster (⚙ halten),
+  Telemetrie 5.0 mit Passphrase, Tastatur-Hook entfernt (docs/adr/0013 bis 0015).
+- Gepusht ist `chore/agent-setup` bis Phase 8. Das Repo bleibt vorerst öffentlich.
 
 ## Offene Punkte für den Nutzer
 
-- [ ] Praxistest v2.23: BOOST halten → Schiff boostet, Balken sinkt, Loslassen beendet;
-  FLARE/CHAFF/BOTH lösen aus, Zahlen zählen runter, leer = gedimmt;
-  Layout auf dem Edge ok (Gewichte in `config.json`).
+- [ ] Im Spiel: Optionen „Game Telemetry“ und „Game Telemetry Actions“ an, im Pilotensitz
+  `npm run telemetry:actions` starten. Die Liste entscheidet, welche Widgets Aktionen statt Tasten nutzen.
+- [ ] Einstellungsfenster: Game.log-Pfad und Passphrase eintragen, Statusleiste zeigt `TELEMETRY: LIVE`.
+- [ ] Praxistest: Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
 - [ ] Test mit `"telemetry": { "enabled": false }`.
-- [ ] Beim nächsten `npm run dist`: Der Testschritt ruft jetzt `npm test` auf; ungeprüft.
+- [ ] `npm run dist` und die gepackte App: alte Config wird als `config.json.backup-…` gesichert und ersetzt.
+- [ ] Git-History von Spielername und Pfad bereinigen (Force-Push, nur der Nutzer), **bevor** der neue Stand gepusht wird.
 - [ ] Branch-Schutz für `main` mit Pflicht-Checks `unit`, `ui`, `windows-build` einrichten.
-- [ ] Repo auf privat stellen, **erst danach** Phase 9 pushen (`! git push`): Der Security-Bericht nennt offene Schwachstellen.
-- [ ] Bis S1 behoben ist: `input.debug` in der `config.json` auf `false`, wenn die Anzeige nicht gebraucht wird.
 
 ## Nächste Aufgaben für den Agenten
 
+- [ ] Aktionsliste auswerten, `TriggerGameAction` einbauen (Tasten bleiben Rückfallebene), danach den ungenutzten
+  Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Nach dem Push: CI mit allen vier Jobs prüfen, dann Pull Request nach `main` vorbereiten.
-- [ ] Danach Vorschlag: Sicherheitsfunde S1 bis S3 als eigene Aufgabe (Verhalten der App ändert sich).
 
 ## Wo was steht
 

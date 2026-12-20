@@ -1,14 +1,12 @@
 {
   "gamelog": {
     "enabled": true,
-    "path": "C:/Games/StarCitizen/LIVE/Game.log",
+    "path": "C:\\Games\\StarCitizen\\LIVE\\Game.log",
     "pollMs": 750,
     "playerName": "TestPilot"
   },
   "input": {
-    "keyboard": true,
-    "joystick": true,
-    "debug": true
+    "joystick": true
   },
   "pages": [
     {

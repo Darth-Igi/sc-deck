@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>SC Deck Settings</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; padding: 28px 32px; background: #0b1218; color: #d6e6ee; font: 15px/1.45 "Segoe UI", sans-serif; }
+    h1 { margin: 0 0 20px; font-size: 20px; font-weight: 600; }
+    label { display: block; margin-bottom: 4px; font-weight: 600; }
+    .field { margin-bottom: 20px; }
+    .row { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; box-sizing: border-box; padding: 9px 10px; border: 1px solid #3b5563; border-radius: 4px; background: #101c24; color: inherit; font: inherit; }
+    button { padding: 9px 16px; border: 1px solid #3b5563; border-radius: 4px; background: #172833; color: inherit; font: inherit; cursor: pointer; }
+    button.primary { border-color: #58c4e8; background: #58c4e8; color: #06222e; font-weight: 600; }
+    input:focus-visible, button:focus-visible { outline: 2px solid #58c4e8; outline-offset: 2px; }
+    .hint { margin: 4px 0 0; color: #93aab6; font-size: 13px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    #message { min-height: 22px; margin: 0 0 12px; white-space: pre-line; }
+    #message.error { color: #ff9d8a; }
+    #message.ok { color: #8fe0a8; }
+  </style>
+</head>
+<body>
+  <h1>Settings</h1>
+  <form id="form" autocomplete="off">
+    <div class="field">
+      <label for="gamelogPath">Game.log</label>
+      <div class="row">
+        <input id="gamelogPath" type="text" spellcheck="false" aria-describedby="pathHint" />
+        <button type="button" id="browse">Browse…</button>
+      </div>
+      <p class="hint" id="pathHint">In the LIVE folder of Star Citizen. Empty = default install path.</p>
+    </div>
+    <div class="field">
+      <label for="playerName">Player name</label>
+      <div class="row"><input id="playerName" type="text" spellcheck="false" aria-describedby="nameHint" /></div>
+      <p class="hint" id="nameHint">Optional, usually detected from the Game.log.</p>
+    </div>
+    <div class="field">
+      <label for="passphrase">Telemetry passphrase</label>
+      <div class="row">
+        <input id="passphrase" type="password" aria-describedby="passHint" />
+        <button type="button" id="clear" hidden>Remove</button>
+      </div>
+      <p class="hint" id="passHint">From the game options, next to "Game Telemetry". Stored encrypted on this PC.</p>
+    </div>
+    <p id="message" role="status"></p>
+    <div class="actions">
+      <button type="button" id="close">Close</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+  <script type="module" src="/settings.js"></script>
+</body>
+</html>

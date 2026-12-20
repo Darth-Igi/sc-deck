@@ -4,6 +4,9 @@ const {
   ipcMain,
   screen,
   globalShortcut,
+  dialog,
+  safeStorage,
+  session,
 } = require("electron");
 const path = require("path");
 const fs = require("fs");
@@ -13,10 +16,16 @@ const {
   createGameLogTailer,
   DEFAULT_LOG_PATH,
 } = require("./gamelog");
-const { createKeyboardHook } = require("./inputHook");
+const { allowedCombos } = require("./comboPolicy");
+const {
+  applySettings,
+  configHash,
+  planConfigUpdate,
+  validateSettings,
+} = require("./settings");
 const {
   createTelemetryClient,
-  inputCoveredByTelemetry,
+  passphraseProblem,
   DEFAULT_ADDRESS: DEFAULT_TELEMETRY_ADDRESS,
 } = require("./telemetry");
 const { loadSchemaFromExeAsync, exePathFromGameLog } = require("./telemetrySchema");
@@ -56,25 +65,133 @@ if (process.platform === "win32") {
 }
 
 let mainWindow;
+let settingsWindow = null;
+
+// ---- IPC guard ----
+// Every handler belongs to exactly one window: the deck page cannot reach the
+// settings handlers and vice versa, and a frame embedded in either gets
+// nothing at all.
+function handleFrom(getWindow, channel, fn) {
+  ipcMain.handle(channel, (event, ...args) => {
+    const win = getWindow();
+    const ok =
+      win && !win.isDestroyed() &&
+      event.sender === win.webContents &&
+      event.senderFrame === event.sender.mainFrame;
+    if (!ok) throw new Error(`Blocked IPC call: ${channel}`);
+    return fn(...args);
+  });
+}
+const handleDeck = (channel, fn) => handleFrom(() => mainWindow, channel, fn);
+const handleSettings = (channel, fn) => handleFrom(() => settingsWindow, channel, fn);
+
+// Reads a small text file. The limit keeps a wrong or broken file from
+// stalling the main process, which also sends the keys.
+const MAX_TEXT_BYTES = 5 * 1024 * 1024;
+function readTextFile(file) {
+  const { size } = fs.statSync(file);
+  if (size > MAX_TEXT_BYTES) throw new Error(`File too large (${size} bytes)`);
+  return fs.readFileSync(file, "utf-8");
+}
+
+// write + rename: a crash mid-write must not leave a truncated file
+function writeFileAtomic(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(`${file}.tmp`, text);
+  fs.renameSync(`${file}.tmp`, file);
+}
 
 // ---- Config path ----
 // Development (npm run dev / npm start without packaging): config.json in
 // the project folder is read DIRECTLY - no copy to userData, so edits take
 // effect immediately.
 // Packaged app (.exe): config lives in userData (the install directory is
-// read-only); on first launch the bundled default config is copied there.
+// read-only). The bundled default is copied there on first launch and again
+// after an app update, as long as the user has not edited the copy
+// (settings.js: planConfigUpdate). config.base holds the hash of the last copy.
 const defaultConfigPath = path.join(__dirname, "config.json");
+let configNotice = null;
 
 function getActiveConfigPath() {
-  if (!app.isPackaged) return defaultConfigPath;
-
-  const userPath = path.join(app.getPath("userData"), "config.json");
-  if (!fs.existsSync(userPath)) {
-    fs.mkdirSync(path.dirname(userPath), { recursive: true });
-    fs.copyFileSync(defaultConfigPath, userPath);
-  }
-  return userPath;
+  return app.isPackaged
+    ? path.join(app.getPath("userData"), "config.json")
+    : defaultConfigPath;
 }
+
+function prepareUserConfig() {
+  if (!app.isPackaged) return;
+  const userPath = getActiveConfigPath();
+  const basePath = path.join(path.dirname(userPath), "config.base");
+  const readOrNull = (file) => {
+    try { return readTextFile(file); } catch { return null; }
+  };
+  const bundled = readTextFile(defaultConfigPath);
+  const userText = fs.existsSync(userPath) ? readOrNull(userPath) ?? "" : null;
+  const plan = planConfigUpdate({ userText, bundledText: bundled, baseHash: readOrNull(basePath) });
+  if (plan === "keep-edited") {
+    configNotice = "Your edited config.json was kept - this app version ships a newer default";
+  }
+  if (plan === "keep" || plan === "keep-edited") return;
+  if (plan === "replace-with-backup") {
+    const backup = `${userPath}.backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}`;
+    fs.copyFileSync(userPath, backup);
+    adoptPersonalValues(userText);
+    configNotice = `config.json updated, previous version saved as ${path.basename(backup)}`;
+  }
+  writeFileAtomic(userPath, bundled);
+  writeFileAtomic(basePath, configHash(bundled));
+}
+
+// ---- Personal settings (settings window) ----
+// Game.log path, player name and the telemetry passphrase are no part of
+// config.json: that file is checked in and shipped. The passphrase is
+// encrypted for this Windows user (safeStorage/DPAPI) and never sent to a page.
+const settingsPath = () => path.join(app.getPath("userData"), "settings.json");
+
+function readSettingsFile() {
+  try {
+    const raw = JSON.parse(readTextFile(settingsPath()));
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {}; // missing or corrupt -> start without
+  }
+}
+
+function personalSettings() {
+  const { path: gamelogPath, playerName } = applySettings({}, readSettingsFile()).gamelog ?? {};
+  return { gamelogPath, playerName };
+}
+
+// Values that older versions kept in the user's config.json
+function adoptPersonalValues(configText) {
+  if (fs.existsSync(settingsPath())) return;
+  try {
+    const old = JSON.parse(configText).gamelog || {};
+    // each value counts on its own, an invalid one stays in the backup only
+    const { path: gamelogPath, playerName } =
+      applySettings({}, { gamelogPath: old.path, playerName: old.playerName }).gamelog ?? {};
+    if (gamelogPath || playerName) {
+      writeFileAtomic(settingsPath(), JSON.stringify({ gamelogPath, playerName }, null, 2));
+    }
+  } catch (err) {
+    console.error("Could not take over settings from the old config:", err.message);
+  }
+}
+
+// Enter it again if Windows cannot decrypt it (other user, copied file)
+function telemetryPassphrase() {
+  const stored = readSettingsFile().telemetryPassphrase;
+  if (typeof stored !== "string" || !stored) return null;
+  try {
+    return safeStorage.decryptString(Buffer.from(stored, "base64"));
+  } catch {
+    console.error("Stored telemetry passphrase cannot be decrypted - enter it again");
+    return null;
+  }
+}
+
+// Combinations the loaded config defines - nothing else is ever sent
+let combos = allowedCombos(null);
 
 // Loads + validates the config. Never throws - returns a result object
 // the renderer can display instead.
@@ -82,7 +199,7 @@ function loadConfigSafe() {
   const activePath = getActiveConfigPath();
   let raw;
   try {
-    raw = fs.readFileSync(activePath, "utf-8");
+    raw = readTextFile(activePath);
   } catch (err) {
     return { ok: false, path: activePath, errors: [`File not readable: ${err.message}`] };
   }
@@ -100,11 +217,13 @@ function loadConfigSafe() {
   // dispatch will error (visible in the status bar per press).
   const { errors, warnings } = validateConfig(config, SCANCODE_KEY_NAMES);
   if (scancodeLoadError) warnings.unshift(scancodeLoadError);
+  if (configNotice) warnings.unshift(configNotice);
 
   if (errors.length > 0) {
     return { ok: false, path: activePath, errors, warnings };
   }
-  return { ok: true, path: activePath, config, warnings };
+  combos = allowedCombos(config);
+  return { ok: true, path: activePath, config: applySettings(config, personalSettings()), warnings };
 }
 
 // ---- Detect the Xeneon Edge (2560x720, fallback: any secondary display) ----
@@ -145,7 +264,7 @@ function createWindow() {
     },
   });
 
-  const devServerUrl = process.env.ELECTRON_START_URL;
+  const devServerUrl = app.isPackaged ? null : process.env.ELECTRON_START_URL;
   if (devServerUrl) {
     mainWindow.loadURL(devServerUrl);
     mainWindow.webContents.openDevTools({ mode: "detach" });
@@ -159,20 +278,123 @@ function createWindow() {
   // "which ship are we in"; the freshly loaded UI is at its initial state,
   // so replaying is harmless).
   // a reload drops the page that held a key (BOOST)
-  mainWindow.webContents.on("did-start-loading", () => enqueueKeys(releaseHeld));
-  mainWindow.webContents.on("render-process-gone", () => enqueueKeys(releaseHeld));
+  mainWindow.webContents.on("did-start-loading", dropKeys);
+  mainWindow.webContents.on("render-process-gone", dropKeys);
   mainWindow.webContents.on("did-finish-load", () => {
     restartGameLog();
     updateInputBindings();
-    // the hook may have started before the page could listen
-    sendInputEvent({ type: "input-status", source: "keyboard", state: keyboardHookState });
     // a (re)loaded page starts empty: hand it everything known so far
     sendTelemetryEvent({ type: "telemetry-status", ...telemetryStatus });
     sendTelemetryEvent({ type: "telemetry", changes: { ...telemetryValues }, events: [], full: true });
   });
 }
 
+// ---- Settings window ----
+// A window of its own: the deck window never takes the focus (ADR 0001), so
+// nobody could type into it. Opens on the primary display.
+function openSettings() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) {
+    settingsWindow.focus();
+    return;
+  }
+  const { workArea } = screen.getPrimaryDisplay();
+  const width = 640;
+  const height = 600;
+  settingsWindow = new BrowserWindow({
+    x: Math.round(workArea.x + (workArea.width - width) / 2),
+    y: Math.round(workArea.y + (workArea.height - height) / 2),
+    width,
+    height,
+    title: "SC Deck Settings",
+    backgroundColor: "#0b1218",
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "settingsPreload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  settingsWindow.on("closed", () => { settingsWindow = null; });
+  const devServerUrl = app.isPackaged ? null : process.env.ELECTRON_START_URL;
+  if (devServerUrl) settingsWindow.loadURL(new URL("settings.html", devServerUrl).href);
+  else settingsWindow.loadFile(path.join(__dirname, "dist", "settings.html"));
+}
+
+handleDeck("open-settings", () => openSettings());
+
+handleSettings("settings-get", () => {
+  const { gamelogPath = "", playerName = "" } = personalSettings();
+  return {
+    gamelogPath,
+    playerName,
+    defaultGamelogPath: DEFAULT_LOG_PATH,
+    hasPassphrase: Boolean(readSettingsFile().telemetryPassphrase),
+  };
+});
+
+handleSettings("settings-browse", async () => {
+  const result = await dialog.showOpenDialog(settingsWindow, {
+    title: "Select Game.log",
+    properties: ["openFile"],
+    filters: [{ name: "Game.log", extensions: ["log"] }],
+  });
+  return result.canceled ? null : result.filePaths[0];
+});
+
+// passphrase: undefined = keep the stored one, "" = remove it
+handleSettings("settings-save", (input) => {
+  const result = validateSettings(input);
+  if (!result.ok) return { ok: false, errors: result.errors };
+  const next = { ...result.settings };
+  const passphrase = input.passphrase;
+  if (passphrase === undefined) {
+    const stored = readSettingsFile().telemetryPassphrase;
+    if (stored) next.telemetryPassphrase = stored;
+  } else if (passphrase !== "") {
+    const problem = passphraseProblem(passphrase);
+    if (problem) return { ok: false, errors: [problem] };
+    if (!safeStorage.isEncryptionAvailable()) {
+      return { ok: false, errors: ["Windows encryption is not available - the passphrase was not saved."] };
+    }
+    next.telemetryPassphrase = safeStorage.encryptString(passphrase).toString("base64");
+  }
+  try {
+    writeFileAtomic(settingsPath(), JSON.stringify(next, null, 2));
+  } catch (err) {
+    return { ok: false, errors: [`Could not save: ${err.message}`] };
+  }
+  applyConfigChange();
+  return { ok: true };
+});
+
+handleSettings("settings-close", () => settingsWindow?.close());
+
+// ---- Page lockdown ----
+// Both windows only ever show their own bundled page. Dev server: reloads of
+// the same origin must keep working (Vite).
+app.on("web-contents-created", (_event, contents) => {
+  const guard = (event, url) => {
+    const dev = app.isPackaged ? null : process.env.ELECTRON_START_URL;
+    if (dev && URL.canParse(url) && new URL(url).origin === new URL(dev).origin) return;
+    event.preventDefault();
+    console.warn("Blocked navigation");
+  };
+  contents.on("will-navigate", guard);
+  contents.on("will-redirect", guard);
+  contents.on("will-attach-webview", (event) => event.preventDefault());
+  contents.setWindowOpenHandler(() => ({ action: "deny" }));
+});
+
 app.whenReady().then(() => {
+  // camera, microphone, notifications ...: the deck needs none of them
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  try {
+    prepareUserConfig();
+  } catch (err) {
+    configNotice = `Default config could not be copied: ${err.message}`;
+    console.error(configNotice);
+  }
   createWindow();
 
   // Without focus/frame the app would otherwise be unquittable.
@@ -186,7 +408,6 @@ app.whenReady().then(() => {
   // Config hot reload: pick up changes to the active config.json
   // immediately (fs.watch may fire multiple times per save -> debounce).
   watchConfig();
-  updateKeyboardHook();
   updateInputBindings();
   updateTelemetry();
 
@@ -194,6 +415,16 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+
+// config.json or the personal settings changed: page and all sources follow
+function applyConfigChange() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("config-changed");
+  }
+  restartGameLog();
+  updateInputBindings();
+  updateTelemetry();
+}
 
 let configWatcher = null;
 let watchDebounce = null;
@@ -212,14 +443,7 @@ function watchConfig() {
       if (filename && filename !== base) return;
       clearTimeout(watchDebounce);
       watchDebounce = setTimeout(() => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send("config-changed");
-        }
-        // gamelog settings (enabled/path/patterns) may have changed too
-        restartGameLog();
-        updateKeyboardHook();
-        updateInputBindings();
-        updateTelemetry();
+        applyConfigChange();
       }, 150);
     });
   } catch (err) {
@@ -258,7 +482,8 @@ function restartGameLog() {
     patterns: gamelog.patterns,
     playerName: gamelog.playerName,
     onEvent: (event) => {
-      console.log("[gamelog]", JSON.stringify(event));
+      // no details: ship owners are names of other players
+      console.log("[gamelog]", event.type);
       sendGameEvent(event);
     },
   });
@@ -272,56 +497,13 @@ function restartGameLog() {
   });
 }
 
-// ---- Physical input listener (opt-in: config.input.keyboard) ----
-// Phase B prototype: physical key presses are forwarded to the renderer
-// (debug display in the status bar); later they update toggle states.
-// Joysticks are read in the renderer (Gamepad API), not here.
-let keyboardHook = null;
-let keyboardHookState = "off";
-
-function setKeyboardHookState(state) {
-  if (state === keyboardHookState) return;
-  keyboardHookState = state;
-  sendInputEvent({ type: "input-status", source: "keyboard", state });
-}
-
+// ---- Physical input ----
+// Joystick buttons are read in the renderer (Gamepad API); the main process
+// only hands over the bindings. Keys pressed in other programs are never read
+// (docs/adr/0013).
 function sendInputEvent(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send("input-event", payload);
-  }
-}
-
-// (Re)evaluated on startup, config hot reload and telemetry connect/
-// disconnect; only touches the hook when the outcome actually changes (no
-// gap in listening on every save).
-// Phase 2: while the game's telemetry is connected and every input-driven
-// toggle is bound to it, the global hook is redundant - it pauses and only
-// comes back when the game goes away (no keyboard hook without need).
-function updateKeyboardHook() {
-  const result = loadConfigSafe();
-  const configured = Boolean(result.ok && result.config.input?.keyboard);
-  const paused = configured && telemetryConnected && inputCoveredByTelemetry(result.config);
-  const wanted = configured && !paused;
-  if (wanted === Boolean(keyboardHook)) {
-    if (!wanted) setKeyboardHookState(paused ? "paused" : "off");
-    return;
-  }
-
-  if (!wanted) {
-    keyboardHook.stop();
-    keyboardHook = null;
-    setKeyboardHookState(paused ? "paused" : "off");
-    if (paused) console.log("[input] keyboard hook paused - telemetry is live");
-    return;
-  }
-  try {
-    keyboardHook = createKeyboardHook({
-      onEvent: (ev) => sendInputEvent({ type: "input", ...ev }),
-      onStatus: setKeyboardHookState,
-    });
-  } catch (err) {
-    console.error("[input] keyboard hook unavailable:", err.message);
-    setKeyboardHookState("failed");
   }
 }
 
@@ -337,7 +519,7 @@ function loadInputBindings(file, actions) {
   let state = "default";
   const warnings = [];
   try {
-    parsed = parseActionMaps(fs.readFileSync(file, "utf-8"));
+    parsed = parseActionMaps(readTextFile(file));
     state = "loaded";
   } catch (err) {
     if (err.code !== "ENOENT") warnings.push(`actionmaps.xml not readable: ${err.message}`);
@@ -356,7 +538,7 @@ function loadInputBindings(file, actions) {
 function updateInputBindings() {
   const result = loadConfigSafe();
   const input = result.ok ? result.config.input : null;
-  const tracking = Boolean(input && (input.keyboard || input.joystick));
+  const tracking = Boolean(input && input.joystick);
   const gamelogPath = (result.ok && result.config.gamelog?.path) || DEFAULT_LOG_PATH;
   const file = tracking ? input.actionmaps || actionmapsPathFor(gamelogPath) : null;
 
@@ -372,7 +554,7 @@ function updateInputBindings() {
   sendInputEvent(inputBindings);
 }
 
-ipcMain.handle("get-input-bindings", () => inputBindings);
+handleDeck("get-input-bindings", () => inputBindings);
 
 // ---- Telemetry (opt-in: config.telemetry.enabled) ----
 // Live ship state from the game's local gRPC API (telemetry.js). The main
@@ -392,20 +574,10 @@ function sendTelemetryEvent(payload) {
   }
 }
 
-// "connected" = the game answers (live or waiting for frames). "waiting"
-// does not end it: that is also the short stall between frames, and the
-// hook must not flap. Only losing the game (connecting/off/no schema) does.
-let telemetryConnected = false;
-
 function setTelemetryStatus(state, detail) {
   telemetryStatus = detail ? { state, detail } : { state };
   if (detail) console.log("[telemetry]", state, detail);
   sendTelemetryEvent({ type: "telemetry-status", ...telemetryStatus });
-  const connected = state === "live" || state === "waiting";
-  if (connected !== telemetryConnected) {
-    telemetryConnected = connected;
-    updateKeyboardHook();
-  }
 }
 
 async function loadTelemetrySchema(exePath) {
@@ -428,6 +600,7 @@ function updateTelemetry() {
     ? {
         address: cfg.address || DEFAULT_TELEMETRY_ADDRESS,
         exe: cfg.exe || exePathFromGameLog(gamelogPath),
+        passphrase: telemetryPassphrase(),
       }
     : null;
   const key = JSON.stringify(settings);
@@ -449,6 +622,7 @@ function updateTelemetry() {
   }
   telemetryClient = createTelemetryClient({
     address: settings.address,
+    passphrase: settings.passphrase,
     loadSchema: () => loadTelemetrySchema(settings.exe),
     onStatus: (state, detail) => {
       if (state !== "stopped") setTelemetryStatus(state, detail);
@@ -463,16 +637,15 @@ function updateTelemetry() {
   });
 }
 
-ipcMain.handle("get-telemetry", () => ({ status: telemetryStatus, values: telemetryValues }));
+handleDeck("get-telemetry", () => ({ status: telemetryStatus, values: telemetryValues }));
 
 app.on("will-quit", () => {
-  releaseHeldNow();
+  dropKeys();
   if (telemetryClient) telemetryClient.stop();
   globalShortcut.unregisterAll();
   clearTimeout(watchDebounce); // pending debounce must not fire into teardown
   if (configWatcher) configWatcher.close();
   if (gamelogTailer) gamelogTailer.stop();
-  if (keyboardHook) keyboardHook.stop();
   if (watchedActionmaps) fs.unwatchFile(watchedActionmaps);
 });
 
@@ -491,15 +664,15 @@ function deckStatePath() {
   return path.join(app.getPath("userData"), "deck-state.json");
 }
 
-ipcMain.handle("get-deck-state", () => {
+handleDeck("get-deck-state", () => {
   try {
-    return JSON.parse(fs.readFileSync(deckStatePath(), "utf-8"));
+    return JSON.parse(readTextFile(deckStatePath()));
   } catch {
     return null; // missing or corrupt -> start without memory
   }
 });
 
-ipcMain.handle("save-deck-state", (_event, snapshot) => {
+handleDeck("save-deck-state", (snapshot) => {
   if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
     return { ok: false, error: "Invalid snapshot" };
   }
@@ -508,11 +681,7 @@ ipcMain.handle("save-deck-state", (_event, snapshot) => {
     return { ok: false, error: "Snapshot too large" };
   }
   try {
-    // write + rename: a crash mid-write must not leave a truncated file
-    const file = deckStatePath();
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(`${file}.tmp`, json);
-    fs.renameSync(`${file}.tmp`, file);
+    writeFileAtomic(deckStatePath(), json);
     return { ok: true };
   } catch (err) {
     console.error("Failed to save deck state:", err);
@@ -522,14 +691,22 @@ ipcMain.handle("save-deck-state", (_event, snapshot) => {
 
 // ---- IPC ----
 
-ipcMain.handle("get-config", () => loadConfigSafe());
+handleDeck("get-config", () => loadConfigSafe());
 
-ipcMain.handle("quit-app", () => app.quit());
+handleDeck("quit-app", () => app.quit());
 
 // Hotkey queue: strictly serialize key dispatch so press/release of two
 // simultaneous taps cannot interleave (otherwise Ctrl+T plus Alt+C could
 // briefly register as Ctrl+Alt+T).
 let hotkeyQueue = Promise.resolve();
+let queuedJobs = 0;
+const MAX_QUEUED_JOBS = 32;
+
+// Only combinations of the loaded config: a compromised page must not be able
+// to type freely (Win+R ...)
+function assertConfigured(keys) {
+  if (!combos.isAllowed(keys)) throw new Error("Combination is not in config.json");
+}
 
 async function doSendKeys(keys, holdMs) {
   if (!scancodeSender) {
@@ -540,12 +717,13 @@ async function doSendKeys(keys, holdMs) {
     // raw IPC input (a compromised renderer could send arbitrary strings).
     throw new Error(`Unknown key(s): ${keys.join(", ")}`);
   }
+  assertConfigured(keys);
   await scancodeSender.sendCombo(keys, { holdMs });
 }
 
 // holdMs (optional): chord held that long instead of the default ~30 ms -
 // for game actions that trigger on HOLD (power MAX/MIN)
-ipcMain.handle("send-hotkey", (_event, keys, holdMs) => {
+handleDeck("send-hotkey", (keys, holdMs) => {
   // Validate IPC input before it reaches the queue
   if (
     !Array.isArray(keys) ||
@@ -566,9 +744,17 @@ ipcMain.handle("send-hotkey", (_event, keys, holdMs) => {
 });
 
 // Runs a key job after all earlier ones; resolves to { ok, error? }
-function enqueueKeys(fn) {
+// A job queued before a reload or quit is dropped (keyEpoch).
+let keyEpoch = 0;
+function enqueueKeys(fn, { always = false } = {}) {
+  const epoch = keyEpoch;
+  if (!always && queuedJobs >= MAX_QUEUED_JOBS) {
+    return Promise.resolve({ ok: false, error: "Too many key presses waiting" });
+  }
+  queuedJobs += 1;
   const job = hotkeyQueue.then(async () => {
     try {
+      if (epoch !== keyEpoch) throw new Error("Page was reloaded");
       await fn();
       return { ok: true };
     } catch (err) {
@@ -577,25 +763,33 @@ function enqueueKeys(fn) {
     }
   });
   // Keep the queue going regardless of job outcome (errors are in the result)
-  hotkeyQueue = job.then(() => {});
+  hotkeyQueue = job.then(() => { queuedJobs -= 1; });
   return job;
 }
 
 // ---- Held keys (v2.23, BOOST): down while the finger is on the widget ----
 // One combo at a time. A watchdog releases it after MAX_HELD_MS, and it is
-// released on reload/quit - a renderer must never park a key forever.
+// released on reload/quit - a renderer must never park a key forever. Both
+// release directly instead of waiting in the queue.
 const MAX_HELD_MS = 15000;
+const RELEASE_RETRY_MS = 500;
 let held = null; // { keys, timer }
+let retryTimer = null;
 
 async function releaseHeld() {
   if (!held) return;
   const { keys, timer } = held;
   held = null;
   clearTimeout(timer);
-  await scancodeSender.releaseCombo(keys);
+  try {
+    await scancodeSender.releaseCombo(keys);
+  } catch (err) {
+    releaseHeldNow(); // keeps trying
+    throw err;
+  }
 }
 
-ipcMain.handle("hold-keys", (_event, keys) => {
+handleDeck("hold-keys", (keys) => {
   if (
     !Array.isArray(keys) ||
     keys.length === 0 ||
@@ -607,19 +801,41 @@ ipcMain.handle("hold-keys", (_event, keys) => {
   return enqueueKeys(async () => {
     if (!scancodeSender) throw new Error(scancodeLoadError || "Key dispatch not available");
     if (!canSendViaScancodes(keys)) throw new Error(`Unknown key(s): ${keys.join(", ")}`);
+    assertConfigured(keys);
     await releaseHeld();
+    const epoch = keyEpoch;
     await scancodeSender.pressCombo(keys);
+    if (epoch !== keyEpoch) return; // reload meanwhile: already released
     held = {
       keys,
-      timer: setTimeout(() => enqueueKeys(releaseHeld), MAX_HELD_MS),
+      timer: setTimeout(releaseHeldNow, MAX_HELD_MS),
     };
   });
 });
 
-ipcMain.handle("release-keys", () => enqueueKeys(releaseHeld));
+// Never refused, however full the queue is. One waiting release is enough.
+let pendingRelease = null;
+handleDeck("release-keys", () => {
+  pendingRelease ??= enqueueKeys(() => {
+    pendingRelease = null;
+    return releaseHeld();
+  }, { always: true }).finally(() => { pendingRelease = null; });
+  return pendingRelease;
+});
 
-// Best effort on teardown: the ups are synchronous SendInput calls, only
-// the spacing between them awaits
+// Watchdog, reload and teardown: synchronous, also ends a combo in progress.
+// Windows may refuse a release (elevated window in front): retry until it works.
 function releaseHeldNow() {
-  if (held && scancodeSender) releaseHeld().catch(() => {});
+  if (held) clearTimeout(held.timer);
+  held = null;
+  clearTimeout(retryTimer);
+  if (scancodeSender && !scancodeSender.releaseAll()) {
+    retryTimer = setTimeout(releaseHeldNow, RELEASE_RETRY_MS);
+  }
+}
+
+// Page gone or app quitting: jobs still waiting must not press anything
+function dropKeys() {
+  keyEpoch += 1;
+  releaseHeldNow();
 }

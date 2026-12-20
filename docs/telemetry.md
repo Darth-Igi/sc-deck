@@ -1,6 +1,6 @@
 # Telemetrie-API
 
-SC bringt eine inoffizielle, lokale **gRPC-Telemetrie** mit
+SC bringt eine lokale **gRPC-Telemetrie** mit
 (`sc.game.telemetry.v1.GameTelemetryService`, `127.0.0.1:2942`, ~20 Hz,
 unverschlüsselt, Frames erst nach dem Spawn). Ziel: echte Schiffszustände statt
 Game.log + Eingaben-Mitlesen. Quellen: github.com/SpartanWolf723/sc-telemetry-api,
@@ -9,8 +9,21 @@ github.com/Purzifal/sc_make_proto.
 - **Einschalten 4.10 LIVE:** `setx GRPC_CLIENT_SERVER_ENABLED true`, RSI
   Launcher komplett beenden (Tray) und neu starten. Kontrolle im Game.log:
   `Service 'sc.game.telemetry.v1.GameTelemetryService' registered`.
-  5.0: `server.game.telemetry.enabled = 1` in `USER.cfg`.
-  **Nie** `grpc.client.server.external` setzen (keine Authentifizierung).
+- **Einschalten ab 5.0:** Spieloptionen „Comms, FOIP, VR & Head Tracking“ → „Game Telemetry“ auf Yes,
+  für Aktionen auch „Game Telemetry Actions“. „Local Services Access“ auf „Local Only“ lassen, die
+  Verbindung ist unverschlüsselt. Die Passphrase von dort kommt ins Einstellungsfenster (⚙ halten).
+- **Passphrase:** Metadaten `authorization: Bearer <Passphrase>` bei jedem Aufruf. Falsch oder fehlend
+  = `UNAUTHENTICATED` → Status `unauthorized`, neuer Versuch erst nach 30 s, weil das Spiel nach
+  mehreren Fehlversuchen kurz alle Aufrufe sperrt.
+- **`npm run telemetry:actions`** (`scripts/telemetry-actions.mjs`): listet die auslösbaren Aktionen
+  (`ListTriggerableActions`), löst nichts aus. Passphrase per unsichtbarer Eingabe oder
+  `SC_TELEMETRY_PASSPHRASE`. Ausgabe in `recordings/`.
+- **Persönliche Felder** (Spielername, aUEC, CrimeStat, Standort, Auftrag, Quantum-Ziel, Debug-Block
+  mit Shard) gehen nie an den Renderer (`leafPathsOf`) und werden vor dem Speichern aus Mitschnitten
+  entfernt (`createFrameSanitizer`).
+- **Schema 5.0.205.33738:** nur Ergänzungen gegenüber 4.10, alle Bindungen bleiben gültig. Neu:
+  `shields`, `health`, `master_mode`, `quantum_travel`, `operator_mode`, `game`, `TriggerGameAction`.
+  Offizielle Doku: developers.robertsspaceindustries.com/sc/sdk/5.0.0/. Keine Pip-Stufen.
 - **`telemetrySchema.js`** (Electron-frei, getestet): liest das Schema bei jedem
   Start aus `StarCitizen.exe` (eingebettete FileDescriptorProtos
   `sc/game/telemetry/v1/types.proto` + `api.proto`) → protobufjs-Root. Kein
@@ -156,20 +169,10 @@ github.com/Purzifal/sc_make_proto.
   Telemetrie) = alte Regel. Ändert die Entscheidung von 2026-10-10
   (docs/inputs.md „Aufstehen sperrt nicht“), deren Grund – Hinsetzen nicht
   erkennbar – damit entfällt.
-- **Tastatur-Hook pausiert** (`main.js`, `updateKeyboardHook`), solange
-  die Telemetrie verbunden ist (`live`/`waiting`) **und** jeder per
-  Eingabe veränderbare Toggle (`action` oder Ziel eines `effects`-
-  Eintrags) eine `telemetry`-Bindung hat (`inputCoveredByTelemetry` in
-  `telemetry.js`). Erst wenn das Spiel weg ist (`connecting`/`off`),
-  läuft er wieder – `waiting` beendet die Pause nicht (kein Flattern).
-  Input-Debug zeigt dann `KB: PAUSED`. Joystick (Gamepad-API im Renderer)
-  läuft weiter, er ist kein globaler Hook.
 - Schiffswechsel und Per-Schiff-Speicher bleiben beim Game.log (docs/adr/0009).
-- **Tests:** `test/telemetryShip.test.mjs` (7), `inputCoveredByTelemetry`
-  in `telemetry.test.js`, Theme-Test oben, `telemetry.render.test.py`
+- **Tests:** `test/telemetryShip.test.mjs` (7), Theme-Test oben, `telemetry.render.test.py`
   Teil 2 (m80 laut Log → Aurora im Sitz → Theme/Status, gleicher Look mit
-  Log-Name, P sitzend zählt, P zu Fuß nicht). **Hook-Pause nur per
-  Logik-Test** – Electron-Main läuft nicht in den Tests.
+  Log-Name, P sitzend zählt, P zu Fuß nicht).
 
 ## Deck-Sperre zu Fuß (v2.20, 2026-11-29)
 
@@ -272,7 +275,7 @@ Stick): Boost `LeftShift` (`v_afterburner`), Flare `H`
 
 ## Risiken
 
-API inoffiziell/undokumentiert, kann jeder Patch ändern
+API seit 5.0 dokumentiert, aber ohne Zusage zur Abwärtskompatibilität; jeder Patch kann sie ändern
 (deshalb Schema aus der Exe + Fallbacks). Lesen unkritisch;
 `TriggerGameAction` ist Eingabe-Injektion über eine Spiel-Schnittstelle.
 Reddit-Post (r/starcitizen „New telemetry feature is insane“) konnte nicht

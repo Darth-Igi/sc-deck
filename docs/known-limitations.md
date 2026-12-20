@@ -24,3 +24,6 @@
 - Chamfer-Formen: nur deckende Füllungen, kein Glow (siehe docs/ship-themes.md).
 - Logo-Dateien liegen nur lokal beim Nutzer (gitignored) – ein frischer
   Clone baut, zeigt aber keine Logos.
+- Die Telemetrie-Passphrase geht unverschlüsselt an das Programm, das auf dem lokalen Port 2942 antwortet.
+  Läuft das Spiel nicht, könnte ein fremdes lokales Programm den Port belegen und sie mitlesen. Das Protokoll
+  des Spiels sieht keinen Gegenbeweis vor. Nach einem Verdacht im Spiel eine neue Passphrase erzeugen.

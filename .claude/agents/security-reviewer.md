@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Prüft SC Deck auf Sicherheitsprobleme und meldet Funde mit Schwere, Stelle und Vorschlag. Nutzen nach jeder Änderung an main.js, preload.js, inputHook*.js, scancodeSender.js, telemetry*.js, gamelog.js, actionmaps.js, configValidation.js, src/index.html, electron-builder.yml, den CI-Workflows oder den Abhängigkeiten, und für eine Prüfung des ganzen Repos.
+description: Prüft SC Deck auf Sicherheitsprobleme und meldet Funde mit Schwere, Stelle und Vorschlag. Nutzen nach jeder Änderung an main.js, preload.js, settings*.js, comboPolicy.js, scancodeSender.js, telemetry*.js, gamelog.js, actionmaps.js, configValidation.js, src/index.html, electron-builder.yml, den CI-Workflows oder den Abhängigkeiten, und für eine Prüfung des ganzen Repos.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -19,10 +19,10 @@ Bewusste Entscheidungen stehen in `docs/adr/` und `docs/known-limitations.md`.
 
 ## Checkliste
 
-1. **Tastatur-Hook** (`inputHook.js`, `inputHookWorker.js`, `main.js`): Tastendrücke bleiben im
-   Speicher, werden nie geschrieben oder geloggt und nur so weit wie nötig per IPC weitergereicht.
-   Der Hook läuft nur mit `input.keyboard` und wird beim Beenden ausgehängt. Was zeigt `input.debug`,
-   wenn außerhalb des Spiels getippt wird, etwa ein Passwort?
+1. **Eingaben und persönliche Daten** (`main.js`, `settings.js`, `telemetry.js`): Das Deck liest keine Tastatur
+   mit (docs/adr/0013); ein neuer Hook oder Key-Listener ist ein Fund. Die Telemetrie-Passphrase liegt nur
+   verschlüsselt in `settings.json` und erscheint in keiner Seite, Ausgabe oder Fehlermeldung. Persönliche
+   Telemetrie-Felder (`PERSONAL_PATHS`) verlassen den Main-Prozess nicht.
 2. **Tastenversand** (`scancodeSender.js`, alle IPC-Handler, die Tasten drücken oder halten): Der
    Main-Prozess prüft selbst Key-Namen gegen `SCANCODES`, Anzahl der Keys und Haltedauer.
 3. **Electron** (`main.js`, `preload.js`, `src/index.html`): `contextIsolation`, `sandbox`,

@@ -59,18 +59,17 @@ sc-deck/
 ├── configValidation.js    Reines Node-Modul, prüft config.json inkl.
 │                          gamelog-Abschnitt; Key-Namen werden gegen die
 │                          Scancode-Tabelle validiert (injiziert)
-├── inputHook.js           NEU v2.15: Tastatur-Hook (Main): Rohdaten →
-│                          Key-Namen, Filter eigene Tasten/Auto-Repeat
-│                          (pure Teile getestet) + Worker-Steuerung
-├── inputHookWorker.js     NEU v2.15: WH_KEYBOARD_LL im Worker-Thread mit
-│                          eigener GetMessage-Schleife (koffi)
+├── comboPolicy.js         Erlaubte Tastenkombinationen aus der Config (docs/adr/0015)
+├── settings.js            Persönliche Einstellungen: prüfen, über die Config
+│                          legen; Update der deployten Config (docs/adr/0014)
+├── settingsPreload.js     Bridge des Einstellungsfensters
 ├── actionmaps.js          NEU v2.16: actionmaps.xml parsen, SC-Tastennamen →
 │                          Config-Namen, Tastatur-Defaults, Bindings je
 │                          Aktion (Electron-frei, getestet; docs/inputs.md)
 ├── gamelog.js             Game.log-Parser + Polling-Tailer + Pipeline
 │                          (Session/Zeile je Event, v2.12; Electron-frei,
 │                          unit-testbar; siehe docs/gamelog.md)
-├── config.json            Nutzer-Config (gamelog enabled, echte Binds,
+├── config.json            Ausgelieferte Config (echte Binds, keine Pfade und Namen,
 │                          u. a. RightShift/RightControl/RightAlt-Combos)
 ├── vite.config.js
 ├── electron-builder.yml   Packaging (NSIS-Installer + portable .exe)
@@ -164,8 +163,12 @@ sc-deck/
 - **Hotkey-Queue**: `send-hotkey` läuft durch eine Promise-Queue, damit
   sich press/release zweier gleichzeitiger Taps nicht verschränken.
 - **Config-Pfad Dev/Prod-abhängig** (`app.isPackaged`): Dev liest
-  `config.json` direkt im Projektordner; gepackt wird beim ersten Start
-  nach `app.getPath("userData")` kopiert.
+  `config.json` direkt im Projektordner; gepackt liegt sie in
+  `app.getPath("userData")`. `prepareUserConfig` kopiert sie beim ersten Start und nach einem App-Update
+  erneut, solange der Nutzer sie nicht bearbeitet hat (`config.base` = Hash der letzten Kopie). Eine
+  Kopie ohne `config.base` (vor v2.24) wird gesichert und ersetzt.
+- **Einstellungsfenster**: eigenes, fokussierbares Fenster (docs/adr/0014), geöffnet mit langem Druck
+  auf ⚙. `settings-save` schreibt `settings.json` und lädt alle Quellen neu.
 - **Config-Hot-Reload**: `fs.watch` auf dem **Verzeichnis** (nicht der
   Datei – Editoren wie Notepad++ speichern per Rename-Replace, ein
   Datei-Watcher hinge sonst an einem toten Handle), debounced →
@@ -186,9 +189,10 @@ sc-deck/
   Session-Prüfung macht der Renderer (`restoreSnapshot`).
 - **Monitor-Hotplug**: `display-added`/`display-removed` → Fenster zieht
   auf den Xeneon Edge (2560×720, sonst Fallback Sekundärmonitor).
-- **Sicherheit**: `sandbox: true` (betrifft nur den Renderer – der
-  koffi-FFI-Teil läuft im Main-Prozess), IPC-Input-Validierung in
-  `send-hotkey`.
+- **Sicherheit**: `sandbox: true`, kein Fenster darf navigieren oder Fenster öffnen, CSP ohne Netz
+  (`vite.config.js`, nur Build). `handleDeck`/`handleSettings` prüfen, dass ein IPC-Aufruf aus dem
+  Hauptframe des richtigen Fensters kommt. Gesendet werden nur Kombinationen aus der Config
+  (docs/adr/0015), höchstens 32 Aufträge warten. `ELECTRON_START_URL` gilt nur ungepackt.
 
 ## Packaging
 

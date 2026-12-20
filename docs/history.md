@@ -155,6 +155,9 @@ Kurzfassung der Arbeitssitzungen, chronologisch. Versionen im Überblick: `CHANG
     Tests auf `node --test`, CI, Hooks, vier Skills, vier Subagenten, Security-Baseline.
     Auftrag: `docs/agent-setup.md`.
 
+33. **Sicherheit und SC 5.0** (2026-12-20): Funde der Baseline behoben, Tastatur-Hook entfernt,
+    Einstellungsfenster, Passphrase und Aktionsliste der Telemetrie 5.0, persönliche Daten aus dem Repo.
+
 ## Praxistests ohne eigenen Eintrag
 
 - Praxistest v2.22 (Nutzer, 2026-12-03): F4 synchron ✓, Indikatoren ✓,
