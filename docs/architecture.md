@@ -130,7 +130,6 @@ sc-deck/
 │       ├── BoostWidget.jsx   NEU v2.23: Halten = Taste unten, Reserve-Balken
 │       ├── AnnunciatorBar.jsx NEU v2.22: Warnlampen-Reihe unter der PageNav
 │       ├── ToggleWidget.jsx  MUI-Switch; Tap-oder-Hold
-│       ├── DeckButton.jsx    (ungenutzt, Altbestand)
 │       └── StatusBar.jsx  Letzter Fehler + Game.log-Info (SHIP: …) +
 │                          manuelle Korrekturen + Dev-Theme-Wähler
 └── test/                  Unit- und UI-Tests, siehe docs/testing.md

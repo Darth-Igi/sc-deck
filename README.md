@@ -1,4 +1,4 @@
-# SC Deck v2.4 - Cockpit panels + Game.log tracking (React + Zustand + MUI)
+# SC Deck – Cockpit panels + Game.log tracking
 
 [![CI](https://github.com/Darth-Igi/sc-deck/actions/workflows/ci.yml/badge.svg)](https://github.com/Darth-Igi/sc-deck/actions/workflows/ci.yml)
 
@@ -8,11 +8,13 @@ configurable, ship-HUD-style interface.
 
 ## Setup
 
+Needs Node 22 or newer. The app itself runs on Windows only.
+
 ```bash
 npm install
 npm run dev     # development with hot reload
 npm start       # builds + launches the finished app
-npm test        # unit tests for the config validation
+npm test        # unit tests
 ```
 
 ## Production build (standalone .exe)
@@ -102,14 +104,51 @@ longer used in development mode.
 }
 ```
 
-- **`button`** - momentary key. **`toggle`** - additionally remembers a
-  local on/off state (an assumption only; the game does not report back).
-- `accent` (widget): custom accent color, e.g. `"#ff4d4d"`.
+Widget types (`type`), each with `id`, `label` and `keys` (names from
+`SCANCODES` in `scancodeSender.js`, e.g. `"LeftControl"`, `"F5"`, `"N"`):
+
+- **`button`** - momentary key.
+- **`toggle`** - additionally remembers an on/off state. The state is assumed
+  unless `telemetry` is set. `initial` is the state of a fresh ship. Holding
+  the toggle (600 ms) corrects the state without sending a key.
+- **`cycle`** - one key that steps through several states: `"states": ["1ST", "3RD"]`
+  (2-6 labels), `initial` is an index. Holding steps on without sending the key.
+- **`boost`** - the keys stay down while you hold the widget; shows the boost
+  reserve from the telemetry.
+
+Widget options:
+
+- `accent`: color role of the ship theme (`"danger"`, `"warn"`, `"active"` ...)
+  or a fixed CSS color, e.g. `"#ff4d4d"`.
+- `telemetry` (toggle): path of a live game value that overrides the assumed
+  state, e.g. `"vehicle.state.power.weapons"`, or
+  `{ "path": ..., "on": [values that count as on] }`. Without `keys` the toggle
+  becomes an indicator that only displays.
+- `count` (button): telemetry path (or up to 4) of a number shown on the
+  button, e.g. `"weapons.countermeasures.decoy.amount"`.
+- `global` (toggle, cycle): the state belongs to the player, not the ship, and
+  survives ship changes.
+- `onFoot`: keeps the widget usable while the telemetry says you are not
+  seated. All others are locked then.
+- `span` (button, panels with `columns`): width in columns, 1-6.
+- `spaceBefore`: extra gap above the widget.
+
+Panel options:
+
 - `columns` (panel): columns of the widget grid; also determines the
   relative panel width on the page.
 - `rows` (panel): column-wise layout instead - widgets flow top to bottom,
   a new column every `rows` widgets (power page: +1 / -1 / on-off stacked
   per system). Rows fill the panel height.
+- `columnWidth` (panels with `rows`): maximum column width in px (40-1000).
+- `gap` (panels with `columns`): space between widgets, 0-12 in units of 8 px
+  (default 2).
+- `stack`: `true` puts the panel below the previous one in the same column.
+- `weight`: width factor of the panel on the page (> 0, also below 1), instead
+  of the number of columns.
+
+More widget options:
+
 - `hold` (button): `{ "keys"?, "holdMs"?, "label"? }` - holding the button
   on the deck (600 ms) sends `hold.keys` (default: the button's keys) held
   down for `holdMs` (default 800, max 5000) - for game actions that trigger
@@ -128,6 +167,17 @@ longer used in development mode.
   action does nothing then - like SC, which remembers the subsystems across
   master power off/on.
 
+Optional `telemetry` section (off by default): `{ "enabled": true }` reads the
+live ship state from the game's local gRPC interface. `address` (default
+`127.0.0.1:2942`, local addresses only) and `exe` (path to `StarCitizen.exe`,
+default: next to Game.log) are optional. How to switch the interface on in the
+game: `docs/telemetry.md`.
+
+Optional `annunciators` section: a row of warning lamps from the telemetry,
+`{ "enabled": true, "lamps": ["pwr", { "key": "qdrv", "label": "QT" }] }`.
+Without `lamps` all ten are shown: `pwr`, `wpn`, `thr`, `shld`, `cool`, `qdrv`,
+`radr`, `prox`, `hit`, `misl`.
+
 Optional `input` section (all off by default):
 `{ "keyboard": true, "joystick": true, "debug": true, "actionmaps": null }`
 listens to physical keyboard input (low-level hook, listen-only; the deck's
@@ -145,8 +195,8 @@ With `"once": true` only the first trigger per ship counts. Leaving the ship
 keeps that per ship, a fresh ship or the manual reset clears it. Flight
 Ready does not use it: SC accepts it again and again.
 
-The config is **validated** on load (structure, key names against the
-nut.js Key enum, duplicate IDs). Errors appear as an on-screen message with
+The config is **validated** on load (structure, key names against
+`SCANCODES`, duplicate IDs). Errors appear as an on-screen message with
 the file path - not only when a key is pressed in the middle of a game.
 
 ## Robustness
@@ -165,34 +215,36 @@ not arrive.
 
 ## Tests
 
-- `npm test` - unit tests for the config validation (Node, no framework).
-- `npm run test:ui` - headless render tests (requires Python + Playwright):
-  rendering, toggle dispatch, navigation, quit button, config error screen,
-  and hot reload (page + toggle state preserved).
+- `npm test` - unit tests with `node --test`: config validation, Game.log
+  parser, toggle logic, ship themes, scancodes, physical input, telemetry.
+- `npm run test:ui` - builds the renderer and runs all Playwright suites
+  headless (needs Python and `pip install playwright` +
+  `python -m playwright install chromium`): rendering, config hot reload, game
+  events, telemetry, cycle widget, boost and countermeasures.
 
-## Next steps
+Both run on every push (GitHub Actions). Details: `docs/testing.md` (German).
+Planned features: `docs/backlog.md`.
 
-- Power triangle / sliders with coupled values as a dedicated widget
-- In-app form-based edit mode instead of hand-editing JSON
-- Long press on a toggle: correct the state without sending a key
+## Game.log tracking: automatic toggle reset per ship
 
-## Game.log tracking (v2.4): automatic toggle reset per ship
-
-Star Citizen has no API to read component states (lights, power, ...), but
-it writes events to a local `Game.log`. SC Deck can tail that file and use
+Without the telemetry, component states (lights, power, ...) cannot be read, but
+Star Citizen writes events to a local `Game.log`. SC Deck can tail that file and use
 it as an **event trigger** to keep the (locally assumed) toggle states from
 drifting:
 
-- **Standing up / re-entering the same ship**: no reset - interior zone
-  entries carry a unique spawn instance ID, and the same ID means the same
-  ship with unchanged state.
-- **Boarding a different ship** (also: the same model freshly claimed or
-  respawned - it gets a new instance ID): toggles reset to their `initial`
-  values, or are restored from what the deck remembers about that instance.
+- **Boarding and leaving** are recognized by the ship's chat channel ("You have
+  joined channel ..."). This needs the **English** game client.
+- **Standing up from the pilot seat**: no reset.
+- **Leaving the ship**: its toggle states are remembered and restored when you
+  board the same ship again. Every ship has its own states.
+- **Freshly retrieved ship** (ASOP terminal): toggles start with their
+  `initial` values.
 - **Your ship gets destroyed / you die / the game restarts**: reset.
 - **Limitation**: powering the ship off while staying inside it is NOT
-  logged and cannot be detected - correct such drift manually (the store
-  already has `setToggleState` for a future long-press).
+  logged. Correct such drift by holding the toggle (600 ms), or all at once with
+  the **⟲** button (hold).
+
+The ship also selects the look of the deck (ship themes).
 
 Enable it in `config.json`:
 
@@ -216,6 +268,6 @@ Enable it in `config.json`:
   affected pattern in the config (hot reload applies it immediately, no
   restart needed).
 
-The status bar shows the tracked ship (`SHIP: AEGS_Gladius`), reset events,
+The status bar shows the tracked ship (`SHIP: ...`), reset events,
 and `GAME.LOG NOT FOUND` if the file is missing (game not running or wrong
 path).

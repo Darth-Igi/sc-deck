@@ -1,7 +1,7 @@
 node_modules/
 dist/
 /release/
-.idea/workspace.xml
+/.idea/
 /design-examples/
 /Game.log
 /src/themes/assets/
