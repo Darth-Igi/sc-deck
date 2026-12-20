@@ -2,7 +2,7 @@
 // Kept free of Zustand/React so it can be unit-tested with plain Node
 // (test/telemetryShip.test.mjs).
 //
-// What the game reports (Handover 6d):
+// What the game reports (docs/telemetry.md):
 // - actor block always while spawned: locomotion (ON_FOOT / SEATED / ...),
 //   seat_name, crew_role (PILOT / CREW, blinks UNSPECIFIED once on sitting)
 // - vehicle block only while seated, 5-7 s after sitting down:
