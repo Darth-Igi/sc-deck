@@ -50,6 +50,9 @@ Zuordnung einer Aktion zu festen Zuständen mehrerer Toggles, etwa Flight Ready 
 **Master-Toggle**:
 Toggle, von dem andere per `requires` abhängen. Ist er aus, zeigen die abhängigen aus, behalten aber ihren eigenen Zustand.
 
+**Treffer**:
+Abfall von Schild oder Rumpf in der Telemetrie, den das Schild-Widget kurz aufblitzen lässt (docs/adr/0019). Abschalten der Schilde zählt nicht.
+
 **Telemetrie-Pfad**:
 Punktgetrennter Name eines Telemetrie-Werts, etwa `vehicle.state.power.weapons`.
 
@@ -76,6 +79,9 @@ _Avoid_: Skin
 
 **Slot**:
 Benannte Stelle im Default-Look, die ein Ship-Theme überschreiben kann.
+
+**Silhouette**:
+Draufsicht des Schiffs im Schild-Widget, Bug oben: eine **Grundform** (Jäger, Frachter, Großschiff, Bodenfahrzeug) oder die **Outline** eines Ship-Themes, beide als eigene Pfaddaten (docs/adr/0018).
 
 **Präfix-Auflösung**:
 Auswahl der Ship-Themes über die Wortanfänge des Klassennamens (`RSI`, `RSI_Constellation`); der längste Präfix gewinnt.

@@ -3,10 +3,15 @@
 Hier stehen der aktuelle Stand, offene Punkte und die nächsten Aufgaben, höchstens 80 Zeilen.
 Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
-## Stand (2026-12-20)
+## Stand (2026-12-22)
 
 - App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), lokal committet,
-  **im Spiel ungetestet**. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
+  **im Spiel nur teilweise getestet**. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
+- 2026-12-21: Schiffsdarstellung im Schild-Widget geplant und entschieden (Ideen aus SpoonerSystems, kein
+  fremder Code): docs/adr/0018 bis 0020, Spec und Reihenfolge in `docs/plan-schiffsdarstellung.md`,
+  Messwerte in `docs/telemetry.md` („Mitschnitt Kampf 5.0“). Noch kein Code dafür.
+- Behoben: `npm run telemetry:record`/`:actions` endeten bei Strg+C in der Passphrase-Abfrage mit
+  „unsettled top-level await“ und ohne Mitschnitt.
 - Inhalt des Umbaus:
   - Sicherheitsfunde, Stand je Fund in `docs/security-review-2026-12.md`; Electron 45
   - Einstellungsfenster (⚙ halten) für Game.log-Pfad, Spielername, Passphrase (docs/adr/0014)
@@ -15,9 +20,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   - Vollbild-Fix, neue Widgets Gauge, Schild, Quantum, Segment-Toggle, automatischer Seitenwechsel
     (docs/adr/0017). Die `config.json` ist darauf umgestellt, die alte liegt lokal als
     `config.json.backup-2026-12-20`.
-- Zuletzt grün: 429 Unit-Tests, 9 UI-Suiten. Der Main-Prozess lief gegen einen nachgebauten Spielserver.
+- Zuletzt grün: 434 Unit-Tests (2026-12-22), 9 UI-Suiten (2026-12-20). Der Main-Prozess lief gegen einen nachgebauten Spielserver.
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
-- `docs/agent-setup.md` hat eine uncommittete Änderung des Nutzers (nur Leerzeichen): nicht mitcommitten.
 
 ## 1. Zuerst: Test im Spiel (Nutzer)
 
@@ -47,8 +51,13 @@ Die Aktionsliste in `recordings/` entstand im Hauptmenü. Ob die Aktionen im Sch
   Empfehlung: so lassen. Änderungen an beiden Punkten betreffen `test/triggerAction.test.js`.
 - [ ] Version 2.24.0 freigeben (Skill `release`, `CHANGELOG.md` hat noch keinen Eintrag).
 
+- [ ] Mitschnitt mit einem großen Schiff (z. B. Constellation): Treffer von vorne, hinten, links, rechts,
+  je eine Marke (Notiz + Enter). Klärt Anzahl und Reihenfolge der Schildseiten. Dabei Lichter schalten.
+
 ## 3. Nächste Aufgaben für den Agenten
 
+- [ ] **Schiffsdarstellung umsetzen** nach `docs/plan-schiffsdarstellung.md`, Abschnitt 5: Vorher-Bilder,
+  `test-author`, Umsetzung, Doku, Plan-Datei löschen, `verifier`. Danach Spieltest durch den Nutzer.
 - [ ] Fehler aus dem Spieltest beheben, Entscheidungen aus Abschnitt 2 umsetzen.
 - [ ] Schiffserkennung mit der ersten 5.0-`Game.log` prüfen, in der geflogen wurde (Skill `sc-patch-drift`).
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.

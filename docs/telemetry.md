@@ -16,7 +16,8 @@ github.com/Purzifal/sc_make_proto.
   = `UNAUTHENTICATED` → Status `unauthorized`, neuer Versuch erst nach 30 s, weil das Spiel nach
   mehreren Fehlversuchen kurz alle Aufrufe sperrt.
 - **`npm run telemetry:actions`** (`scripts/telemetry-actions.mjs`): listet die auslösbaren Aktionen
-  (`ListTriggerableActions`), löst nichts aus. Passphrase per unsichtbarer Eingabe oder
+  (`ListTriggerableActions`), löst nichts aus. Passphrase (für beide Skripte, `scripts/telemetry-cli.mjs`;
+  Strg+C oder Eingabeende brechen mit Meldung ab) per unsichtbarer Eingabe oder
   `SC_TELEMETRY_PASSPHRASE`. Ausgabe in `recordings/`.
 - **Persönliche Felder** (Spielername, aUEC, CrimeStat, Standort, Auftrag, Debug-Block mit Shard) gehen
   nie an den Renderer (`leafPathsOf`) und werden vor dem Speichern aus Mitschnitten entfernt
@@ -298,13 +299,32 @@ Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
 - **Optionale Felder** (`OPTIONAL_PATHS`): Fehlen Schilde, Rumpf, QT-Fuel, Master Mode oder Quantum-Daten im
   Frame, ist der Wert sofort unbekannt statt 0. Sonst zeigte ein Schiff ohne Quantum-Tank 0 %.
 - **Rundung:** Spool und Kalibrierung werden abgerundet, READY erscheint also nie zu früh.
-- **Schildseiten:** `shields.faces` wird zu `.0` bis `.3` (vorne, hinten, links, rechts); 1 Eintrag = Blase.
+- **Schildseiten:** `shields.faces` wird zu `.0` bis `.3` (vorne, hinten, links, rechts, angenommen und
+  ungeprüft); 1 Eintrag = Blase.
 - **Phasen** (`src/quantum.js`): Aus `IDLE` werden anhand von Master Mode, Spool und Kalibrierung `standby`,
   `spooling`, `spooled` (kein Ziel), `calibrating` und `ready`. Antippen wirkt nur bei `ready`, `aligning`
   und `traveling`. `aligning` zählt mit, weil das Schema das Feld als „Spooling and calibrating“ beschreibt,
   das StarDeck-Plugin es aber als gestarteten Sprung deutet; im Spiel zu prüfen.
 - **Seitenwechsel** (`src/autoPage.js`): folgt `actor.state.operator_mode`, sendet nichts.
 - Quelle: github.com/cig-oss/sc-stardeck-plugin. Nur Feldbedeutung übernommen, kein Code und keine Icons.
+
+## Mitschnitt Kampf 5.0 (2026-12-21)
+
+`recordings/2026-12-21-21-37-43` (gitignored), 5.0.205.33738, Kruger L-21 Wolf und Crusader Spirit, ~19 Hz.
+Grundlage für die Schiffsdarstellung (docs/adr/0018 bis 0020).
+
+- **Schilde:** `level` und `faces[]` in 0..1, kein Rauschen. Beide Schiffe melden **eine** Fläche
+  (`level == faces[0]`). Anzahl und Reihenfolge bei größeren Schiffen sind ungeprüft. Leeres Schild fehlt
+  im Frame (proto3), der Differ liefert trotzdem 0.
+- **Treffer:** Sprung im nächsten Frame, kleinster −0,031. Nachladen linear, ~4 s von 0 auf 1 nach ~10 s
+  Pause, kalt 7–13 s, nach Quantum 1,3–1,6 s. `annunciators.shld` meldet NOMINAL schon bei 26 %;
+  `annunciators.hit` blinkt auch ohne Abfall.
+- **NAV-Modus:** `power.shield_generators`/`shield_emitters` gehen auf false, das Schild sinkt mit höchstens
+  −0,021 je Frame in ~6 s auf 0 und bleibt dort bis zurück in SCM.
+- **Rumpf:** `vehicle.state.health` 0..1, ein Gesamtwert, Treffer −0,011 bis −0,109, keine Reparatur
+  gesehen. Ein Crash durch Frame-Drops: 1,0 → 0,099 in einem Frame, danach kein Fahrzeugblock mehr.
+- **Fahrwerk** wie 4.10. **Lichter** im Mitschnitt nicht geschaltet, für 5.0 ungeprüft.
+- **Kein Feld für Schiffsgröße oder Rolle**, nur `type` (SPACESHIP, GROUND, GRAVLEV, BOAT) und `class_name`.
 
 ## Risiken
 
