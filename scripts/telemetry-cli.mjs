@@ -42,17 +42,31 @@ function defaultExe() {
  * Passphrase of the game options: SC_TELEMETRY_PASSPHRASE or a hidden prompt.
  * Deliberately no command line option - it would end up in the shell history.
  */
-export async function readPassphrase() {
-  let value = process.env.SC_TELEMETRY_PASSPHRASE;
-  if (value === undefined && process.stdin.isTTY) {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+export async function readPassphrase({ env = process.env, input = process.stdin, output = process.stdout } = {}) {
+  let value = env.SC_TELEMETRY_PASSPHRASE;
+  if (value === undefined && input.isTTY) {
+    const rl = readline.createInterface({ input, output, terminal: true });
     const prompt = "Telemetrie-Passphrase (Eingabe bleibt unsichtbar, leer = ohne): ";
+    // Ctrl+C or the end of the input would otherwise leave the promise open:
+    // Node then ends with "unsettled top-level await" and nothing is recorded.
     value = await new Promise((resolve) => {
-      rl.question(prompt, resolve);
+      let answered = false;
+      rl.question(prompt, (answer) => {
+        answered = true;
+        resolve(answer);
+      });
       rl._writeToOutput = () => {}; // no echo
+      rl.on("SIGINT", () => rl.close());
+      rl.on("close", () => {
+        if (!answered) resolve(undefined);
+      });
     });
     rl.close();
-    console.log();
+    output.write("\n");
+    if (value === undefined) {
+      console.error("Abgebrochen: keine Passphrase eingegeben (oder SC_TELEMETRY_PASSPHRASE setzen).");
+      process.exit(1);
+    }
   }
   value = (value ?? "").trim();
   if (!value) return null;

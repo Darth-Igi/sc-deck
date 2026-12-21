@@ -80,6 +80,8 @@ test/
 │                             Aufnahme, Client gegen echten gRPC-Server
 ├── telemetryBinding.test.mjs NEU v2.18: 10 Unit-Tests live/pending/Sync
 ├── telemetryShip.test.mjs    NEU v2.19: 7 Unit-Tests Sitz/Schiff/Theme
+├── telemetryCli.test.mjs     Passphrase-Abfrage der Telemetrie-Skripte
+│                             (Antwort, Umgebung, Abbruch)
 ├── annunciators.test.mjs     NEU v2.22: 3 Unit-Tests Lampenliste/-zustände
 ├── displayValues.test.mjs    NEU v2.23: 3 Unit-Tests Boost + Bestände
 ├── fixtures/telemetry/       NEU v2.18: Aurora-Mitschnitt (543 Frames,
