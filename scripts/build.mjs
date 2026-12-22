@@ -87,6 +87,19 @@ if (!has("--skip-tests")) {
 
 // ---- 3. Renderer ----------------------------------------------------------
 heading("Building the renderer (Vite)");
+// Local logos and ship outlines (gitignored) are bundled into the renderer:
+// a package built here is for this user only, never to be passed on
+// (docs/known-limitations.md, docs/adr/0018).
+const localAssets = ["src/themes/assets", "src/ships/assets"].flatMap((dir) => {
+  const abs = path.join(root, dir);
+  return fs.existsSync(abs) ? fs.readdirSync(abs).filter((f) => f.endsWith(".svg")).map((f) => `${dir}/${f}`) : [];
+});
+if (localAssets.length) {
+  console.warn(
+    `    WARNING: ${localAssets.length} local logo/outline file(s) go into this package ` +
+      `(${localAssets.slice(0, 3).join(", ")}${localAssets.length > 3 ? ", ..." : ""}). Do not pass it on.`,
+  );
+}
 try {
   const { build: viteBuild } = await import("vite");
   await viteBuild({ configFile: path.join(root, "vite.config.js"), logLevel: "info" });

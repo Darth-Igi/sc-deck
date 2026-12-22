@@ -92,6 +92,17 @@ Matching case-insensitive, nur an `_`-Grenzen.
 - Selbst zeichnen, z. B. in Inkscape: Draufsicht, Bug oben, Umriss als ein Pfad mit `class="hull"`,
   Linien als Pfade mit `class="detail"`, danach „Transformationen anwenden“ und als einfaches SVG speichern.
 - Umrisse aus Spielmodellen gehören nicht ins Repo und werden nicht weitergegeben (EULA, Rechte von CIG).
+- **Konverter** aus einem 3D-Modell (GLB), eigener Code, liest jede GLB-Datei:
+  `npm run ship:svg -- <modell.glb> [KLASSE]` schreibt `src/ships/assets/<KLASSE>.svg`. Verfahren:
+  Projektion von oben in einen Tiefenpuffer, Silhouette als Umriss, sichtbare Kanten (Knick über `--crease`
+  Grad, Ränder) als Panel-Linien, dann zu langen Linien verbunden, kurze und doppelte entfernt
+  (`scripts/shipSvg.mjs`). Bei zu viel Pfaddaten wird der Umriss gröber und die kürzesten Linien fallen weg.
+  - Unruhig: `--min-line` erhöhen (Default 18) oder `--lines` senken (Default 900, 0 = nur Umriss).
+  - Falsch gedreht: `--nose -z|+z|-x|+x` (Richtung des Bugs in der Datei, Default `-z`).
+  - Störende Teile: `--list` zeigt die Knotennamen, `--hide <regex>` blendet sie samt Kindern aus
+    (Default: ausgefahrenes Fahrwerk ohne Klappen).
+  - Woher das Modell stammt, entscheidet und verantwortet der Nutzer (docs/adr/0018); der Agent entpackt
+    keine Spieldateien.
 - Hersteller: AEGS/ANVL/DRAK/KRIG Blöcke in eigener Breite, RSI und M80 schräg, CRUS/MISC/ORIG und die
   Constellation durchgehend. Geprüft nur per Screenshot, ohne Cockpit-Referenz für diese Balken.
 

@@ -11,6 +11,7 @@ Stack: Electron, React 18, Vite, Zustand, MUI, koffi (SendInput), gRPC-Telemetri
 - `npm run test:ui`: baut einmal, startet alle `test/*.test.py` (Playwright) und listet Fehlschläge am Ende; einzelne Suite: `python test/<datei>` mit `PYTHONIOENCODING=utf-8`
 - `npm run dist:dir`: gepackte App in `release/win-unpacked`, ohne Tests
 - `npm run telemetry:record`: Telemetrie-Mitschnitt nach `recordings/`; `telemetry:actions`: auslösbare Spielaktionen (Windows, laufendes Spiel)
+- `npm run ship:svg -- <modell.glb> [KLASSE]`: lokaler Schiffsumriss nach `src/ships/assets/` (docs/ship-themes.md)
 
 ## Modulkarte
 
@@ -27,7 +28,7 @@ Main (Repo-Root, CommonJS):
 - `actionmaps.js` (pur): `actionmaps.xml` → Bindings je Aktion
 - `telemetrySchema.js` (pur): Schema aus `StarCitizen.exe`
 - `telemetry.js` (pur): gRPC-Client mit Reconnect, Frames → flache Pfade
-- `scripts/build.mjs`: Packaging (`npm run dist*`); `scripts/test-ui.mjs`: UI-Suiten; `scripts/telemetry-record.mjs`: Mitschnitt
+- `scripts/build.mjs`: Packaging (`npm run dist*`); `scripts/test-ui.mjs`: UI-Suiten; `scripts/telemetry-record.mjs`: Mitschnitt; `scripts/ship-svg.mjs` mit `shipSvg.mjs` (pur): GLB → SVG
 
 Renderer (`src/`, ES-Module):
 

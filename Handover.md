@@ -7,9 +7,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 - App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), lokal committet,
   **im Spiel nur teilweise getestet**. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
-- 2026-12-21: Schiffsdarstellung im Schild-Widget geplant und entschieden (Ideen aus SpoonerSystems, kein
-  fremder Code): docs/adr/0018 bis 0020, Spec und Reihenfolge in `docs/plan-schiffsdarstellung.md`,
-  Messwerte in `docs/telemetry.md` („Mitschnitt Kampf 5.0“). Noch kein Code dafür.
+- 2026-12-22: Schiffsdarstellung im Schild-Widget gebaut (docs/adr/0018 bis 0020, Verhalten in
+  `docs/telemetry.md`, Silhouetten und Konverter `npm run ship:svg` in `docs/ship-themes.md`). Kommt in
+  2.24.0. Ungeprüft im Spiel und auf dem Xeneon.
 - Behoben: `npm run telemetry:record`/`:actions` endeten bei Strg+C in der Passphrase-Abfrage mit
   „unsettled top-level await“ und ohne Mitschnitt.
 - Inhalt des Umbaus:
@@ -20,7 +20,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   - Vollbild-Fix, neue Widgets Gauge, Schild, Quantum, Segment-Toggle, automatischer Seitenwechsel
     (docs/adr/0017). Die `config.json` ist darauf umgestellt, die alte liegt lokal als
     `config.json.backup-2026-12-20`.
-- Zuletzt grün: 434 Unit-Tests (2026-12-22), 9 UI-Suiten (2026-12-20). Der Main-Prozess lief gegen einen nachgebauten Spielserver.
+- Zuletzt grün: 580 Unit-Tests, 10 UI-Suiten (2026-12-22). Der Main-Prozess lief gegen einen nachgebauten Spielserver.
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. Zuerst: Test im Spiel (Nutzer)
@@ -37,6 +37,10 @@ starten, Pfad und Passphrase eintragen. Die Statusleiste zeigt dann `TELEMETRY: 
 - [ ] Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
 - [ ] Ein- und aussteigen, Schiff wechseln: Die `Game.log` davon braucht der Agent für Abschnitt 3.
 - [ ] Einmal mit `"telemetry": { "enabled": false }`: Alles läuft über Tasten.
+- [ ] Schiffsdarstellung: Schildtreffer blitzen, NAV/Quantum zeigt „OFF“ ohne Blitz, Bogen wächst beim
+  Nachladen bis 100 %; Rumpf-Füllstand und Farbe passen zum MFD, Verlust läuft sichtbar ab; Fahrwerk beim
+  Landen; Lichtkegel (in 5.0 ungeprüft); Lesbarkeit auf dem Xeneon.
+- [ ] Ein Schiff exportieren (`npm run ship:svg`, docs/ship-themes.md) und Linienfilter einstellen.
 - [ ] `npm run dist` und die gepackte App: Die alte Config wird als `config.json.backup-…` gesichert und ersetzt.
 
 Die Aktionsliste in `recordings/` entstand im Hauptmenü. Ob die Aktionen im Schiff wirken, ist offen.
@@ -56,10 +60,6 @@ Die Aktionsliste in `recordings/` entstand im Hauptmenü. Ob die Aktionen im Sch
 
 ## 3. Nächste Aufgaben für den Agenten
 
-- [ ] **Schiffsdarstellung umsetzen** nach `docs/plan-schiffsdarstellung.md`, Abschnitt 6 (2026-12-22
-  ergänzt: Schildbögen statt Pulsieren, Rumpf-Füllstand, lokale Umrisse in `src/ships/assets/`, Konverter
-  GLB → SVG). Kommt in 2.24.0. Widget, Store, Silhouetten und lokale Umrisse sind fertig (2026-12-22);
-  offen: Konverter (Plan Abschnitt 5), danach Plan-Datei löschen. Danach Spieltest durch den Nutzer.
 - [ ] Fehler aus dem Spieltest beheben, Entscheidungen aus Abschnitt 2 umsetzen.
 - [ ] Schiffserkennung mit der ersten 5.0-`Game.log` prüfen, in der geflogen wurde (Skill `sc-patch-drift`).
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.

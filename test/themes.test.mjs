@@ -228,7 +228,7 @@ test("font scale is a positive number in every theme", () => {
   }
 });
 
-// ---- ship view (docs/plan-schiffsdarstellung.md, sections 1 and 3) ----
+// ---- ship view (docs/adr/0018, docs/ship-themes.md) ----
 
 test("default theme: shield and silhouette slots of the ship view", () => {
   assert.deepStrictEqual(

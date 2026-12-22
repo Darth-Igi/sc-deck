@@ -63,6 +63,20 @@ Neu und bewusst hingenommen: Die Telemetrie-Passphrase geht an jedes Programm au
 - **Abhängigkeiten zur Laufzeit:** `npm audit --omit=dev` meldet 0 Funde (Electron siehe S6).
 - **Repo:** `package-lock.json` eingecheckt, keine Tokens oder Schlüssel gefunden, Workflow nur mit Leserechten.
 
+## Nachprüfung 2026-12-22: Schiffsdarstellung und Konverter
+
+Geprüft: Änderungen seit `ece8585` (Widget, lokale Umrisse, `npm run ship:svg`, drei neue Dev-Pakete).
+
+| Nr. | Schwere | Fund | Stand |
+| --- | --- | --- | --- |
+| S14 | mittel | Der Konverter las über `NodeIO.read()` jede `uri` aus Buffern und Bildern des Modells, auch `../`- und UNC-Pfade (SMB-Verbindung mit NTLM-Hash an einen fremden Host). | behoben: nur GLB mit eingebetteten Daten (`glbProblem`), gelesen per `readBinary`; Test `test/shipSecurity.test.mjs` |
+| S15 | niedrig | Ein lokal gebautes Paket enthält die lokalen Logos und Schiffsumrisse. | dokumentiert (`docs/known-limitations.md`), `scripts/build.mjs` warnt |
+| S16 | niedrig | `parseShipSvg` prüfte die Größe erst nach dem Parsen. | behoben: Texte über 1 Mio. Zeichen werden vorher abgelehnt; Test dazu |
+
+In Ordnung: Pfaddaten gehen nur als React-Attribute in den DOM (nur Pfadbefehle und Zahlen erlaubt), kein
+`innerHTML`, CSP unverändert. Neue Pakete (`@gltf-transform/core`/`extensions`, `meshoptimizer`, transitiv
+`property-graph`, `ktx-parse`): MIT, ohne Install-Skripte, nur dev, nicht im Paket.
+
 ## Offen
 
 - Löst eine auf das Deck-Fenster gezogene Datei eine Navigation aus? Nur unter Windows mit laufender App prüfbar.

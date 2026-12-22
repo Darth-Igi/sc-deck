@@ -1,7 +1,7 @@
 // Unit tests: node --test test/shipStatus.test.mjs
 // Ship view in the shield widget: hull, shield state, gear, lights, hit
 // detection (ADR 0019) and the shield arcs (ADR 0020).
-// Spec: docs/plan-schiffsdarstellung.md, section 1.
+// Spec: docs/adr/0019, docs/adr/0020, docs/telemetry.md ("Schiffsdarstellung").
 import { test } from "node:test";
 import assert from "assert";
 // Loaded per test, so every test is red on its own while the module is missing

@@ -65,7 +65,7 @@ with sync_playwright() as p:
     page.locator('[aria-label="Next page"]').dispatch_event("pointerdown")
     quantum.wait_for()
 
-    # ship view in the shield widget (docs/plan-schiffsdarstellung.md, section 4)
+    # ship view in the shield widget (docs/adr/0018 to 0020)
     shield = page.locator("[data-shield]")
     # an attribute on the widget or its first element that has it; per-face attributes left out
     def sattr(name):

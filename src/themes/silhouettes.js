@@ -67,6 +67,8 @@ const PATH_DATA = /^[MmLlHhVvCcSsQqTtAaZz0-9eE.,\s+-]+$/;
 const MAX_HULL = 8;
 const MAX_DETAILS = 2000;
 const MAX_CHARS = 200000;
+// whole file, checked before any parsing (the regexes are not linear on odd input)
+export const MAX_SVG_CHARS = 1000000;
 
 function viewBoxOk(v) {
   if (typeof v !== "string") return false;
@@ -102,7 +104,7 @@ function attrsOf(tag) {
  * (scripts, styles, handlers) is ignored.
  */
 export function parseShipSvg(text) {
-  if (typeof text !== "string") return null;
+  if (typeof text !== "string" || text.length > MAX_SVG_CHARS) return null;
   const svgTag = text.match(/<svg\b[^>]*>/i);
   if (!svgTag) return null;
   const viewBox = attrsOf(svgTag[0]).viewBox;

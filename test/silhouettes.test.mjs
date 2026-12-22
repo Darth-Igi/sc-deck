@@ -1,7 +1,7 @@
 // Unit tests: node --test test/silhouettes.test.mjs
 // Ship silhouette in the shield widget: base shapes, outlines of ship themes,
 // local outlines from SVG files (ADR 0018).
-// Spec: docs/plan-schiffsdarstellung.md, section 1 (and section 3 for the themes).
+// Spec: docs/adr/0018, docs/ship-themes.md ("Silhouetten").
 import { test } from "node:test";
 import assert from "assert";
 import defaultTheme from "../src/themes/default.js";

@@ -22,8 +22,12 @@
   `[CSessionManager::RequestFrontEnd] Started` (Hauptmenü) stehen im Log;
   Absturz hinterlässt nichts (dann nur Prozess-Check `StarCitizen.exe`).
 - Chamfer-Formen: nur deckende Füllungen, kein Glow (siehe docs/ship-themes.md).
-- Logo-Dateien liegen nur lokal beim Nutzer (gitignored) – ein frischer
-  Clone baut, zeigt aber keine Logos.
+- Logo-Dateien und lokale Schiffsumrisse liegen nur lokal beim Nutzer (gitignored) – ein frischer
+  Clone baut, zeigt aber keine Logos und nur die eigenen Grundformen. Ein lokal gebautes Paket
+  (`npm run dist*`) enthält sie dagegen und ist nur für den eigenen Rechner; `scripts/build.mjs` warnt.
+- Der Konverter `npm run ship:svg` liest nur GLB-Dateien mit eingebetteten Daten; Modelle mit externen
+  Dateien (`.gltf` + `.bin`, `uri` in Buffern oder Bildern) lehnt er ab, damit ein fremdes Modell keine
+  anderen Dateien oder Netzfreigaben öffnen kann. Solche Modelle vorher z. B. mit Blender als GLB speichern.
 - Die Telemetrie-Passphrase geht unverschlüsselt an das Programm, das auf dem lokalen Port 2942 antwortet.
   Läuft das Spiel nicht, könnte ein fremdes lokales Programm den Port belegen und sie mitlesen. Das Protokoll
   des Spiels sieht keinen Gegenbeweis vor. Nach einem Verdacht im Spiel eine neue Passphrase erzeugen.
