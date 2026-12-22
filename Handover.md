@@ -56,8 +56,9 @@ Die Aktionsliste in `recordings/` entstand im Hauptmenü. Ob die Aktionen im Sch
 
 ## 3. Nächste Aufgaben für den Agenten
 
-- [ ] **Schiffsdarstellung umsetzen** nach `docs/plan-schiffsdarstellung.md`, Abschnitt 5: Vorher-Bilder,
-  `test-author`, Umsetzung, Doku, Plan-Datei löschen, `verifier`. Danach Spieltest durch den Nutzer.
+- [ ] **Schiffsdarstellung umsetzen** nach `docs/plan-schiffsdarstellung.md`, Abschnitt 6 (2026-12-22
+  ergänzt: Schildbögen statt Pulsieren, Rumpf-Füllstand, lokale Umrisse in `src/ships/assets/`, Konverter
+  GLB → SVG). Kommt in 2.24.0. Danach Spieltest durch den Nutzer.
 - [ ] Fehler aus dem Spieltest beheben, Entscheidungen aus Abschnitt 2 umsetzen.
 - [ ] Schiffserkennung mit der ersten 5.0-`Game.log` prüfen, in der geflogen wurde (Skill `sc-patch-drift`).
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.

@@ -1,17 +1,23 @@
 # Status-Regeln der Schiffsdarstellung
 
-- **Schild aus:** Generatoren `false` → Ring gedimmt, Text „OFF“ statt des fallenden Prozentwerts.
-- **Lädt nach:** Generatoren an (oder unbekannt) und Schild unter 100 % → der Ring pulsiert in der Farbe
-  seiner Stufe. Ein Theme kann über `shield.charging` eine eigene Farbe setzen.
-- **Rumpf:** drei Stufen mit den Schwellen der HULL-Gauge (unter 50 % beschädigt, unter 25 % kritisch),
-  die die Füllung der Silhouette färben.
-- **Kein Zustand „zerstört“.**
-- **Schildseiten:** 1 Fläche = Ring um das Schiff; 2 = vorne, hinten; 4 = vorne, hinten, links, rechts.
+- **Schildseiten:** je Fläche ein Bogen um das Schiff; 1 Fläche = ganzer Kreis, 2 = vorne, hinten; 4 =
+  vorne, hinten, links, rechts. Der Bogen schrumpft mit dem Wert zur Mitte seiner Seite, Farbe nach Stufe.
   Die Reihenfolge bei 2 und 4 ist ungeprüft (beide Schiffe im Mitschnitt hatten nur eine Fläche).
+- **Nachladen:** kein eigener Zustand. Der Bogen wächst mit dem Wert, ein kurzer Übergang glättet die
+  1-%-Schritte.
+- **Schild aus:** Generatoren `false` → Kreis gestrichelt und gedimmt, Text „OFF“ statt des fallenden
+  Prozentwerts, keine Alarmfarbe.
+- **Rumpf:** Die Silhouette füllt sich vom Heck aus mit `health`. Drei Stufen mit den Schwellen der
+  HULL-Gauge (unter 50 % beschädigt, unter 25 % kritisch) färben Füllung und Kontur; kritisch pulsiert die
+  Kontur langsam. Nach einem Rumpftreffer bleibt der verlorene Anteil etwa 1 s hell stehen und läuft dann ab.
+- **Kein Zustand „zerstört“.** Keine Färbung einzelner Teile: Die Telemetrie kennt nur einen Gesamtwert.
 
-Grund: Die Warnlampe `annunciators.shld` meldet NOMINAL schon bei 26 %, taugt also nicht für „voll“. Eine
-Zerstörung im Kampf wurde nie beobachtet; beim einzigen Totalausfall (Crash) verschwand der Fahrzeugblock,
-das Widget zeigt dann ohnehin „unbekannt“.
+Grund: Die Warnlampe `annunciators.shld` meldet NOMINAL schon bei 26 %, taugt also nicht für „voll“. Der
+Mitschnitt zeigt lineares Nachladen in ~4 s bei ~19 Hz, das wachsende Bogenstück zeigt es direkt; Pulsieren
+bleibt damit ein eindeutiges Signal für „Rumpf kritisch“. Eine Zerstörung im Kampf wurde nie beobachtet;
+beim einzigen Totalausfall (Crash) verschwand der Fahrzeugblock, das Widget zeigt dann ohnehin „unbekannt“.
 
-Alternativen: „lädt nach“ aus einem beobachteten Anstieg ableiten (flackert zwischen Treffern); eigene feste
-Nachlade-Farbe; stufenlose Mischfarbe für den Rumpf; „zerstört“ bei `health == 0` (ungeprüft).
+Alternativen: Ring pulsiert beim Nachladen, Slot `shield.charging` (erste Fassung 2026-12-21; doppelt zum
+wachsenden Bogen und pulsierte auch in der Pause nach einem Treffer, in der nichts nachlädt); „lädt nach“
+aus einem beobachteten Anstieg ableiten (flackert zwischen Treffern); Rumpf nur einfärben ohne Füllstand;
+stufenlose Mischfarbe für den Rumpf; „zerstört“ bei `health == 0` (ungeprüft).
