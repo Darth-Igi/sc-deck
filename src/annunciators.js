@@ -33,8 +33,11 @@ export function lampStateOf(values, key) {
   switch (v) {
     case "ANNUNCIATOR_STATE_OFF": return "off";
     case "ANNUNCIATOR_STATE_NOMINAL": return "nominal";
-    case "ANNUNCIATOR_STATE_MINOR_ON": return "minor";
-    case "ANNUNCIATOR_STATE_MAJOR_ON": return "major";
+    // 5.0 also flashes; the deck shows minor steady and lets major blink anyway
+    case "ANNUNCIATOR_STATE_MINOR_ON":
+    case "ANNUNCIATOR_STATE_MINOR_FLASHING": return "minor";
+    case "ANNUNCIATOR_STATE_MAJOR_ON":
+    case "ANNUNCIATOR_STATE_MAJOR_FLASHING": return "major";
     default: return "unknown"; // missing, null, UNSPECIFIED
   }
 }

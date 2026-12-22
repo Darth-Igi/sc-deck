@@ -35,6 +35,15 @@ test("lampStateOf: game values -> lamp states, missing = unknown", () => {
   assert.strictEqual(lampStateOf(null, "pwr"), "unknown");
 });
 
+test("lampStateOf: 5.0 flashing states -> minor / major", () => {
+  const values = {
+    [A + "hit"]: "ANNUNCIATOR_STATE_MAJOR_FLASHING",
+    [A + "shld"]: "ANNUNCIATOR_STATE_MINOR_FLASHING",
+  };
+  assert.strictEqual(lampStateOf(values, "hit"), "major");
+  assert.strictEqual(lampStateOf(values, "shld"), "minor");
+});
+
 test("config.json: lamp row enabled with all ten in cockpit order", () => {
   const cfg = JSON.parse(readFileSync(new URL("../config.json", import.meta.url), "utf-8"));
   assert.deepStrictEqual(lampsOf(cfg.annunciators).map((l) => l.key), ANNUNCIATOR_KEYS);

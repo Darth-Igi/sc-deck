@@ -243,7 +243,7 @@ with sync_playwright() as p:
 
     # ---- v2.22: indicators (telemetry, no keys) + warning lamp row ----
     cfg4 = {"telemetry": {"enabled": True},
-            "annunciators": {"enabled": True, "lamps": ["pwr", "shld", {"key": "qdrv", "label": "QT"}, "misl"]},
+            "annunciators": {"enabled": True, "lamps": ["pwr", "shld", {"key": "qdrv", "label": "QT"}, "misl", "hit"]},
             "pages": [{"id": "p", "title": "P", "panels": [{"id": "pm", "title": "POWER MANAGEMENT", "rows": 3, "widgets": [
                 {"type": "toggle", "id": "pwr-wpn", "label": "WPN", "keys": ["P"], "telemetry": P + "weapons"},
                 {"type": "toggle", "id": "pwr-radar", "label": "RADAR", "telemetry": P + "sensors", "initial": False},
@@ -268,7 +268,7 @@ with sync_playwright() as p:
     AN = "vehicle.state.annunciators."
 
     # lamp row: configured selection + custom label, unknown without data
-    assert p4.locator("[data-lamp]").count() == 4
+    assert p4.locator("[data-lamp]").count() == 5
     assert p4.locator("[data-lamp=qdrv]").inner_text() == "QT"
     assert lamp("pwr") == "unknown"
     tm4({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", AN + "pwr": "ANNUNCIATOR_STATE_NOMINAL",
@@ -276,6 +276,10 @@ with sync_playwright() as p:
          AN + "misl": "ANNUNCIATOR_STATE_MAJOR_ON", P + "sensors": True, P + "coolers": False})
     assert [lamp(k) for k in ("pwr", "shld", "qdrv", "misl")] == ["nominal", "minor", "off", "major"]
     assert p4.evaluate("getComputedStyle(document.querySelector('[data-lamp=misl]')).animationName") != "none", "major blinks"
+    # 5.0 schema: flashing states are minor / major, the HIT lamp lights up
+    tm4({AN + "hit": "ANNUNCIATOR_STATE_MAJOR_FLASHING", AN + "shld": "ANNUNCIATOR_STATE_MINOR_FLASHING"})
+    assert lamp("hit") == "major", lamp("hit")
+    assert lamp("shld") == "minor", lamp("shld")
 
     # indicators follow the game, a tap sends nothing and changes nothing
     assert on4("RADAR") and not on4("COOLER")

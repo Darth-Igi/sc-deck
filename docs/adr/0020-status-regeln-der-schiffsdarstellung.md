@@ -1,8 +1,10 @@
 # Status-Regeln der Schiffsdarstellung
 
-- **Schildseiten:** je Fläche ein Bogen um das Schiff; 1 Fläche = ganzer Kreis, 2 = vorne, hinten; 4 =
-  vorne, hinten, links, rechts. Der Bogen schrumpft mit dem Wert zur Mitte seiner Seite, Farbe nach Stufe.
-  Die Reihenfolge bei 2 und 4 ist ungeprüft (beide Schiffe im Mitschnitt hatten nur eine Fläche).
+- **Schildseiten:** je Fläche ein Bogen auf einem Kreis um das Schiff; 1 Fläche = ganzer Kreis,
+  2 = vorne, hinten; 4 = vorne, hinten, links, rechts. Der Bogen schrumpft mit dem Wert zur Mitte seiner Seite. Farbe: bis 40 %
+  gelb, bis 20 % rot (Grenzen inklusiv, Nutzer 2026-12-22); eine solche Seite behält ihre ganze Spanne als
+  dünne Linie in dieser Farbe.
+  Die Reihenfolge bei 4 ist ungeprüft (die Constellation meldet 4 Seiten, Zuordnung noch nicht gemessen).
 - **Nachladen:** kein eigener Zustand. Der Bogen wächst mit dem Wert, ein kurzer Übergang glättet die
   1-%-Schritte.
 - **Schild aus:** Generatoren `false` → Kreis gestrichelt und gedimmt, Text „OFF“ statt des fallenden

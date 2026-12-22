@@ -10,7 +10,8 @@ const DEPLOY = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_";
 
 export const HULL_WARN = 0.5;
 export const HULL_CRITICAL = 0.25;
-export const SHIELD_HIT_DROP = 0.025;
+// one 1 % step (telemetry.js rounds to 0.01): under fire a face falls in steps
+export const SHIELD_HIT_DROP = 0.01;
 export const HULL_HIT_DROP = 0.01;
 export const FLASH_MS = 600;
 export const HULL_LOSS_MS = 1000;
@@ -28,10 +29,13 @@ export function hullOf(values) {
   return { ratio, level: ratio < HULL_CRITICAL ? "critical" : ratio < HULL_WARN ? "damaged" : "ok" };
 }
 
-/** Color tier of a shield ratio: "ok" | "low" | "critical", null if unknown. */
+export const SHIELD_LOW = 0.4;
+export const SHIELD_CRITICAL = 0.2;
+
+/** Color tier of a shield ratio: "ok" | "low" | "critical" (limits inclusive), null if unknown. */
 export function shieldTierOf(ratio) {
   if (!isNumber(ratio)) return null;
-  return ratio <= 0 ? "critical" : ratio < 0.25 ? "low" : "ok";
+  return ratio <= SHIELD_CRITICAL ? "critical" : ratio <= SHIELD_LOW ? "low" : "ok";
 }
 
 /** "unknown" | "off" | "on" - switched off (NAV, quantum) is not shot down. */

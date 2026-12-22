@@ -302,9 +302,10 @@ Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
 - **Schildseiten:** `shields.faces` wird zu `.0` bis `.3` (vorne, hinten, links, rechts, angenommen und
   ungeprüft); 1 Eintrag = Blase.
 - **Schiffsdarstellung** im Schild-Widget (`src/shipStatus.js`, docs/adr/0018 bis 0020):
-  - Je Schildseite ein Bogen auf einer Ellipse um das Schiff (`arcPath`), der mit dem Wert zur Mitte der
-    Seite schrumpft und beim Nachladen wächst (Übergang 150 ms). Eine Seite unter 25 % behält ihre ganze
-    Spanne als dünne Linie in Alarmfarbe. Generatoren aus → Kreis gestrichelt, „OFF“.
+  - Je Schildseite ein Bogen auf einem Kreis um das Schiff (`arcPath`), der mit dem Wert zur Mitte der
+    Seite schrumpft und beim Nachladen wächst (Übergang 150 ms). Bis 40 % gelb, bis 20 % rot
+    (`shieldTierOf`); eine solche Seite behält ihre ganze Spanne als dünne Linie. Generatoren aus → Kreis
+    gestrichelt, „OFF“. Schild- und Rumpfwert stehen unten links und rechts.
   - Rumpf: Die Silhouette füllt sich vom Heck aus mit `health`; unter 50 % `warn`, unter 25 % `danger`
     mit pulsierender Kontur. Kein Zustand „zerstört“, keine Färbung einzelner Teile.
   - Treffer erkennt der Store (`trackHits`, Schwellen in docs/adr/0019): Seite bzw. Silhouette blitzen
@@ -330,6 +331,11 @@ Grundlage für die Schiffsdarstellung (docs/adr/0018 bis 0020).
 - **Treffer:** Sprung im nächsten Frame, kleinster −0,031. Nachladen linear, ~4 s von 0 auf 1 nach ~10 s
   Pause, kalt 7–13 s, nach Quantum 1,3–1,6 s. `annunciators.shld` meldet NOMINAL schon bei 26 %;
   `annunciators.hit` blinkt auch ohne Abfall.
+- **Mitschnitt 2026-12-22** (Constellation Andromeda, 4 Schildseiten): Unter Dauerbeschuss fällt eine Seite
+  um höchstens 0,003 je Frame (Trefferschwelle deshalb 0,01, docs/adr/0019). `annunciators.*` kennt in 5.0
+  auch `MINOR_FLASHING`/`MAJOR_FLASHING`; `hit` meldet nur `MAJOR_FLASHING` (das Deck zeigte die Lampe bis
+  zur Korrektur dunkel). `ifcs_esp.enabled` änderte sich nicht, weil ESP im Spiel nicht auf Ctrl+E lag.
+  „You have left the channel“ fehlt in der Game.log.
 - **NAV-Modus:** `power.shield_generators`/`shield_emitters` gehen auf false, das Schild sinkt mit höchstens
   −0,021 je Frame in ~6 s auf 0 und bleibt dort bis zurück in SCM.
 - **Rumpf:** `vehicle.state.health` 0..1, ein Gesamtwert, Treffer −0,011 bis −0,109, keine Reparatur

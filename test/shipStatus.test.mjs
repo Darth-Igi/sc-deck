@@ -33,7 +33,7 @@ test("constants: limits, hit drops and durations from the plan", async () => {
   const m = await load();
   assert.strictEqual(m.HULL_WARN, 0.5);
   assert.strictEqual(m.HULL_CRITICAL, 0.25);
-  assert.strictEqual(m.SHIELD_HIT_DROP, 0.025);
+  assert.strictEqual(m.SHIELD_HIT_DROP, 0.01);
   assert.strictEqual(m.HULL_HIT_DROP, 0.01);
   assert.strictEqual(m.FLASH_MS, 600);
   assert.strictEqual(m.HULL_LOSS_MS, 1000);
@@ -63,10 +63,12 @@ test("hullOf: null without a finite number", async () => {
 
 // ---- shieldTierOf ------------------------------------------------------------
 
-test("shieldTierOf: <= 0 critical, < 0.25 low, otherwise ok", async () => {
+test("shieldTierOf: <= 0.2 critical, <= 0.4 low, otherwise ok, limits inclusive", async () => {
   const { shieldTierOf } = await load();
   for (const [ratio, tier] of [
-    [-0.1, "critical"], [0, "critical"], [0.01, "low"], [0.24, "low"], [0.25, "ok"], [0.6, "ok"], [1, "ok"],
+    [-0.1, "critical"], [0, "critical"], [0.1, "critical"], [0.2, "critical"],
+    [0.21, "low"], [0.3, "low"], [0.4, "low"],
+    [0.41, "ok"], [0.6, "ok"], [1, "ok"],
   ]) assert.strictEqual(shieldTierOf(ratio), tier, String(ratio));
 });
 
@@ -158,9 +160,33 @@ test("trackHits: shield 0.70 -> 0.67 is a hit at now", async () => {
   assert.strictEqual(t.shieldHitAt, 100);
 });
 
-test("trackHits: shield 0.70 -> 0.68 is no hit", async () => {
+test("trackHits: shield 0.70 -> 0.69 is a hit (1 % step under fire)", async () => {
+  const t = await run([[ship({ [LEVEL]: 0.7 }), 0], [ship({ [LEVEL]: 0.69 }), 100]]);
+  assert.strictEqual(t.shieldHitAt, 100);
+});
+
+test("trackHits: shield 0.70 -> 0.68 is a hit", async () => {
   const t = await run([[ship({ [LEVEL]: 0.7 }), 0], [ship({ [LEVEL]: 0.68 }), 100]]);
+  assert.strictEqual(t.shieldHitAt, 100);
+});
+
+test("trackHits: shield 0.70 -> 0.70 is no hit", async () => {
+  const t = await run([[ship({ [LEVEL]: 0.7 }), 0], [ship({ [LEVEL]: 0.7, [HEALTH]: 0.5 }), 100]]);
   assert.strictEqual(t.shieldHitAt, null);
+});
+
+test("trackHits: shield 0.705 -> 0.70 (drop 0.005) is no hit", async () => {
+  const t = await run([[ship({ [LEVEL]: 0.705 }), 0], [ship({ [LEVEL]: 0.7 }), 100]]);
+  assert.strictEqual(t.shieldHitAt, null);
+});
+
+test("trackHits: shield falling in 1 % steps is a hit on every step", async () => {
+  const { initialHitTrack, trackHits } = await load();
+  let t = trackHits(initialHitTrack(), ship({ [LEVEL]: 0.6 }), 0);
+  t = trackHits(t, ship({ [LEVEL]: 0.59 }), 100);
+  assert.strictEqual(t.shieldHitAt, 100);
+  t = trackHits(t, ship({ [LEVEL]: 0.58 }), 200);
+  assert.strictEqual(t.shieldHitAt, 200);
 });
 
 test("trackHits: shield 0.53 -> 0.50 is a hit", async () => {
@@ -168,8 +194,8 @@ test("trackHits: shield 0.53 -> 0.50 is a hit", async () => {
   assert.strictEqual(t.shieldHitAt, 100);
 });
 
-test("trackHits: shield 1 -> 0.975 is a hit, the limit is inclusive", async () => {
-  const t = await run([[ship({ [LEVEL]: 1 }), 0], [ship({ [LEVEL]: 0.975 }), 100]]);
+test("trackHits: shield 1 -> 0.99 is a hit, the limit is inclusive", async () => {
+  const t = await run([[ship({ [LEVEL]: 1 }), 0], [ship({ [LEVEL]: 0.99 }), 100]]);
   assert.strictEqual(t.shieldHitAt, 100);
 });
 
@@ -189,6 +215,15 @@ test("trackHits: generators false with a drop is no hit", async () => {
     [ship({ [LEVEL]: 0.6, [GEN]: false }), 100],
   ]);
   assert.strictEqual(t.shieldHitAt, null);
+});
+
+test("trackHits: generators false with a 1 % drop is no hit", async () => {
+  const t = await run([
+    [ship({ [LEVEL]: 0.7, [FACE + 0]: 0.7, [GEN]: false }), 0],
+    [ship({ [LEVEL]: 0.69, [FACE + 0]: 0.69, [GEN]: false }), 100],
+  ]);
+  assert.strictEqual(t.shieldHitAt, null);
+  assert.deepStrictEqual(t.faceHitAt, [null, null, null, null]);
 });
 
 test("trackHits: generators false -> true with a drop is no hit", async () => {
@@ -220,6 +255,24 @@ test("trackHits: four faces, only face 2 drops -> only faceHitAt[2]", async () =
   ]);
   assert.deepStrictEqual(t.faceHitAt, [null, null, 100, null]);
   assert.strictEqual(t.shieldHitAt, null, "the level did not drop");
+});
+
+test("trackHits: face 2 drops 0.50 -> 0.49 -> only faceHitAt[2]", async () => {
+  const faces = (a, b, c, d) => ({ [FACE + 0]: a, [FACE + 1]: b, [FACE + 2]: c, [FACE + 3]: d });
+  const t = await run([
+    [ship({ [LEVEL]: 0.8, ...faces(0.9, 0.9, 0.5, 0.9) }), 0],
+    [ship({ [LEVEL]: 0.8, ...faces(0.9, 0.9, 0.49, 0.9) }), 100],
+  ]);
+  assert.deepStrictEqual(t.faceHitAt, [null, null, 100, null]);
+});
+
+test("trackHits: face 2 drops 0.505 -> 0.50 (0.005) is no hit", async () => {
+  const faces = (a, b, c, d) => ({ [FACE + 0]: a, [FACE + 1]: b, [FACE + 2]: c, [FACE + 3]: d });
+  const t = await run([
+    [ship({ [LEVEL]: 0.8, ...faces(0.9, 0.9, 0.505, 0.9) }), 0],
+    [ship({ [LEVEL]: 0.8, ...faces(0.9, 0.9, 0.5, 0.9) }), 100],
+  ]);
+  assert.deepStrictEqual(t.faceHitAt, [null, null, null, null]);
 });
 
 test("trackHits: a face drop with generators off is no hit", async () => {

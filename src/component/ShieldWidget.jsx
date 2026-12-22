@@ -14,10 +14,11 @@ import { LOCAL_OUTLINES } from "../ships";
 
 const W = 240;
 const H = 170;
-// shield arcs run on this ellipse, the ship sits inside
-const RING = { cx: W / 2, cy: H / 2, rx: 56, ry: 76 };
+// shield arcs run on this circle, the ship sits inside; texts in the corners below
+const R = 72;
+const RING = { cx: W / 2, cy: H / 2, rx: R, ry: R };
 // box of the silhouette
-const SHIP = { x: W / 2 - 36, y: 30, w: 72, h: 104 };
+const SHIP = { x: W / 2 - 34, y: 35, w: 68, h: 100 };
 const V = "vehicle.state.";
 
 // everything the view needs, joined to a string: a primitive keeps the
@@ -152,8 +153,10 @@ function ShipView({ widget, view, theme: t }) {
         )}
 
         {/* shields: thin track, then one arc per face */}
-        <ellipse
-          {...RING}
+        <circle
+          cx={RING.cx}
+          cy={RING.cy}
+          r={R}
           fill="none"
           stroke={state === "on" ? c(t.shield.track) : c(state === "off" ? t.shield.off : "textDim")}
           strokeWidth={state === "on" ? 1 : 1.5}
@@ -257,8 +260,7 @@ function Side({ align, label, value, color, theme: t }) {
     <Box
       sx={{
         position: "absolute",
-        top: "50%",
-        transform: "translateY(-50%)",
+        bottom: 0,
         [align]: 0,
         display: "flex",
         flexDirection: "column",

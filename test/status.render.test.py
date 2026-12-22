@@ -110,6 +110,43 @@ with sync_playwright() as p:
           return out; }""")
         assert not out, (where, out)
 
+    # the shield arcs lie on a circle: the rendered box of the arcs at ratio 1 is square
+    def ring_box():
+        return shield.locator("[data-face]").evaluate_all("""l => {
+          const bs = l.map(e => e.getBoundingClientRect()).filter(b => b.width && b.height);
+          if (!bs.length) return null;
+          return { l: Math.min(...bs.map(b => b.left)), t: Math.min(...bs.map(b => b.top)),
+                   r: Math.max(...bs.map(b => b.right)), b: Math.max(...bs.map(b => b.bottom)) }; }""")
+    def check_circle(where):
+        b = ring_box()
+        assert b, (where, "no arcs")
+        w, h = b["r"] - b["l"], b["b"] - b["t"]
+        assert abs(w - h) <= 1, (where, "ring is no circle", w, h)
+        return b
+    # no text of the widget lies on the ring's disk; shield and hull text below the center, left and right
+    def check_ring_text(where, b):
+        cx, cy = (b["l"] + b["r"]) / 2, (b["t"] + b["b"]) / 2
+        rad = max(b["r"] - b["l"], b["b"] - b["t"]) / 2
+        texts = shield.evaluate("""r => { const out = [];
+          const walk = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+          for (let n; (n = walk.nextNode());) {
+            if (!n.textContent.trim()) continue;
+            const range = document.createRange(); range.selectNodeContents(n);
+            const t = range.getBoundingClientRect();
+            if (t.width) out.push([n.textContent.trim(), t.left, t.top, t.right, t.bottom]);
+          }
+          return out; }""")
+        on_ring = []
+        for txt, l, t, r, bt in texts:
+            nx, ny = min(max(cx, l), r), min(max(cy, t), bt)  # nearest point of the text box to the center
+            if ((nx - cx) ** 2 + (ny - cy) ** 2) ** 0.5 < rad - 1:
+                on_ring.append(txt)
+        assert not on_ring, (where, "text on the ring", on_ring)
+        pct = [(l, t, r, bt) for txt, l, t, r, bt in texts if "%" in txt]
+        assert len(pct) >= 2, (where, texts)
+        assert all((t + bt) / 2 > cy for l, t, r, bt in pct), (where, "texts below the center", pct)
+        assert any(r < cx for l, t, r, bt in pct) and any(l > cx for l, t, r, bt in pct), (where, "left and right", pct)
+
     # without telemetry: "--" and no silhouette
     assert "--" in shield.inner_text()
     assert shield.evaluate("r => r.hasAttribute('data-silhouette') || !!r.querySelector('[data-silhouette]')") is False, \
@@ -217,6 +254,7 @@ with sync_playwright() as p:
     assert not active("data-hit"), "the first values of a ship are no hit"
     assert animated(), "critical hull: the contour pulses"
     full_arc = arc_length("all")
+    check_ring_text("Wolf, bubble", check_circle("Wolf, bubble"))
 
     # shield 0.7 -> 0.6 flashes and goes out; the arc is shorter than at 1.0
     send(one_face(0.7))
@@ -236,10 +274,24 @@ with sync_playwright() as p:
           V + "shields.faces.2": 1, V + "shields.faces.3": 1})
     page.wait_for_timeout(100)
     assert not active("data-hit"), "rising is no hit"
+    page.wait_for_timeout(300)  # arc transitions
+    check_ring_text("Wolf, four faces", check_circle("Wolf, four faces"))
     send({V + "shields.faces.2": 0.8})
     assert face_hits() == [["front", False], ["back", False], ["left", True], ["right", False]], face_hits()
     assert active("data-hit"), "the shield flashes on a face hit"
     wait_faces_off()
+    wait_off("data-hit")
+
+    # steady fire: face 0 falls in 1 % steps, every step is a hit, the flash ends ~600 ms after the last
+    send({V + "shields.faces.0": 0.6})
+    wait_faces_off()
+    send({V + "shields.faces.0": 0.59})
+    assert dict(face_hits())["front"], ("0.60 -> 0.59 is a hit", face_hits())
+    page.wait_for_timeout(300)
+    send({V + "shields.faces.0": 0.58})
+    page.wait_for_timeout(400)  # 700 ms after the first step, 400 ms after the last
+    assert dict(face_hits())["front"], ("still flashing after the last 1 % step", face_hits())
+    wait_faces_off(1000)
     wait_off("data-hit")
 
     # generators off and a drop: no hit, "OFF", dashed circle
