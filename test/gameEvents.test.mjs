@@ -11,6 +11,8 @@ import {
   restoreSnapshot,
   mergeRemembered,
 } from "../src/gameEvents.js";
+// namespace import: new exports (docs/adr/0021) fail per test, not the whole file
+import * as ge from "../src/gameEvents.js";
 
 const pages = [
   {
@@ -200,6 +202,7 @@ test("snapshot round trip within the same session restores ship, toggles and mem
     currentVehicleName: "Origin M80",
     toggleStates: { lights: true, wpn: false },
     vehicleMemory: { "AEGS_Sabre:P": { lights: true, wpn: true } },
+    seatVehicleKey: null, // docs/adr/0021: always part of the restored state
   });
 });
 
@@ -295,4 +298,147 @@ test("cycles: snapshot round trip keeps the index", () => {
   const up = restoreSnapshot(snap, { session: "s", line: 9 }, cyclePages);
   assert.deepStrictEqual(up.toggleStates, { lights: true, hud: 1, cam: 2 });
   assert.deepStrictEqual(up.vehicleMemory, { "A:P": { hud: 1 } });
+});
+
+// ---- docs/adr/0021: with telemetry the seat decides the ship ----
+const seatPrev = (over = {}) => ({
+  toggleStates: { lights: true, wpn: false }, // user flipped both
+  seatVehicleKey: null,
+  vehicleMemory: {},
+  ...over,
+});
+const INITIAL = { lights: false, wpn: true };
+
+test("applySeatChange: same key changes nothing", () => {
+  assert.strictEqual(ge.applySeatChange(seatPrev(), null, pages), null);
+  assert.strictEqual(ge.applySeatChange(seatPrev({ seatVehicleKey: "seat:A" }), "seat:A", pages), null);
+});
+
+test("applySeatChange: first seat without memory keeps the current toggles", () => {
+  const up = ge.applySeatChange(seatPrev(), "seat:RSI_Constellation_Andromeda_GS", pages);
+  assert.strictEqual(up.seatVehicleKey, "seat:RSI_Constellation_Andromeda_GS");
+  assert.deepStrictEqual(up.toggleStates, { lights: true, wpn: false });
+  assert.deepStrictEqual(up.vehicleMemory, {}, "no previous ship, nothing to remember");
+});
+
+test("applySeatChange: standing up remembers the ship and shows initial", () => {
+  const up = ge.applySeatChange(seatPrev({ seatVehicleKey: "seat:A" }), null, pages);
+  assert.strictEqual(up.seatVehicleKey, null);
+  assert.deepStrictEqual(up.toggleStates, INITIAL);
+  assert.deepStrictEqual(up.vehicleMemory, { "seat:A": { lights: true, wpn: false } });
+});
+
+test("applySeatChange: sitting down in a remembered ship restores it", () => {
+  const prev = seatPrev({ toggleStates: INITIAL, vehicleMemory: { "seat:A": { lights: true, wpn: false, gone: true } } });
+  const up = ge.applySeatChange(prev, "seat:A", pages);
+  assert.strictEqual(up.seatVehicleKey, "seat:A");
+  assert.deepStrictEqual(up.toggleStates, mergeRemembered(pages, { lights: true, wpn: false, gone: true }));
+  assert.deepStrictEqual(up.toggleStates, { lights: true, wpn: false });
+});
+
+test("applySeatChange: ship to unknown ship remembers the old one and shows initial", () => {
+  const up = ge.applySeatChange(seatPrev({ seatVehicleKey: "seat:A" }), "seat:B", pages);
+  assert.strictEqual(up.seatVehicleKey, "seat:B");
+  assert.deepStrictEqual(up.toggleStates, INITIAL);
+  assert.deepStrictEqual(up.vehicleMemory["seat:A"], { lights: true, wpn: false });
+});
+
+test("applySeatChange: ship to remembered ship swaps the states", () => {
+  const prev = seatPrev({ seatVehicleKey: "seat:A", vehicleMemory: { "B:P": { lights: false, wpn: false } } });
+  const up = ge.applySeatChange(prev, "B:P", pages);
+  assert.deepStrictEqual(up.toggleStates, { lights: false, wpn: false });
+  assert.deepStrictEqual(up.vehicleMemory, { "B:P": { lights: false, wpn: false }, "seat:A": { lights: true, wpn: false } });
+});
+
+test("applySeatChange: remembered state is a copy and prev stays untouched", () => {
+  const prev = seatPrev({ seatVehicleKey: "seat:A", vehicleMemory: { "seat:B": { lights: false } } });
+  const before = JSON.parse(JSON.stringify(prev));
+  const up = ge.applySeatChange(prev, null, pages);
+  assert.deepStrictEqual(prev, before, "prev not mutated");
+  assert.notStrictEqual(up.vehicleMemory, prev.vehicleMemory);
+  assert.notStrictEqual(up.vehicleMemory["seat:A"], prev.toggleStates);
+  assert.deepStrictEqual(up.vehicleMemory["seat:B"], { lights: false }, "other ships stay remembered");
+});
+
+test("applySeatChange: global widgets keep their value in every case", () => {
+  const gPages = JSON.parse(JSON.stringify(cyclePages));
+  gPages[0].panels[0].widgets[1].global = true; // hud = camera view
+  const cur = { lights: true, hud: 1, cam: 0 };
+  const mem = { "seat:B": { lights: false, hud: 0, cam: 1 } };
+  // stand up -> initial, view stays
+  assert.deepStrictEqual(
+    ge.applySeatChange({ toggleStates: cur, seatVehicleKey: "seat:A", vehicleMemory: {} }, null, gPages).toggleStates,
+    { lights: false, hud: 1, cam: 2 });
+  // remembered ship -> its state, view stays
+  assert.deepStrictEqual(
+    ge.applySeatChange({ toggleStates: cur, seatVehicleKey: null, vehicleMemory: mem }, "seat:B", gPages).toggleStates,
+    { lights: false, hud: 1, cam: 1 });
+  // unknown ship after another ship -> initial, view stays
+  assert.deepStrictEqual(
+    ge.applySeatChange({ toggleStates: cur, seatVehicleKey: "seat:A", vehicleMemory: {} }, "seat:C", gPages).toggleStates,
+    { lights: false, hud: 1, cam: 2 });
+  // first seat, nothing remembered -> unchanged
+  assert.deepStrictEqual(
+    ge.applySeatChange({ toggleStates: cur, seatVehicleKey: null, vehicleMemory: {} }, "seat:C", gPages).toggleStates, cur);
+});
+
+const ANDROMEDA = {
+  type: "vehicle-changed", vehicleId: "RSI_Constellation_Mk_IV_Andromeda:TestPilot",
+  vehicleClass: "RSI_Constellation_Mk_IV_Andromeda", shipName: "RSI Constellation Mk IV Andromeda",
+};
+
+test("seatMode: vehicle-changed only sets the Game.log ship, toggles untouched", () => {
+  const prev = { ...base(), vehicleMemory: { [ANDROMEDA.vehicleId]: { lights: false, wpn: false } } };
+  const up = applyGameEvent(prev, ANDROMEDA, pages, { seatMode: true });
+  assert.strictEqual(up.toggleStates, undefined, "the seat decides the toggles");
+  assert.strictEqual(up.currentVehicleId, ANDROMEDA.vehicleId);
+  assert.strictEqual(up.currentVehicleClass, "RSI_Constellation_Mk_IV_Andromeda");
+  assert.strictEqual(up.currentVehicleName, "RSI Constellation Mk IV Andromeda");
+  assert.deepStrictEqual(up.vehicleMemory, { [ANDROMEDA.vehicleId]: { lights: false, wpn: false } },
+    "no memory entry for the previous Game.log ship, not fresh: memory kept");
+  assert.deepStrictEqual(Object.keys(up).sort(),
+    ["currentVehicleClass", "currentVehicleId", "currentVehicleName", "vehicleMemory"]);
+});
+
+test("seatMode: fresh vehicle-changed drops the memory of that ship only", () => {
+  const prev = { ...base(), vehicleMemory: { [ANDROMEDA.vehicleId]: { lights: true }, "ORIG_M80:TestPilot": { lights: false } } };
+  const up = applyGameEvent(prev, { ...ANDROMEDA, fresh: true }, pages, { seatMode: true });
+  assert.strictEqual(up.toggleStates, undefined);
+  assert.deepStrictEqual(up.vehicleMemory, { "ORIG_M80:TestPilot": { lights: false } });
+});
+
+test("seatMode: vehicle-left of the current ship only clears the Game.log ship", () => {
+  const prev = { ...base(), currentVehicleClass: "AEGS_Gladius", currentVehicleName: "Aegis Gladius" };
+  const up = applyGameEvent(prev, { type: "vehicle-left", vehicleId: "AEGS_Gladius_1", vehicleClass: "AEGS_Gladius" }, pages, { seatMode: true });
+  assert.strictEqual(up.currentVehicleId, null);
+  assert.strictEqual(up.currentVehicleClass, null);
+  assert.strictEqual(up.currentVehicleName, null);
+  assert.strictEqual(up.toggleStates, undefined);
+  assert.ok(!up.vehicleMemory || !("AEGS_Gladius_1" in up.vehicleMemory), "nothing remembered");
+});
+
+test("seatMode: death, destruction, restart and foreign leave work as before", () => {
+  const o = { seatMode: true };
+  assert.deepStrictEqual(applyGameEvent(base(), { type: "player-killed" }, pages, o), applyGameEvent(base(), { type: "player-killed" }, pages));
+  const destroyed = { type: "vehicle-destroyed", vehicleId: "AEGS_Gladius_1", vehicleClass: "AEGS_Gladius", isCurrent: true };
+  assert.deepStrictEqual(applyGameEvent(base(), destroyed, pages, o), applyGameEvent(base(), destroyed, pages));
+  assert.deepStrictEqual(applyGameEvent(base(), { type: "session-reset" }, pages, o), applyGameEvent(base(), { type: "session-reset" }, pages));
+  assert.strictEqual(applyGameEvent(base(), { type: "vehicle-left", vehicleId: "OTHER" }, pages, o), null);
+});
+
+test("snapshot: seatVehicleKey round trip", () => {
+  const snap = JSON.parse(JSON.stringify(snapshotOf({ ...live(), seatVehicleKey: "seat:RSI_Constellation_Andromeda_GS" })));
+  assert.strictEqual(snap.seatVehicleKey, "seat:RSI_Constellation_Andromeda_GS");
+  assert.strictEqual(snap.version, 1, "SNAPSHOT_VERSION stays 1");
+  assert.strictEqual(restoreSnapshot(snap, ev(1), pages).seatVehicleKey, "seat:RSI_Constellation_Andromeda_GS");
+});
+
+test("snapshot: old snapshots and garbage give seatVehicleKey null", () => {
+  const old = snapshotOf(live());
+  delete old.seatVehicleKey;
+  const up = restoreSnapshot(old, ev(1), pages);
+  assert.ok(up, "old snapshot still restores");
+  assert.strictEqual(up.seatVehicleKey, null);
+  assert.strictEqual(restoreSnapshot({ ...snapshotOf(live()), seatVehicleKey: 42 }, ev(1), pages).seatVehicleKey, null);
+  assert.strictEqual(restoreSnapshot({ ...snapshotOf(live()), seatVehicleKey: { x: 1 } }, ev(1), pages).seatVehicleKey, null);
 });

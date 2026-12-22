@@ -70,6 +70,16 @@ github.com/Purzifal/sc_make_proto.
   Schiffsdaten (auch keine Türen). Remote-Turret-Sitz: Daten ja, aber
   **kein** `ENTER_SEAT`-Event. `crew_role` PILOT/CREW, flackert beim
   Hinsetzen einmal kurz auf UNSPECIFIED.
+- **5.0 (Mitschnitt 2026-12-22):** `vehicle.state.name` ist der Anzeigename („RSI Constellation Mk IV
+  Andromeda“, gleich dem Game.log-Kanal), `class_name` kann vom Log abweichen (`RSI_Constellation_Andromeda_GS`),
+  `seat_name` ist ein Item (`RSI_Constellation_GS_Pilot_SCItem_…`). Aufstehen: `ACTOR_LEAVE_SEAT` sofort,
+  Fahrzeugblock ~0,5 s später weg, `locomotion` meldet erst ~6 s später ON_FOOT.
+- **Sitz bestimmt das Schiff** (docs/adr/0021, `nextSeatState`/`seatShipOf` in `src/telemetryShip.js`,
+  `seatUpdate` in `src/store.js`): Phasen `unknown`, `none`, `boarding`, `seated`, `leaving`. Theme im Sitz
+  aus der Klasse, beim Hinsetzen schon aus dem Sitznamen, ab `ACTOR_LEAVE_SEAT` Default und Sperre.
+  Hinsetzen tauscht die Toggles auf das Schiff (Schlüssel über den Anzeigenamen zum Game.log-Schiff, sonst
+  `seat:<class_name>`), Aufstehen merkt sie und zeigt `initial`. Game.log-Ein-/Ausstiege benennen dann nur
+  noch das Schiff. Ohne Telemetrie gilt die Game.log-Logik.
 - **Wirksam oder gespeichert?** Bei m80/Aurora fallen bei POWER aus alle
   Power-Bools inkl. `weapons` → wirksamer Zustand. (Abweichung bei der
   Starlancer = vertauschte Tasten beim Nutzer.) `requires` bleibt trotzdem

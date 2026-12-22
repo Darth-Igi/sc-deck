@@ -83,7 +83,17 @@ function currentVehicleFrom(event) {
  * @param {Array}  pages current config pages (source of "initial" values)
  * @returns {object|null} partial state update, or null if nothing changes
  */
-export function applyGameEvent(prev, event, pages) {
+export function applyGameEvent(prev, event, pages, { seatMode = false } = {}) {
+  // With telemetry the seat decides the ship (docs/adr/0021): boarding and
+  // leaving in the log only name the ship, the seat moves the toggles.
+  if (seatMode && event.type === "vehicle-changed") {
+    const memory = { ...prev.vehicleMemory };
+    if (event.fresh) delete memory[event.vehicleId]; // new instance: stale
+    return { ...currentVehicleFrom(event), vehicleMemory: memory };
+  }
+  if (seatMode && event.type === "vehicle-left") {
+    return event.vehicleId === prev.currentVehicleId ? { ...NO_VEHICLE } : null;
+  }
   const update = applyShipEvent(prev, event, pages);
   // "global" widgets (v2.21, e.g. the camera view: SC keeps it when you
   // stand up and take it into the next ship) are player state, not ship
@@ -96,6 +106,30 @@ export function applyGameEvent(prev, event, pages) {
 }
 
 const SHIP_EVENTS = new Set(["vehicle-changed", "vehicle-left", "vehicle-destroyed"]);
+
+/**
+ * Seat ship changed (docs/adr/0021): remember the toggles of the old ship,
+ * restore the remembered ones of the new ship. Without memory the current
+ * toggles stay when there was no ship before (taps while boarding, app
+ * start), else "initial". Standing up (nextKey null) shows "initial".
+ * "global" widgets keep their value. null if the ship is the same.
+ * @param {object} prev { toggleStates, seatVehicleKey, vehicleMemory }
+ */
+export function applySeatChange(prev, nextKey, pages) {
+  const { toggleStates, seatVehicleKey, vehicleMemory } = prev;
+  if (nextKey === seatVehicleKey) return null;
+  const memory = { ...vehicleMemory };
+  if (seatVehicleKey) memory[seatVehicleKey] = { ...toggleStates };
+  let next;
+  if (nextKey && memory[nextKey]) next = mergeRemembered(pages, memory[nextKey]);
+  else if (nextKey && !seatVehicleKey) next = toggleStates;
+  else next = initialToggleStates(pages);
+  return {
+    seatVehicleKey: nextKey,
+    vehicleMemory: memory,
+    toggleStates: next === toggleStates ? next : keepGlobal(pages, toggleStates, next),
+  };
+}
 
 function keepGlobal(pages, from, to) {
   let out = to;
@@ -210,6 +244,7 @@ export function snapshotOf(state) {
     currentVehicleName: state.currentVehicleName,
     toggleStates: state.toggleStates,
     vehicleMemory: state.vehicleMemory,
+    seatVehicleKey: state.seatVehicle?.key ?? state.seatVehicleKey ?? null,
   };
 }
 
@@ -258,6 +293,7 @@ export function restoreSnapshot(snapshot, event, pages) {
     currentVehicleName: strOrNull(snapshot.currentVehicleName),
     toggleStates,
     vehicleMemory,
+    seatVehicleKey: strOrNull(snapshot.seatVehicleKey),
   };
 }
 

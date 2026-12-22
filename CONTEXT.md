@@ -62,7 +62,10 @@ Punktgetrennter Name eines Telemetrie-Werts, etwa `vehicle.state.power.weapons`.
 Nummer, die das Spiel einem ausgeparkten Schiff gibt. Eine neue Nummer bedeutet ein frisches Schiff.
 
 **Schiffs-Schlüssel**:
-Klassenname plus Besitzer (`<Klasse>:<Besitzer>`), unter dem sich das Deck die Zustände eines Schiffs merkt.
+Klassenname plus Besitzer (`<Klasse>:<Besitzer>`), unter dem sich das Deck die Zustände eines Schiffs merkt. Kennt nur die Telemetrie das Schiff (kein passender Game.log-Name), gilt `seat:<class_name>`.
+
+**Sitz-Schiff**:
+Das Schiff, in dem der Spieler laut Telemetrie sitzt; es bestimmt mit Telemetrie Theme und Toggle-Speicher (docs/adr/0021).
 _Avoid_: Schiffs-ID
 
 **Frisch**:

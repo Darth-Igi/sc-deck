@@ -9,9 +9,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   **im Spiel nur teilweise getestet**. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
 - 2026-12-22: Schiffsdarstellung im Schild-Widget gebaut (docs/adr/0018 bis 0020, Verhalten in
   `docs/telemetry.md`, Silhouetten und Konverter `npm run ship:svg` in `docs/ship-themes.md`). Kommt in
-  2.24.0. Ungeprüft im Spiel und auf dem Xeneon.
-- Behoben: `npm run telemetry:record`/`:actions` endeten bei Strg+C in der Passphrase-Abfrage mit
-  „unsettled top-level await“ und ohne Mitschnitt.
+  2.24.0. Spieltest 2026-12-22 eingearbeitet: Kreis, Schildstufen 40/20 %, Treffer unter Dauerbeschuss,
+  blinkende Warnlampen (HIT), mit Telemetrie bestimmt der Sitz das Schiff (docs/adr/0021, 5.0 loggt keinen
+  Ausstieg mehr).
 - Inhalt des Umbaus:
   - Sicherheitsfunde, Stand je Fund in `docs/security-review-2026-12.md`; Electron 45
   - Einstellungsfenster (⚙ halten) für Game.log-Pfad, Spielername, Passphrase (docs/adr/0014)
@@ -20,7 +20,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   - Vollbild-Fix, neue Widgets Gauge, Schild, Quantum, Segment-Toggle, automatischer Seitenwechsel
     (docs/adr/0017). Die `config.json` ist darauf umgestellt, die alte liegt lokal als
     `config.json.backup-2026-12-20`.
-- Zuletzt grün: 580 Unit-Tests, 10 UI-Suiten (2026-12-22). Der Main-Prozess lief gegen einen nachgebauten Spielserver.
+- Zuletzt grün: 630 Unit-Tests, 10 UI-Suiten (2026-12-22). Der Main-Prozess lief gegen einen nachgebauten Spielserver.
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. Zuerst: Test im Spiel (Nutzer)
@@ -28,14 +28,15 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 Vorbereitung: in den Spieloptionen „Game Telemetry“ und „Game Telemetry Actions“ an, Deck mit `npm run dev`
 starten, Pfad und Passphrase eintragen. Die Statusleiste zeigt dann `TELEMETRY: LIVE`.
 
-- [x] 2026-12-20: Vollbild ohne Taskleiste, Fokus und fast alle Buttons in Ordnung; CPL und ESP schalteten nicht.
-- [ ] CPL (jetzt Umschalt-Aktion) und ESP (jetzt Taste `Ctrl+E`) schalten im Spiel.
-- [ ] Quantumsprung komplett: Phasen, Ziel, Restzeit, Antippen bei READY. Zeigt das Widget schon vor dem
-  Antippen ALIGNING statt READY? Dann `src/quantum.js` anpassen.
+- [x] 2026-12-22: CPL schaltet, Quantum-Phasen passen, Scan wechselt die Seite.
+- [ ] ESP: im Spiel „Toggle ESP“ auf `Ctrl+E` legen, dann prüfen (ESP war nicht belegt). Danach testen, ob die
+  Aktion `v_ifcs_toggle_esp` mit Belegung schaltet (dann Aktion statt Taste).
+- [ ] Sitz bestimmt das Schiff: hinsetzen (Theme sofort), aufstehen (sofort Default + Sperre, Toggles
+  `initial`), wieder hinsetzen (Toggles zurück), anderes Schiff, Theme-Wechsel ohne Game.log-Ausstieg.
+- [ ] Schild-Kreis, Farben 40/20 %, getroffene Seite leuchtet unter Dauerbeschuss, HIT-Lampe blinkt.
 - [ ] SCM/NAV, VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, REQUEST LANDING; Schilde, Rumpf, Treibstoff stimmen mit dem MFD überein.
 - [ ] Mining, Salvage oder Scan aktivieren: Das Deck wechselt die Seite und danach zurück.
 - [ ] Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
-- [ ] Ein- und aussteigen, Schiff wechseln: Die `Game.log` davon braucht der Agent für Abschnitt 3.
 - [ ] Einmal mit `"telemetry": { "enabled": false }`: Alles läuft über Tasten.
 - [ ] Schiffsdarstellung: Schildtreffer blitzen, NAV/Quantum zeigt „OFF“ ohne Blitz, Bogen wächst beim
   Nachladen bis 100 %; Rumpf-Füllstand und Farbe passen zum MFD, Verlust läuft sichtbar ab; Fahrwerk beim
@@ -61,7 +62,6 @@ Die Aktionsliste in `recordings/` entstand im Hauptmenü. Ob die Aktionen im Sch
 ## 3. Nächste Aufgaben für den Agenten
 
 - [ ] Fehler aus dem Spieltest beheben, Entscheidungen aus Abschnitt 2 umsetzen.
-- [ ] Schiffserkennung mit der ersten 5.0-`Game.log` prüfen, in der geflogen wurde (Skill `sc-patch-drift`).
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in
   alten, öffentlichen Commits. Vorher ein Backup anlegen; die Ersetzungsliste bleibt außerhalb des Repos.

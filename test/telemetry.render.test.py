@@ -168,11 +168,13 @@ with sync_playwright() as p:
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
     assert is_on("WPN") != before, "P counts while seated"
 
-    # stood up: theme follows the Game.log ship, P no longer reaches a ship
+    # stood up: default theme at once, although the Game.log still names the
+    # ship (docs/adr/0021); P no longer reaches a ship
     fire("__tm", {"type": "telemetry", "changes": {
         A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "crew_role": None,
         V + "name": None, V + "class_name": None, P + "powerplants": None}})
-    assert bg() == aurora_bg and "SHIP: RSI Aurora Mk II" in bar(), bar()
+    assert bg() == default_bg, ("stood up: default theme", bg())
+    assert "SHIP: RSI Aurora Mk II" in bar(), bar()
     before = is_on("WPN")
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": True})
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
@@ -295,6 +297,90 @@ with sync_playwright() as p:
     tm4({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT"})
     op = lambda l: p4.evaluate("l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", l)
     assert op("WPN") == "0.35" and op("RADAR") == "1", (op("WPN"), op("RADAR"))
+
+    assert not errors, errors
+
+    # ---- docs/adr/0021: with telemetry the seat decides the ship (SC 5.0) ----
+    # values as in the recording 2026-12-22 (Constellation Andromeda)
+    SEAT_GS = "RSI_Constellation_GS_Pilot_SCItem_SeatDashboard_1014386072918"
+    LEAVE = "GAME_EVENT_TYPE_ACTOR_LEAVE_SEAT"
+    CONST_BG = "rgb(21, 22, 27)"  # RSI_Constellation model theme (see gamelog.render)
+    p5 = browser.new_page(viewport={"width": 2560, "height": 720})
+    p5.add_init_script(f"""
+      window.__tm = []; window.__keys = [];
+      window.scDeck = {{
+        getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(config)}, warnings: [] }}),
+        sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
+        quitApp: async () => {{}},
+        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+      }};
+    """)
+    p5.on("pageerror", lambda e: errors.append(str(e)))
+    p5.goto("http://127.0.0.1:8126/")
+    p5.wait_for_timeout(800)
+    def tm5(changes, events=None):
+        ev = {"type": "telemetry", "changes": changes}
+        if events:
+            ev["events"] = events
+        p5.evaluate("e => window.__tm.forEach((cb) => cb(e))", ev)
+        p5.wait_for_timeout(150)
+    bg5 = lambda: p5.evaluate("getComputedStyle(document.body).backgroundColor")
+    bar5 = lambda: p5.locator("text=/SC DECK/").first.inner_text()
+    on5 = lambda label: p5.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
+    op5 = lambda l: p5.evaluate("l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", l)
+    keys5 = lambda: p5.evaluate("window.__keys.slice()")
+    def tap5(label):
+        el = p5.locator(f'label:has-text("{label}")')
+        el.dispatch_event("pointerdown")
+        el.dispatch_event("pointerup")
+        p5.wait_for_timeout(120)
+
+    default5 = bg5()
+    p5.evaluate("() => window.__tm.forEach((cb) => cb({type: 'telemetry-status', state: 'live'}))")
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "seat_name": "", A + "crew_role": "UNSPECIFIED"})
+    assert bg5() == default5
+    assert not on5("PTT"), "PTT initial off"
+
+    # 1. sat down: theme from the seat name, ship data not there yet
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", A + "seat_name": SEAT_GS})
+    assert bg5() == CONST_BG, ("boarding: Constellation theme from the seat name", bg5())
+    assert "Constellation" not in bar5(), bar5()
+
+    # 2. ~7 s later: vehicle block + role -> status bar with the display name
+    tm5({V + "name": "RSI Constellation Mk IV Andromeda", V + "class_name": "RSI_Constellation_Andromeda_GS",
+         A + "crew_role": "ACTOR_CREW_ROLE_PILOT"})
+    assert bg5() == CONST_BG, bg5()
+    assert "SHIP: RSI Constellation Mk IV Andromeda · PILOT" in bar5(), bar5()
+
+    # 3. flip a toggle without telemetry binding
+    tap5("PTT")
+    assert on5("PTT") and keys5()[-1] == "LeftAlt+P", keys5()
+
+    # 4. LEAVE_SEAT (block still there, locomotion still SEATED): default at once,
+    #    locked, toggles back to initial
+    tm5({A + "crew_role": "UNSPECIFIED"}, [LEAVE])
+    assert bg5() == default5, ("leaving: default theme at once", bg5())
+    assert op5("POWER") == "0.35" and op5("PTT") == "0.35", (op5("POWER"), op5("PTT"))
+    assert not on5("PTT"), "leaving: PTT shows initial (off)"
+    sent = len(keys5())
+    tap5("POWER")
+    assert len(keys5()) == sent, f"locked widget sent keys: {keys5()}"
+
+    # 5. block gone ~0.5 s later, ON_FOOT ~6 s later: still default
+    tm5({V + "name": None, V + "class_name": None})
+    assert bg5() == default5, bg5()
+    assert op5("POWER") == "0.35"
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "seat_name": ""})
+    assert bg5() == default5, bg5()
+    assert not on5("PTT")
+
+    # 6. sat down again in the same ship: its toggles come back
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", A + "seat_name": SEAT_GS,
+         V + "name": "RSI Constellation Mk IV Andromeda", V + "class_name": "RSI_Constellation_Andromeda_GS",
+         A + "crew_role": "ACTOR_CREW_ROLE_PILOT"})
+    assert bg5() == CONST_BG, bg5()
+    assert op5("POWER") == "1"
+    assert on5("PTT"), "remembered PTT (on) restored"
 
     assert not errors, errors
     browser.close()

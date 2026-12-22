@@ -49,7 +49,7 @@ Schiff). Neue Signale (Ansatz übernommen von
 
 | Situation | Deck-Verhalten |
 |---|---|
-| Vom Pilotensitz aufstehen | nichts (ClearDriver lernt nur die ID) |
+| Vom Pilotensitz aufstehen | nichts (ClearDriver lernt nur die ID); mit Telemetrie: siehe unten |
 | Aussteigen (Kanal verlassen) | Toggles gemerkt, Anzeige `initial`, Default-Theme |
 | Wiedereinstieg selbes Schiff, kein Ausparken dazwischen | Restore aus `vehicleMemory` + Schiffs-Theme |
 | Anderes Schiff betreten | altes gemerkt; neues: Restore oder `initial` |
@@ -57,6 +57,12 @@ Schiff). Neue Signale (Ansatz übernommen von
 | Eigenes Schiff zerstört | Reset + Memory des Schiffs verworfen |
 | Eigener Tod | Reset (Memory bleibt) |
 | Spielneustart (Log truncated) | Reset + gesamtes Memory + Instanzwissen geleert |
+
+**SC 5.0 (Game.log 2026-12-22):** „You have left the channel“ kommt nicht mehr (1 Einstieg, 0 Ausstiege).
+Mit Telemetrie bestimmt deshalb der Sitz Schiff, Theme und Toggle-Speicher (docs/adr/0021,
+docs/telemetry.md); Ein- und Ausstieg aus dem Log setzen dann nur noch Name, Klasse und Schlüssel des
+Game.log-Schiffs, „frisch“, Tod, Zerstörung und Neustart wirken wie bisher. Der Snapshot enthält zusätzlich
+`seatVehicleKey`.
 
 **Praxisbeleg (Session 2026-09-28, seit v2.12 Test-Fixture):** M80 (2×, zweiter
 Einstieg korrekt `fresh: false`), 400i, F7A Hornet Mk II, Gladius, Sabre, A1

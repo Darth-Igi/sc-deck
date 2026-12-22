@@ -37,7 +37,7 @@ Renderer (`src/`, ES-Module):
 - `gameEvents.js` (pur): Game.log-Event → Toggles, Cursor, Snapshot
 - `inputActions.js` (pur): Eingabe → Aktion → Toggles (`effects`)
 - `telemetryBinding.js` (pur): Telemetrie-Werte → Toggles
-- `telemetryShip.js` (pur): Sitz, Schiff, Theme-Klasse, Sperre zu Fuß
+- `telemetryShip.js` (pur): Sitz-Phasen, Sitz-Schiff, Theme-Klasse, Sperre zu Fuß
 - `annunciators.js` (pur): Warnlampen; `displayValues.js` (pur): Boost und Zähler
 - `gameActions.js` (pur): Auslöser eines Widgets (`trigger`)
 - `gauges.js`, `quantum.js` (pur): Balken, Schilde, Phasen des Quantumsprungs; `autoPage.js` (pur): Seite je Betriebsmodus
