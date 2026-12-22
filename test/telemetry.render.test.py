@@ -174,7 +174,8 @@ with sync_playwright() as p:
         A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "crew_role": None,
         V + "name": None, V + "class_name": None, P + "powerplants": None}})
     assert bg() == default_bg, ("stood up: default theme", bg())
-    assert "SHIP: RSI Aurora Mk II" in bar(), bar()
+    # not seated: no ship name, not even the Game.log one (5.0 logs no exit)
+    assert "SHIP:" not in bar(), ("stood up: no ship name", bar())
     before = is_on("WPN")
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": True})
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})

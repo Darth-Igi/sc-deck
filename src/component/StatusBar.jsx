@@ -44,6 +44,9 @@ export default function StatusBar() {
   const currentVehicleName = useDeckStore((s) => s.currentVehicleName);
   // seated (telemetry): "SHIP: RSI Aurora Mk2 · PILOT" beats the Game.log ship
   const seatInfo = useDeckStore((s) => seatInfoOf(s.telemetry));
+  // seat known (telemetry): only the seat names the ship - 5.0 logs no exit,
+  // so the Game.log ship would stay after standing up (docs/adr/0021)
+  const seatKnown = useDeckStore((s) => Boolean(s.seatState && s.seatState.phase !== "unknown"));
   const gamelogState = useDeckStore((s) => s.gamelogState);
   const telemetryState = useDeckStore((s) => s.telemetryState);
   const liveCount = useDeckStore((s) => Object.keys(s.liveToggles).length);
@@ -67,7 +70,7 @@ export default function StatusBar() {
     gameInfo = "GAME.LOG NOT FOUND (HOLD ⚙)";
   } else if (seatInfo) {
     gameInfo = seatInfo;
-  } else if (currentVehicleName) {
+  } else if (currentVehicleName && !seatKnown) {
     gameInfo = `SHIP: ${currentVehicleName}`;
   } else if (gameStatus) {
     gameInfo = gameStatus.message;

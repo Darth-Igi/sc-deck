@@ -79,7 +79,8 @@ github.com/Purzifal/sc_make_proto.
   aus der Klasse, beim Hinsetzen schon aus dem Sitznamen, ab `ACTOR_LEAVE_SEAT` Default und Sperre.
   Hinsetzen tauscht die Toggles auf das Schiff (Schlüssel über den Anzeigenamen zum Game.log-Schiff, sonst
   `seat:<class_name>`), Aufstehen merkt sie und zeigt `initial`. Game.log-Ein-/Ausstiege benennen dann nur
-  noch das Schiff. Ohne Telemetrie gilt die Game.log-Logik.
+  noch das Schiff; die Statusleiste zeigt den Schiffsnamen nur im Sitz, nie den des Game.log. Ohne Telemetrie
+  gilt die Game.log-Logik.
 - **Wirksam oder gespeichert?** Bei m80/Aurora fallen bei POWER aus alle
   Power-Bools inkl. `weapons` → wirksamer Zustand. (Abweichung bei der
   Starlancer = vertauschte Tasten beim Nutzer.) `requires` bleibt trotzdem
