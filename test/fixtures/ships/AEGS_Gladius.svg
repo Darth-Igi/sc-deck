@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test fixture: a made-up arrow shape, not a game model. Bow at the top. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+  <path class="hull" d="M50 0 L64 40 L96 88 L96 100 L60 96 L56 120 L44 120 L40 96 L4 100 L4 88 L36 40 Z"/>
+  <path class="detail" d="M50 14 L50 104"/>
+  <path class="detail" d="M36 60 L64 60"/>
+</svg>

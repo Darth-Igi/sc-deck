@@ -68,6 +68,30 @@ Matching case-insensitive, nur an `_`-Grenzen.
 - `gauge`: Balken von Gauge und Quantum, Farben auch für die Schildseiten. `style` = `"solid"`,
   `"segments"` (Blöcke) oder `"slant"` (schräge Blöcke), als CSS-Maske über Balken und Schiene (`barMask`).
 - `quantum`: Farbe je Phasengruppe (`idle`, `busy`, `ready`, `travel`); `segment`: Segment-Toggle.
+- `shield`: `off` (gestrichelter Kreis bei Generatoren aus), `hit` (Seite blitzt), `track` (dünner Kreis
+  hinter den Bögen, gedimmt gezeichnet). Die Stufenfarben der Bögen kommen aus `gauge`.
+- `silhouette`: `fill`, `stroke`, `detail` (Panel-Linien, gedimmt), `damaged`, `critical`, `hit`, `lost`
+  (verlorener Rumpfanteil), `light` (Lichtkegel), `gear`; dazu `shape` und `outline`, nur in
+  Modell-Themes.
+
+## Silhouetten (v2.24, docs/adr/0018)
+- Reihenfolge: lokaler Umriss → `silhouette.outline` des Themes → `silhouette.shape` → `SHAPE_BY_CLASS`
+  (Präfix → Grundform) → Fahrzeugtyp (GROUND, GRAVLEV, BOAT → `ground`) → `fighter`
+  (`silhouetteOf` in `src/themes/silhouettes.js`).
+- Outline-Format: `{ viewBox: "x y w h", hull: [d, …], details: [d, …] }`, Bug oben. `hull` (1–8 Pfade)
+  ist Kontur, Füllung und Clip-Pfad des Füllstands, `details` (bis 2000) sind Panel-Linien. Nur
+  Pfadbefehle und Zahlen, zusammen höchstens 200 000 Zeichen (`isOutline`).
+- Eigene Outlines: `ships/ORIG_M80.js`, `ships/RSI_Constellation.js` (grobe eigene Polygone, nicht aus dem
+  Spiel). Grundformen: `BASE_SHAPES`.
+- **Lokale Umrisse** wie die Logos: `src/ships/assets/<KLASSE>.svg`, gitignoriert, längster Präfix gewinnt
+  (`AEGS_Gladius.svg` gilt auch für `AEGS_Gladius_Valiant`). Die Datei braucht ein `viewBox` am `<svg>`,
+  mindestens ein `<path class="hull" d="…">` und optional `<path class="detail" d="…">`, ohne `transform`.
+  `src/ships/index.js` zerlegt sie in Pfaddaten (`parseShipSvg`); das Markup selbst kommt nie ins DOM.
+  Ungültige Dateien fallen mit einer Konsolenwarnung weg. Neue Dateien erscheinen nach `npm run build`
+  bzw. im Dev-Modus nach dem Neuladen.
+- Selbst zeichnen, z. B. in Inkscape: Draufsicht, Bug oben, Umriss als ein Pfad mit `class="hull"`,
+  Linien als Pfade mit `class="detail"`, danach „Transformationen anwenden“ und als einfaches SVG speichern.
+- Umrisse aus Spielmodellen gehören nicht ins Repo und werden nicht weitergegeben (EULA, Rechte von CIG).
 - Hersteller: AEGS/ANVL/DRAK/KRIG Blöcke in eigener Breite, RSI und M80 schräg, CRUS/MISC/ORIG und die
   Constellation durchgehend. Geprüft nur per Screenshot, ohne Cockpit-Referenz für diese Balken.
 

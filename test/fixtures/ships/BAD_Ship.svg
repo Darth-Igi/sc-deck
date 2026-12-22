@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test fixture: must be rejected (script, event handler, invalid path data). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" onload="window.__badShip = 1">
+  <script>window.__badShip = 2; throw new Error("bad ship svg ran");</script>
+  <path class="hull" d="M50 0 L100 100 L0 100 Z url(javascript:alert(1))"/>
+  <path class="detail" d="M50 10 X50 90"/>
+</svg>

@@ -9,6 +9,7 @@
 
 import { execSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,11 +18,16 @@ const python = process.env.PYTHON || "python";
 // The suites print "✓", which a Windows console (cp1252) cannot encode.
 const env = { ...process.env, PYTHONIOENCODING: "utf-8" };
 
+// Built without the user's local ship outlines (src/ships/assets, docs/adr/0018):
+// the suites expect the own base shapes. shipOutline.render.test.py builds itself.
+const noShips = fs.mkdtempSync(path.join(os.tmpdir(), "scdeck-no-ships-"));
 try {
-  execSync("npm run build", { cwd: root, stdio: "inherit" });
+  execSync("npm run build", { cwd: root, stdio: "inherit", env: { ...process.env, SCDECK_SHIP_ASSETS: noShips } });
 } catch {
   console.error("\nUI tests not run: the build failed");
   process.exit(1);
+} finally {
+  fs.rmdirSync(noShips);
 }
 
 const suites = fs.readdirSync(path.join(root, "test")).filter((f) => f.endsWith(".test.py")).sort();

@@ -40,6 +40,7 @@ Renderer (`src/`, ES-Module):
 - `annunciators.js` (pur): Warnlampen; `displayValues.js` (pur): Boost und Zähler
 - `gameActions.js` (pur): Auslöser eines Widgets (`trigger`)
 - `gauges.js`, `quantum.js` (pur): Balken, Schilde, Phasen des Quantumsprungs; `autoPage.js` (pur): Seite je Betriebsmodus
+- `shipStatus.js` (pur): Rumpf, Schildzustand, Fahrwerk, Licht, Treffer, Schildbögen; `themes/silhouettes.js` (pur): Grundformen, Outlines, `parseShipSvg`; `ships/index.js`: lokale Umrisse (`@ship-assets`)
 - `joystick.js`: Gamepad-Polling, Button-Diff (pur)
 - `useLongPress.js`: Hooks `useLongPress`, `useTapOrHold`
 - `component/`: `Panel.jsx` verteilt auf `ButtonWidget`, `ToggleWidget`, `CycleWidget`, `BoostWidget`, `GaugeWidget`, `ShieldWidget`, `QuantumWidget`, `SegmentToggle`; dazu `PageNav`, `AnnunciatorBar`, `StatusBar`

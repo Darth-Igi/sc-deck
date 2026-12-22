@@ -101,7 +101,11 @@ test/
 ├── quantum/gauges/autoPage/actionOnly.test.mjs  reine Logik dazu
 ├── statusReview.test.mjs     Regressionen aus der Sicherheitsprüfung dazu
 ├── status.render.test.py     Playwright: Anzeigen, Sprungablauf, Seitenwechsel,
-│                             Passform in jedem Ship-Theme
+│                             Schiffsdarstellung, Passform in jedem Ship-Theme
+├── shipStatus/silhouettes.test.mjs  reine Logik der Schiffsdarstellung
+├── shipOutline.render.test.py  Playwright: lokale Umrisse; baut selbst mit
+│                             SCDECK_SHIP_ASSETS=test/fixtures/ships in ein Temp-Verzeichnis
+├── fixtures/ships/           eigene Test-SVGs (gültig und bösartig), kein Spielmodell
 ├── fixtures/status-config.json  Config-Vorlage v2.24 ohne gamelog/input
 ├── hotreload.test.py         Playwright: Hot-Reload behält Seite/Toggle
 ├── gamelog.render.test.py    Game-Events + Theme-Wechsel in der UI,
@@ -113,7 +117,8 @@ test/
 ## Regeln und Lehren
 
 Neue Testdateien `*.test.js`/`*.test.mjs`/`*.test.py` in `test/` laufen automatisch
-mit. Unit-Testdateien laufen parallel in eigenen Prozessen. Wer Server oder Clients
+mit. `npm run test:ui` baut ohne die lokalen Umrisse des Nutzers (`SCDECK_SHIP_ASSETS` auf ein leeres
+Temp-Verzeichnis); einzeln gestartete Suiten nehmen das vorhandene `dist/`. Unit-Testdateien laufen parallel in eigenen Prozessen. Wer Server oder Clients
 öffnet, schließt sie in einem `after`-Hook, sonst hängt der Lauf nach einem Fehlschlag.
 
 `render`/`hotreload`/`gamelog.render` waren seit dem Config-Update d05c52f

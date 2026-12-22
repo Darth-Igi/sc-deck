@@ -1,5 +1,5 @@
-"""UI test (headless, v2.24): gauges, shield, quantum widget, SCM/NAV segments,
-action-only widgets and the automatic page change, on
+"""UI test (headless, v2.24): gauges, shield with ship view, quantum widget, SCM/NAV
+segments, action-only widgets and the automatic page change, on
 test/fixtures/status-config.json. python test/status.render.test.py [screenshot dir]
 Expects a finished build in dist/ (npm run build)."""
 import json, http.server, threading, functools, os, sys
@@ -42,9 +42,14 @@ with sync_playwright() as p:
     page.goto("http://127.0.0.1:8133/")
     page.locator("[data-panel='power-mgmt']").wait_for()
 
-    def send(changes):
-        page.evaluate("""c => { window.__send({ type: 'telemetry', changes: c, events: [] });
-          return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }""", changes)
+    known = {}  # everything sent so far, for a full frame
+
+    def send(changes, full=False):
+        known.update(changes)
+        for k in [k for k, v in known.items() if v is None]:
+            del known[k]
+        page.evaluate("""([c, full]) => { window.__send({ type: 'telemetry', changes: c, events: [], full });
+          return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }""", [changes, full])
 
     calls = lambda: page.evaluate("window.__calls.splice(0)")
     title = lambda: page.evaluate("document.body.innerText").upper()
@@ -59,6 +64,56 @@ with sync_playwright() as p:
 
     page.locator('[aria-label="Next page"]').dispatch_event("pointerdown")
     quantum.wait_for()
+
+    # ship view in the shield widget (docs/plan-schiffsdarstellung.md, section 4)
+    shield = page.locator("[data-shield]")
+    # an attribute on the widget or its first element that has it; per-face attributes left out
+    def sattr(name):
+        return shield.evaluate("""(r, n) => { const e = [r, ...r.querySelectorAll('[' + n + ']')]
+          .find(x => x.hasAttribute(n) && !x.hasAttribute('data-face')); return e ? e.getAttribute(n) : null; }""", name)
+    active = lambda name: sattr(name) not in (None, "", "false")
+    face_hits = lambda: shield.locator("[data-face]").evaluate_all(
+        "l => l.map(e => [e.dataset.face, !!e.dataset.hit && e.dataset.hit !== 'false'])")
+    silhouette = lambda: sattr("data-silhouette")
+    animated = lambda: shield.evaluate(
+        "r => [...r.querySelectorAll('*')].some(e => getComputedStyle(e).animationName !== 'none')")
+    dashed = lambda: shield.evaluate("""r => [...r.querySelectorAll('*')].some(e => {
+        const d = getComputedStyle(e).strokeDasharray; return !!d && d !== 'none'; })""")
+    def arc_length(side):
+        return shield.locator(f"[data-face='{side}']").evaluate(
+            "e => (e.getTotalLength ? e : e.querySelector('path')).getTotalLength()")
+    def wait_off(name, ms=2500):
+        page.wait_for_function("""([n]) => { const r = document.querySelector('[data-shield]');
+          const e = [r, ...r.querySelectorAll('[' + n + ']')].find(x => x.hasAttribute(n) && !x.hasAttribute('data-face'));
+          const v = e ? e.getAttribute(n) : null; return v === null || v === '' || v === 'false'; }""", arg=[name], timeout=ms)
+    def wait_faces_off(ms=2500):
+        page.wait_for_function("""() => [...document.querySelectorAll('[data-shield] [data-face]')]
+          .every(e => !e.dataset.hit || e.dataset.hit === 'false')""", timeout=ms)
+    # no text of the widget lies on the silhouette (data-silhouette wraps the drawing)
+    def check_overlap(where):
+        out = shield.evaluate("""r => {
+          const s = r.querySelector('[data-silhouette]') || (r.hasAttribute('data-silhouette') ? r : null);
+          if (!s) return ['no silhouette'];
+          const ps = [...s.querySelectorAll('path')].map(p => p.getBoundingClientRect()).filter(b => b.width && b.height);
+          if (!ps.length) return ['no silhouette path'];
+          const box = { l: Math.min(...ps.map(b => b.left)), t: Math.min(...ps.map(b => b.top)),
+                        r: Math.max(...ps.map(b => b.right)), b: Math.max(...ps.map(b => b.bottom)) };
+          const out = [];
+          const walk = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+          for (let n; (n = walk.nextNode());) {
+            if (!n.textContent.trim()) continue;
+            const range = document.createRange(); range.selectNodeContents(n);
+            const t = range.getBoundingClientRect();
+            if (t.width && t.left < box.r - 1 && t.right > box.l + 1 && t.top < box.b - 1 && t.bottom > box.t + 1)
+              out.push(n.textContent.trim());
+          }
+          return out; }""")
+        assert not out, (where, out)
+
+    # without telemetry: "--" and no silhouette
+    assert "--" in shield.inner_text()
+    assert shield.evaluate("r => r.hasAttribute('data-silhouette') || !!r.querySelector('[data-silhouette]')") is False, \
+        "no silhouette without data"
 
     # everything fits: no panel content sticks out of its panel
     def check_fit(where):
@@ -91,8 +146,8 @@ with sync_playwright() as p:
     assert (level("fuel-h2"), level("fuel-qt"), level("hull")) == ("ok", "low", "critical")
     assert "62 %" in page.locator("[data-gauge='fuel-h2']").inner_text()
     assert "70 %" in page.locator("[data-shield]").inner_text()
-    faces = page.locator("[data-face]").evaluate_all("l => l.map(e => [e.dataset.face, e.dataset.low])")
-    assert faces == [["front", "false"], ["back", "true"], ["left", "false"], ["right", "true"]], faces
+    faces = page.locator("[data-face]").evaluate_all("l => l.map(e => [e.dataset.face, e.dataset.hit])")
+    assert faces == [["front", "false"], ["back", "false"], ["left", "false"], ["right", "false"]], faces
     front = page.locator("[data-face='front']").bounding_box()
     back = page.locator("[data-face='back']").bounding_box()
     assert front["y"] < back["y"], "front face is on top"
@@ -139,10 +194,105 @@ with sync_playwright() as p:
     tap(page.locator('label:has-text("CPL")'))
     assert calls() == [["keys", "LeftControl+E"], ["v_ifcs_vector_decoupling_toggle", ["LeftAlt", "C"]]]
 
-    # bubble shield after a ship change
+    # bubble shield after a ship change: one arc all around
     send({V + "shields.faces.1": None, V + "shields.faces.2": None, V + "shields.faces.3": None})
-    assert page.locator("[data-face]").count() == 0 and "70 %" in page.locator("[data-shield]").inner_text()
+    sides = page.locator("[data-face]").evaluate_all("l => l.map(e => e.dataset.face)")
+    assert sides == ["all"] and "70 %" in page.locator("[data-shield]").inner_text(), sides
     send({V + "shields.faces.1": 0.2, V + "shields.faces.2": 0.8, V + "shields.faces.3": 0})
+
+    # ship view: Wolf with a critical hull, gear down, lights on
+    DEPLOY = "VEHICLE_COMPONENT_DEPLOYMENT_STATE_"
+    GEN = V + "power.shield_generators"
+    one_face = lambda x: {V + "shields.level": x, V + "shields.faces.0": x}
+    send({V + "class_name": "KRIG_L21_Wolf", V + "type": "VEHICLE_TYPE_SPACESHIP", V + "health": 0.2, GEN: True,
+          **one_face(1), V + "shields.faces.1": None, V + "shields.faces.2": None, V + "shields.faces.3": None,
+          V + "flight.state.gear": DEPLOY + "DEPLOYED", V + "lights_enabled": True})
+    page.wait_for_timeout(400)  # theme and arc transitions
+    assert silhouette() == "fighter", silhouette()
+    assert sattr("data-hull-level") == "critical", sattr("data-hull-level")
+    assert sattr("data-shield-state") == "on", sattr("data-shield-state")
+    assert "20 %" in shield.inner_text() and "HULL" in shield.inner_text().upper(), shield.inner_text()
+    assert sattr("data-gear") == "down", sattr("data-gear")
+    assert sattr("data-lights") == "true", sattr("data-lights")
+    assert not active("data-hit"), "the first values of a ship are no hit"
+    assert animated(), "critical hull: the contour pulses"
+    full_arc = arc_length("all")
+
+    # shield 0.7 -> 0.6 flashes and goes out; the arc is shorter than at 1.0
+    send(one_face(0.7))
+    wait_off("data-hit")
+    send(one_face(0.6))
+    assert active("data-hit"), "shield hit"
+    assert face_hits() == [["all", True]], face_hits()
+    wait_off("data-hit")
+    wait_faces_off()
+    page.wait_for_timeout(300)
+    assert "60 %" in shield.inner_text()
+    short_arc = arc_length("all")
+    assert 0 < short_arc < full_arc * 0.75, (short_arc, full_arc)
+
+    # four faces: only the face that was hit flashes
+    send({V + "shields.level": 1, V + "shields.faces.0": 1, V + "shields.faces.1": 1,
+          V + "shields.faces.2": 1, V + "shields.faces.3": 1})
+    page.wait_for_timeout(100)
+    assert not active("data-hit"), "rising is no hit"
+    send({V + "shields.faces.2": 0.8})
+    assert face_hits() == [["front", False], ["back", False], ["left", True], ["right", False]], face_hits()
+    assert active("data-hit"), "the shield flashes on a face hit"
+    wait_faces_off()
+    wait_off("data-hit")
+
+    # generators off and a drop: no hit, "OFF", dashed circle
+    send({GEN: False, V + "shields.level": 0.6, V + "shields.faces.0": 0.6, V + "shields.faces.1": 0.6,
+          V + "shields.faces.2": 0.6, V + "shields.faces.3": 0.6})
+    assert sattr("data-shield-state") == "off", sattr("data-shield-state")
+    assert not active("data-hit") and not any(h for _, h in face_hits()), "switched off is no hit"
+    page.wait_for_timeout(100)
+    assert not active("data-hit"), "no late hit"
+    assert "OFF" in shield.inner_text().upper(), shield.inner_text()
+    assert dashed(), "switched off: dashed circle"
+    send({GEN: True, **one_face(1), V + "shields.faces.1": None, V + "shields.faces.2": None, V + "shields.faces.3": None})
+    assert sattr("data-shield-state") == "on"
+
+    # hull rises: nothing; hull falls: hit and loss, both go out
+    send({V + "health": 0.9})
+    page.wait_for_timeout(100)
+    assert not active("data-hull-hit") and not active("data-hull-loss"), "rising hull is no hit"
+    assert sattr("data-hull-level") == "ok"
+    page.wait_for_timeout(700)
+    assert not animated(), "hull ok, gear down, no hit: nothing pulses"
+    send({V + "health": 0.6})
+    assert active("data-hull-hit"), "hull hit"
+    assert active("data-hull-loss"), "hull loss"
+    wait_off("data-hull-hit")
+    wait_off("data-hull-loss", 3000)
+    send({V + "health": 0.4})
+    assert sattr("data-hull-level") == "damaged"
+    wait_off("data-hull-hit")
+    wait_off("data-hull-loss", 3000)
+
+    # gear: moving blinks, retracted shows no symbol; lights off
+    send({V + "flight.state.gear": DEPLOY + "RETRACTING"})
+    assert sattr("data-gear") == "moving", sattr("data-gear")
+    assert animated(), "moving gear blinks"
+    send({V + "flight.state.gear": DEPLOY + "RETRACTED"})
+    assert sattr("data-gear") not in ("down", "moving"), sattr("data-gear")
+    send({V + "lights_enabled": False})
+    assert sattr("data-lights") != "true", sattr("data-lights")
+
+    # a full frame starts a new track: a lower value is no hit
+    send({**known, **one_face(0.3)}, full=True)
+    assert not active("data-hit"), "full frame: new base, no hit"
+
+    # theme outline, ground vehicle
+    send({V + "class_name": "ORIG_m80"})
+    page.wait_for_timeout(350)
+    assert silhouette() == "custom", silhouette()
+    send({V + "class_name": "XXXX_Test_Rover", V + "type": "VEHICLE_TYPE_GROUND"})
+    page.wait_for_timeout(350)
+    assert silhouette() == "ground", silhouette()
+    send({V + "type": "VEHICLE_TYPE_SPACESHIP", V + "health": 0.2, **one_face(0.7),
+          V + "flight.state.gear": DEPLOY + "DEPLOYED", V + "lights_enabled": True})
 
     # every manufacturer look: everything still fits, ready and in flight
     ready = {Q + "state": "QUANTUM_TRAVEL_STATE_IDLE", Q + "spool_ratio": 1, Q + "calibration_ratio": 1}
@@ -151,6 +301,7 @@ with sync_playwright() as p:
         send({V + "class_name": ship, **busy})
         page.wait_for_timeout(350)  # theme transition
         check_fit(ship)
+        check_overlap(ship)
         if shots:
             os.makedirs(shots, exist_ok=True)
             page.screenshot(path=os.path.join(shots, f"flight-{ship or 'default'}.png"))

@@ -30,6 +30,7 @@ import { isIndicator, triggerFor } from "./gameActions";
 import { autoPageStep } from "./autoPage";
 import { canEngage, quantumOf } from "./quantum";
 import { inputsBlockedBySeat, isLockedOnFoot, vehicleOf } from "./telemetryShip";
+import { FLASH_MS, HULL_LOSS_MS, flashesOf, initialHitTrack, trackHits } from "./shipStatus";
 
 // Default key hold for a button's "hold" action. SC's hold threshold is not
 // documented; per widget overridable via "hold.holdMs" (config.json).
@@ -41,6 +42,35 @@ const AUTO_PAGE_GUARD_MS = 400;
 const OPERATOR_MODE = "actor.state.operator_mode";
 
 let autoPageGuardTimer = null;
+
+// Ship view: hits flash for FLASH_MS, the lost hull part stays HULL_LOSS_MS
+// (docs/adr/0019). One timer recomputes the flashes when the next one ends.
+const NO_FLASHES = flashesOf(initialHitTrack(), 0);
+let flashTimer = null;
+
+function scheduleFlashes(get, set, track, now) {
+  clearTimeout(flashTimer);
+  const ends = [track.shieldHitAt, track.hullHitAt, ...track.faceHitAt]
+    .filter((at) => at !== null)
+    .map((at) => at + FLASH_MS);
+  if (track.hullHitAt !== null) ends.push(track.hullHitAt + HULL_LOSS_MS);
+  const next = Math.min(...ends.filter((end) => end > now));
+  if (!Number.isFinite(next)) return;
+  flashTimer = setTimeout(() => {
+    const t = Date.now();
+    set({ flashes: flashesOf(get().hitTrack, t) });
+    scheduleFlashes(get, set, get().hitTrack, t);
+  }, next - now + 20);
+}
+
+function hitUpdate(get, set, full, telemetry) {
+  const prev = full ? initialHitTrack() : get().hitTrack;
+  const now = Date.now();
+  const track = trackHits(prev, telemetry, now);
+  if (track === get().hitTrack) return {};
+  scheduleFlashes(get, set, track, now);
+  return { hitTrack: track, flashes: flashesOf(track, now) };
+}
 let initStarted = false;
 
 // Physical input -> SC actions; rebuilt whenever new bindings arrive
@@ -91,6 +121,8 @@ export const useDeckStore = create((set, get) => ({
   liveToggles: {},           // { [toggleId]: boolean } bound toggles with a known value
   pendingToggles: {},        // { [toggleId]: boolean } deck tap waiting for confirmation
   lastSeatedClass: null,
+  hitTrack: initialHitTrack(), // hit detection of the ship view (src/shipStatus.js, docs/adr/0019)
+  flashes: NO_FLASHES,       // { shield, faces: [bool x4], hull, hullLossFrom } right now
   annunciatorConfig: null,   // config.annunciators (warning lamp row, src/annunciators.js)     // ship of the last seat (theme without Game.log, src/telemetryShip.js)
 
   // Status + changed values from the main process. Bound toggles follow
@@ -100,13 +132,17 @@ export const useDeckStore = create((set, get) => ({
     if (event.type === "telemetry-status") {
       const update = { telemetryState: event.state, telemetryDetail: event.detail ?? null };
       // game gone: the last seat no longer says anything about the ship
-      if (["off", "connecting", "schema-failed"].includes(event.state)) update.lastSeatedClass = null;
+      if (["off", "connecting", "schema-failed"].includes(event.state)) {
+        update.lastSeatedClass = null;
+        clearTimeout(flashTimer);
+        Object.assign(update, { hitTrack: initialHitTrack(), flashes: NO_FLASHES });
+      }
       set(update);
       return;
     }
     if (event.type !== "telemetry") return;
     const telemetry = mergeTelemetry(get().telemetry, event);
-    const update = { telemetry };
+    const update = { telemetry, ...hitUpdate(get, set, event.full, telemetry) };
     const seated = vehicleOf(telemetry);
     if (seated && seated.vehicleClass !== get().lastSeatedClass) update.lastSeatedClass = seated.vehicleClass;
     const live = liveTogglesOf(get().pages, telemetry);

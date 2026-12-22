@@ -1,87 +1,81 @@
+import { useId } from "react";
 import { Box } from "@mui/material";
 import { useDeckStore } from "../store";
 import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
 import { percent, shieldsOf } from "../gauges";
+import { arcPath, gearOf, hullOf, lightsOf, shieldStateOf, shieldTierOf } from "../shipStatus";
+import { silhouetteOf } from "../themes/silhouettes";
+import { LOCAL_OUTLINES } from "../ships";
 
-// Display only (v2.24): total shield level in the middle, the faces around
-// it where they are on the ship (front = top). A bubble shield has one ring.
-const EDGE = {
-  front: { top: 0, left: "14%", right: "14%", height: "10px" },
-  back: { bottom: 0, left: "14%", right: "14%", height: "10px" },
-  left: { left: 0, top: "14%", bottom: "14%", width: "10px" },
-  right: { right: 0, top: "14%", bottom: "14%", width: "10px" },
-};
+// Display only (v2.24): the ship from above with its shield arcs, shield and
+// hull value, landing gear and light cone (docs/adr/0018 to 0020).
+// Without telemetry it keeps its old look: dashed frame, label, "--".
+
+const W = 240;
+const H = 170;
+// shield arcs run on this ellipse, the ship sits inside
+const RING = { cx: W / 2, cy: H / 2, rx: 56, ry: 76 };
+// box of the silhouette
+const SHIP = { x: W / 2 - 36, y: 30, w: 72, h: 104 };
+const V = "vehicle.state.";
+
+// everything the view needs, joined to a string: a primitive keeps the
+// selector stable while unrelated telemetry changes
+function viewOf(s) {
+  const v = s.telemetry;
+  return JSON.stringify({
+    shields: shieldsOf(v),
+    state: shieldStateOf(v),
+    hull: hullOf(v),
+    gear: gearOf(v),
+    lights: lightsOf(v),
+    vehicleClass: v[`${V}class_name`] ?? null,
+    vehicleType: v[`${V}type`] ?? null,
+    flashes: s.flashes,
+  });
+}
+
+function viewBoxOf(outline) {
+  const [x, y, w, h] = outline.viewBox.trim().split(/[\s,]+/).map(Number);
+  return { x, y, w, h };
+}
 
 export default function ShieldWidget({ widget }) {
-  // joined to a string: a primitive keeps the selector stable
-  const key = useDeckStore((s) => JSON.stringify(shieldsOf(s.telemetry)));
-  const shields = JSON.parse(key);
+  const view = JSON.parse(useDeckStore(viewOf));
   const t = useShipTheme();
-  const g = t.gauge;
-  const c = (v) => themeColor(t, v);
-  const colorOf = (ratio, low) =>
-    ratio <= 0 ? c(g.critical) : low ? c(g.low) : themeColor(t, widget.accent, g.fill);
-  const total = shields ? colorOf(shields.level, shields.faces.some((f) => f.low)) : c("textDim");
-  const bubble = shields?.faces[0]?.side === "all" ? shields.faces[0] : null;
+  if (!view.shields && !view.hull) return <NoData widget={widget} />;
+  return <ShipView widget={widget} view={view} theme={t} />;
+}
 
+function frameSx(widget) {
+  return {
+    position: "relative",
+    justifySelf: "center",
+    alignSelf: "center",
+    width: "100%",
+    maxWidth: `${W}px`,
+    height: `${H}px`,
+    mt: widget.spaceBefore ? 6 : 0,
+    ...(widget.span ? { gridColumn: `span ${widget.span}` } : {}),
+  };
+}
+
+// unchanged look of v2.24 without data
+function NoData({ widget }) {
+  const t = useShipTheme();
+  const c = (v) => themeColor(t, v);
   return (
     <Box
       data-shield={widget.id}
+      data-shield-state="unknown"
       sx={{
-        position: "relative",
-        justifySelf: "center",
-        alignSelf: "center",
-        width: "100%",
-        maxWidth: "240px",
-        height: "170px",
-        mt: widget.spaceBefore ? 6 : 0,
-        ...(widget.span ? { gridColumn: `span ${widget.span}` } : {}),
-        ...(shields && !bubble
-          ? {}
-          : {
-              boxSizing: "border-box",
-              border: bubble
-                ? `8px solid ${colorOf(bubble.ratio, bubble.low)}`
-                : `2px dashed ${c("textDim")}`,
-              borderRadius: g.radius ? "50%" : 0,
-            }),
+        ...frameSx(widget),
+        boxSizing: "border-box",
+        border: `2px dashed ${c("textDim")}`,
+        borderRadius: t.gauge.radius ? "50%" : 0,
       }}
     >
-      {!bubble &&
-        shields?.faces.map((f) => {
-          const vertical = f.side === "left" || f.side === "right";
-          const size = `${Math.round(f.ratio * 100)}%`;
-          return (
-            <Box
-              key={f.side}
-              data-face={f.side}
-              data-low={f.low}
-              sx={{
-                position: "absolute",
-                ...EDGE[f.side],
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: c(g.track),
-                borderRadius: `${Math.min(g.radius, 5)}px`,
-                // a face that is down keeps its outline
-                outline: f.low ? `1px solid ${colorOf(f.ratio, true)}` : "none",
-              }}
-            >
-              {/* shrinks towards the middle of its side */}
-              <Box
-                sx={{
-                  width: vertical ? "100%" : size,
-                  height: vertical ? size : "100%",
-                  background: colorOf(f.ratio, f.low),
-                  borderRadius: "inherit",
-                  transition: "width 0.2s linear, height 0.2s linear",
-                }}
-              />
-            </Box>
-          );
-        })}
       <Box
         sx={{
           position: "absolute",
@@ -95,10 +89,187 @@ export default function ShieldWidget({ widget }) {
         <Box sx={{ color: "text.primary", fontSize: "0.85rem", fontWeight: 700, letterSpacing: t.button.letterSpacing }}>
           {widget.label}
         </Box>
-        <Box sx={{ color: total, fontSize: "1.7rem", fontWeight: 700, lineHeight: 1.1 }}>
-          {percent(shields ? shields.level : null)}
-        </Box>
+        <Box sx={{ color: c("textDim"), fontSize: "1.7rem", fontWeight: 700, lineHeight: 1.1 }}>{percent(null)}</Box>
       </Box>
+    </Box>
+  );
+}
+
+function ShipView({ widget, view, theme: t }) {
+  const clipId = `ship-clip-${useId().replace(/[^\w-]/g, "")}`;
+  const c = (v) => themeColor(t, v);
+  const g = t.gauge;
+  const sil = t.silhouette;
+  const { shields, state, hull, gear, lights, flashes } = view;
+
+  const tierColor = (ratio) => {
+    const tier = shieldTierOf(ratio);
+    return tier === "critical" ? c(g.critical) : tier === "low" ? c(g.low) : themeColor(t, widget.accent, g.fill);
+  };
+
+  // ---- silhouette ----
+  const outline = silhouetteOf(view.vehicleClass, view.vehicleType, sil, LOCAL_OUTLINES);
+  const vb = viewBoxOf(outline);
+  const scale = Math.min(SHIP.w / vb.w, SHIP.h / vb.h);
+  const noseY = SHIP.y + (SHIP.h - vb.h * scale) / 2;
+  const level = hull?.level ?? null;
+  const hullColor = level === "critical" ? c(sil.critical) : level === "damaged" ? c(sil.damaged) : null;
+  const stroke = flashes.hull ? c(sil.hit) : hullColor ?? c(sil.stroke);
+  // hull level: filled from the stern, the part lost by the last hit above it
+  const fillTop = hull ? vb.y + vb.h * (1 - hull.ratio) : vb.y + vb.h;
+  const lossTop = hull && flashes.hullLossFrom !== null ? vb.y + vb.h * (1 - flashes.hullLossFrom) : fillTop;
+
+  // ---- shields ----
+  const faces = shields?.faces ?? [];
+  const count = faces.length;
+  const total = state === "on" && shields ? tierColor(shields.level) : c(state === "off" ? t.shield.off : "textDim");
+  const shieldText = state === "off" ? "OFF" : percent(shields ? shields.level : null);
+  const hullText = percent(hull ? hull.ratio : null);
+
+  return (
+    <Box
+      data-shield={widget.id}
+      data-shield-state={state}
+      data-hit={flashes.shield}
+      data-hull-level={level ?? "unknown"}
+      data-hull-hit={flashes.hull}
+      data-hull-loss={flashes.hullLossFrom !== null}
+      data-gear={gear ?? "unknown"}
+      data-lights={lights === null ? "unknown" : lights}
+      sx={{
+        ...frameSx(widget),
+        "@keyframes shipCritical": { "50%": { opacity: 0.35 } },
+        "@keyframes shipGear": { "50%": { opacity: 0 } },
+      }}
+    >
+      <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+        {lights === true && (
+          <polygon
+            data-light-cone
+            points={`${W / 2},${noseY} ${W / 2 - 18},${RING.cy - RING.ry + 4} ${W / 2 + 18},${RING.cy - RING.ry + 4}`}
+            fill={c(sil.light)}
+          />
+        )}
+
+        {/* shields: thin track, then one arc per face */}
+        <ellipse
+          {...RING}
+          fill="none"
+          stroke={state === "on" ? c(t.shield.track) : c(state === "off" ? t.shield.off : "textDim")}
+          strokeWidth={state === "on" ? 1 : 1.5}
+          strokeOpacity={state === "on" ? 0.4 : 1}
+          strokeDasharray={state === "on" ? undefined : "4 5"}
+        />
+        {state === "on" &&
+          faces.map((f, i) => {
+            const d = arcPath(f.side, f.ratio, RING, count);
+            const hit = flashes.faces[i] || (count === 1 && flashes.shield);
+            const weak = shieldTierOf(f.ratio) !== "ok";
+            return (
+              <g key={f.side}>
+                {/* a weak face keeps its whole span as a thin line in its alarm color */}
+                {weak && <path d={arcPath(f.side, 1, RING, count)} fill="none" stroke={tierColor(f.ratio)} strokeWidth={1.5} />}
+              <path
+                data-face={f.side}
+                data-low={f.low}
+                data-hit={hit}
+                d={d || undefined}
+                style={d ? { d: `path("${d}")`, transition: "d 150ms linear" } : undefined}
+                fill="none"
+                stroke={hit ? c(t.shield.hit) : tierColor(f.ratio)}
+                strokeWidth={6}
+              />
+              </g>
+            );
+          })}
+
+        {/* ship: hull level clipped to the silhouette */}
+        <svg data-silhouette={outline.shape} x={SHIP.x} y={SHIP.y} width={SHIP.w} height={SHIP.h} viewBox={outline.viewBox} overflow="visible">
+          <defs>
+            <clipPath id={clipId}>
+              {outline.hull.map((d, i) => (
+                <path key={i} d={d} />
+              ))}
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            {hull && (
+              <rect
+                data-hull-fill
+                x={vb.x}
+                y={fillTop}
+                width={vb.w}
+                height={vb.y + vb.h - fillTop}
+                fill={hullColor ?? c(sil.fill)}
+                fillOpacity={hullColor ? 0.35 : 1}
+              />
+            )}
+            <rect
+              data-hull-lost
+              x={vb.x}
+              width={vb.w}
+              fill={c(sil.lost)}
+              fillOpacity={0.6}
+              style={{ y: lossTop, height: Math.max(fillTop - lossTop, 0), transition: "y 0.5s ease-in, height 0.5s ease-in" }}
+            />
+            {flashes.hull && <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} fill={c(sil.hit)} fillOpacity={0.45} />}
+          </g>
+          {outline.details.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke={c(sil.detail)} strokeOpacity={0.55} strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+          ))}
+          {outline.hull.map((d, i) => (
+            <path
+              key={i}
+              d={d}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={1.5}
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+              style={level === "critical" && !flashes.hull ? { animation: "shipCritical 1.5s ease-in-out infinite" } : undefined}
+            />
+          ))}
+        </svg>
+
+        {(gear === "down" || gear === "moving") && (
+          <g
+            data-gear-symbol
+            stroke={c(sil.gear)}
+            strokeWidth={1.5}
+            fill="none"
+            style={gear === "moving" ? { animation: "shipGear 0.8s steps(1) infinite" } : undefined}
+          >
+            <path d={`M${W / 2 - 10} ${SHIP.y + SHIP.h + 6}h20M${W / 2} ${SHIP.y + SHIP.h + 6}v5`} />
+            <circle cx={W / 2 - 10} cy={SHIP.y + SHIP.h + 12} r={2.5} />
+            <circle cx={W / 2 + 10} cy={SHIP.y + SHIP.h + 12} r={2.5} />
+          </g>
+        )}
+      </svg>
+
+      <Side align="left" label={widget.label} value={shieldText} color={total} theme={t} />
+      <Side align="right" label="HULL" value={hullText} color={hullColor ?? (hull ? themeColor(t, widget.accent, g.fill) : c("textDim"))} theme={t} />
+    </Box>
+  );
+}
+
+function Side({ align, label, value, color, theme: t }) {
+  return (
+    <Box
+      sx={{
+        position: "absolute",
+        top: "50%",
+        transform: "translateY(-50%)",
+        [align]: 0,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: align === "left" ? "flex-start" : "flex-end",
+        lineHeight: 1.15,
+      }}
+    >
+      <Box sx={{ color: "text.primary", fontSize: "0.7rem", fontWeight: 700, letterSpacing: t.button.letterSpacing }}>
+        {label}
+      </Box>
+      <Box data-value sx={{ color, fontSize: "1.05rem", fontWeight: 700, whiteSpace: "nowrap" }}>{value}</Box>
     </Box>
   );
 }

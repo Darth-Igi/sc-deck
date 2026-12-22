@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 
 // Content-Security-Policy of both pages: only bundled files, no network.
 // Inline styles are needed by emotion (MUI). Build only - the dev server
@@ -31,6 +32,13 @@ export default defineConfig({
   root: "src",
   base: "./", // important: relative paths, otherwise Electron can't find the assets (file://)
   plugins: [react(), csp],
+  resolve: {
+    alias: {
+      // local ship outlines (src/ships/index.js); the UI suite
+      // test/shipOutline.render.test.py builds with its own fixtures
+      "@ship-assets": process.env.SCDECK_SHIP_ASSETS || fileURLToPath(new URL("./src/ships/assets", import.meta.url)),
+    },
+  },
   build: {
     outDir: "../dist",
     emptyOutDir: true,

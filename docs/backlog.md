@@ -21,6 +21,11 @@ Stand je Fund: `docs/security-review-2026-12.md`.
 - Formular-basierter Editier-Modus in der App (schreibt `config.json`).
 - Waffen-Preset anzeigen (Felder `preset_name`/`preset_index` gibt es schon in 4.10). Vorschlag vom 2026-11-26, nicht abgenommen.
 - Power-Dreieck/Slider-Widget („Could have“).
+- Schiffsdarstellung: Panel-Linien werden mit sinkendem Rumpfwert lückenhaft (`stroke-dasharray`).
+- Schiffsdarstellung: Trefferrichtung als Näherung (Seite auf 0, kurz danach fällt `health` → Rumpfkante
+  dieser Seite leuchtet kurz). Erst wenn die Reihenfolge der Schildseiten gemessen ist.
+- Passphrase aus `GameTelemetryPassphrase` in `attributes.xml` (neben `actionmaps.xml`) übernehmen, per
+  Knopf im Einstellungsfenster. Main/IPC, also mit Sicherheitsprüfung; vorher klären, ob das Spiel sie ändert.
 
 ## Offene Prüfungen im Spiel
 

@@ -301,6 +301,17 @@ Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
 - **Rundung:** Spool und Kalibrierung werden abgerundet, READY erscheint also nie zu früh.
 - **Schildseiten:** `shields.faces` wird zu `.0` bis `.3` (vorne, hinten, links, rechts, angenommen und
   ungeprüft); 1 Eintrag = Blase.
+- **Schiffsdarstellung** im Schild-Widget (`src/shipStatus.js`, docs/adr/0018 bis 0020):
+  - Je Schildseite ein Bogen auf einer Ellipse um das Schiff (`arcPath`), der mit dem Wert zur Mitte der
+    Seite schrumpft und beim Nachladen wächst (Übergang 150 ms). Eine Seite unter 25 % behält ihre ganze
+    Spanne als dünne Linie in Alarmfarbe. Generatoren aus → Kreis gestrichelt, „OFF“.
+  - Rumpf: Die Silhouette füllt sich vom Heck aus mit `health`; unter 50 % `warn`, unter 25 % `danger`
+    mit pulsierender Kontur. Kein Zustand „zerstört“, keine Färbung einzelner Teile.
+  - Treffer erkennt der Store (`trackHits`, Schwellen in docs/adr/0019): Seite bzw. Silhouette blitzen
+    600 ms, der verlorene Rumpfanteil bleibt 1 s hell stehen und läuft dann in 0,5 s ab. Ein Timer plant das
+    jeweils nächste Ende. Zurückgesetzt bei `full: true` und bei Status off, connecting, schema-failed.
+  - Fahrwerk-Symbol bei `gear` down (blinkt bei moving), Lichtkegel vor dem Bug bei `lights_enabled`.
+  - Ohne Schild- und Rumpfwert bleibt der alte Rahmen mit „--“.
 - **Phasen** (`src/quantum.js`): Aus `IDLE` werden anhand von Master Mode, Spool und Kalibrierung `standby`,
   `spooling`, `spooled` (kein Ziel), `calibrating` und `ready`. Antippen wirkt nur bei `ready`, `aligning`
   und `traveling`. `aligning` zählt mit, weil das Schema das Feld als „Spooling and calibrating“ beschreibt,

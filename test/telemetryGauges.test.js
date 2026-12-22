@@ -7,7 +7,7 @@ const fs = require("fs");
 const path = require("path");
 const protobuf = require("protobufjs");
 const descriptor = require("protobufjs/ext/descriptor");
-const { createFrameDiffer } = require("../telemetry");
+const { createFrameDiffer, leafPathsOf } = require("../telemetry");
 
 const loadRoot = (file) =>
   protobuf.Root.fromDescriptor(
@@ -206,4 +206,12 @@ test("schema 4.10 works without the 5.0 blocks", () => {
   const { changes } = d.apply(frame({ lights_enabled: true, power: { weapons: true } }, root4));
   assertValues(changes, { [V + "lights_enabled"]: true, [V + "power.weapons"]: true });
   assert.deepStrictEqual(Object.keys(d.values()).filter((p) => /shields|health|master_mode|quantum_travel/.test(p)), []);
+});
+
+test("leaf paths 5.0: everything the ship view reads is forwarded", () => {
+  const all = Object.assign({}, ...Object.values(leafPathsOf(root5.lookupType("sc.game.telemetry.v1.TelemetryStreamResponse"))));
+  for (const p of [
+    V + "type", V + "lights_enabled", V + "flight.state.gear", V + "power.shield_generators", HEALTH,
+    FACE + 0, FACE + 1, FACE + 2, FACE + 3,
+  ]) assert.ok(p in all, p);
 });

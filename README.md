@@ -124,7 +124,9 @@ Widget types (`type`), each with `id`, `label` and `keys` (names from
 - **`gauge`** (no `keys`) - displays a telemetry ratio (0-1) as a bar with %:
   `"value": "vehicle.state.flight.instruments.hydrogen_fuel"`. Below `warn`
   (default 0.2) and `critical` (default 0.1) the color changes.
-- **`shield`** (no `keys`) - total shield level and the faces of the ship.
+- **`shield`** (no `keys`) - the ship from above with one arc per shield
+  face, shield and hull value, landing gear and light cone. Without telemetry
+  a dashed frame with "--". Own outlines: `docs/ship-themes.md`.
 - **`quantum`** (no `keys`) - phase of the quantum drive, target, time and
   distance left. `"trigger": "v_toggle_qdrive_engagement"` runs on a tap, but
   only when ready (jump) or while aligning or traveling (abort).

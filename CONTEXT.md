@@ -81,7 +81,10 @@ _Avoid_: Skin
 Benannte Stelle im Default-Look, die ein Ship-Theme überschreiben kann.
 
 **Silhouette**:
-Draufsicht des Schiffs im Schild-Widget, Bug oben: eine **Grundform** (Jäger, Frachter, Großschiff, Bodenfahrzeug) oder die **Outline** eines Ship-Themes, beide als eigene Pfaddaten (docs/adr/0018).
+Draufsicht des Schiffs im Schild-Widget, Bug oben: ein **lokaler Umriss** (SVG des Nutzers in `src/ships/assets/`, gitignoriert), die **Outline** eines Ship-Themes oder eine **Grundform** (Jäger, Frachter, Großschiff, Bodenfahrzeug), immer als Pfaddaten gezeichnet (docs/adr/0018).
+
+**Schildbogen**:
+Bogen je Schildseite um die Silhouette; seine Länge folgt dem Wert der Seite (docs/adr/0020).
 
 **Präfix-Auflösung**:
 Auswahl der Ship-Themes über die Wortanfänge des Klassennamens (`RSI`, `RSI_Constellation`); der längste Präfix gewinnt.

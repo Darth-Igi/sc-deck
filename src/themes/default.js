@@ -115,6 +115,28 @@ export default {
     critical: "danger",       // value below "critical"
   },
 
+  // Shield arcs of the ship view (docs/adr/0020); level colors come from `gauge`
+  shield: {
+    off: "textDim",           // generators off (NAV, quantum): dashed circle
+    hit: "text",              // short flash of a face that was hit
+    track: "line",            // thin circle behind the arcs (drawn dimmed)
+  },
+
+  // Top view of the ship in the shield widget (docs/adr/0018)
+  silhouette: {
+    shape: null,              // "fighter" | "freighter" | "capital" | "ground", model themes only
+    outline: null,            // own { viewBox, hull: [d], details: [d] }, model themes only
+    fill: "surface",          // hull level while ok
+    stroke: "line",           // contour while ok
+    detail: "line",           // panel lines (drawn thin and dimmed)
+    damaged: "warn",          // hull below 50 %
+    critical: "danger",       // hull below 25 %: contour pulses
+    hit: "danger",            // short flash on a hull hit
+    lost: "text",             // part lost by the last hit, runs off after ~1 s
+    light: "rgba(255, 244, 214, 0.35)", // light cone in front of the nose
+    gear: "text",             // landing gear symbol
+  },
+
   // Quantum widget: color per group of phases
   quantum: {
     idle: "textDim",          // off, standby, cooldown
