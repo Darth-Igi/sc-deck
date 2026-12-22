@@ -30,8 +30,8 @@ Spieltest (läuft gerade, Ergebnisse an den Agenten):
   `initial`, kein Schiffsname), wieder hinsetzen (Toggles zurück), anderes Schiff betreten.
 - [ ] Schild-Widget: Kreis statt Oval, Farben 40/20 %, getroffene Seite leuchtet, HIT-Lampe blinkt, Bogen wächst
   beim Nachladen; Rumpf-Füllstand und Farbe wie im MFD; Fahrwerk beim Landen; Lichtkegel; Lesbarkeit auf dem Xeneon.
-- [ ] ESP: im Spiel „Toggle ESP“ auf `Ctrl+E` legen und prüfen. Danach testen, ob die Aktion
-  `v_ifcs_toggle_esp` mit Belegung schaltet (dann Aktion statt Taste).
+- [x] 2026-12-22: ESP schaltet mit `Ctrl+E`, seit die Taste im Spiel belegt ist.
+- [ ] Optional: Schaltet die Aktion `v_ifcs_toggle_esp` mit Belegung? Dann Aktion statt Taste.
 - [ ] SCM/NAV, VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, REQUEST LANDING; Treibstoff wie im MFD.
 - [ ] Mining oder Salvage: Das Deck wechselt die Seite und zurück (Scan geht).
 - [ ] Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
