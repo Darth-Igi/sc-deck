@@ -1,7 +1,7 @@
 import { Box } from "@mui/material";
 import { useDeckStore } from "../store";
 import { isDisplayedOn } from "../telemetryBinding";
-import { isLockedOnFoot } from "../telemetryShip";
+import { isDimmed } from "../telemetryShip";
 import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
 import { shapeSx } from "../themes/shape";
@@ -15,7 +15,7 @@ export default function SegmentToggle({ widget }) {
   const correctToggle = useDeckStore((s) => s.correctToggle);
   const isOn = useDeckStore((s) => isDisplayedOn(s, widget));
   const hasError = useDeckStore((s) => s.errorId === widget.id);
-  const locked = useDeckStore((s) => isLockedOnFoot(s, widget));
+  const dimmed = useDeckStore((s) => isDimmed(s, widget));
   const busy = useDeckStore((s) => Boolean(widget.readyWhen) && s.telemetry[widget.readyWhen] === false);
   const { holding, handlers } = useTapOrHold(
     () => triggerToggle(widget),
@@ -34,7 +34,7 @@ export default function SegmentToggle({ widget }) {
       sx={{
         ...(widget.span ? { gridColumn: `span ${widget.span}` } : {}),
         mt: widget.spaceBefore ? 6 : 0,
-        opacity: locked ? 0.35 : 1,
+        opacity: dimmed ? 0.35 : 1,
         userSelect: "none",
         touchAction: "none",
         cursor: "pointer",

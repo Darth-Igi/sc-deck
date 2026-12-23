@@ -1,5 +1,5 @@
 // Which key combinations and game actions the main process may send: exactly
-// the ones the loaded config defines (docs/adr/0015, 0016). Pure, unit-tested.
+// the ones the loaded config defines (docs/adr/0015, 0016, 0022). Pure, unit-tested.
 
 const idOf = (keys) =>
   Array.isArray(keys) && keys.length > 0 && keys.every((k) => typeof k === "string")
@@ -21,7 +21,10 @@ function allowedCombos(config) {
   for (const page of config?.pages ?? []) {
     for (const panel of page?.panels ?? []) {
       for (const w of panel?.widgets ?? []) {
-        for (const keys of [w?.keys, w?.hold?.keys]) {
+        // a widget with "trigger" never sends its keys on a tap, only as the
+        // combo of a "hold" without keys of its own
+        const sendsKeys = !w?.trigger || (w.hold && !w.hold.keys);
+        for (const keys of [sendsKeys ? w?.keys : null, w?.hold?.keys]) {
           const id = idOf(keys);
           if (id) allowed.add(id);
         }

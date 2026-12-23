@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Box } from "@mui/material";
 import { useDeckStore } from "../store";
+import { isDimmed } from "../telemetryShip";
 import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
 import { percent, shieldsOf } from "../gauges";
@@ -64,6 +65,7 @@ function frameSx(widget) {
 
 // unchanged look of v2.24 without data
 function NoData({ widget }) {
+  const dimmed = useDeckStore((s) => isDimmed(s, widget));
   const t = useShipTheme();
   const c = (v) => themeColor(t, v);
   return (
@@ -72,6 +74,7 @@ function NoData({ widget }) {
       data-shield-state="unknown"
       sx={{
         ...frameSx(widget),
+        ...(dimmed ? { opacity: 0.35 } : {}),
         boxSizing: "border-box",
         border: `2px dashed ${c("textDim")}`,
         borderRadius: t.gauge.radius ? "50%" : 0,

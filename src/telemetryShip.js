@@ -8,8 +8,8 @@
 // - vehicle block only while seated, 5-7 s after sitting down:
 //   name "<class>_<instance id>", class_name (entity class, e.g.
 //   "RSI_Aurora_Mk2" - Game.log says "RSI_Aurora_Mk_II" for the same ship)
-// Game.log stays the source while standing (boarding is in the log as soon
-// as the ship is opened, telemetry only knows the seat).
+// Only the seat decides the ship; the Game.log lends its key "<class>:<owner>"
+// (docs/adr/0021, 0022).
 
 import { isIndicator } from "./gameActions.js";
 
@@ -119,7 +119,8 @@ export const displayNameOf = (vehicleClass) => vehicleClass.replace(/_/g, " ");
 /**
  * Vehicle class (or prefix) that selects the ship theme (docs/adr/0021):
  * dev preview > seat (seated: ship class, boarding: seat name, leaving/on
- * foot: default) > Game.log ship > last seat ship (only without Game.log).
+ * foot: default). Seat unknown: the last seat ship until the warning bar
+ * shows (short reconnect), then default (docs/adr/0022).
  */
 export function themeClassOf(state) {
   if (state.themePreview) return state.themePreview;
@@ -128,22 +129,17 @@ export function themeClassOf(state) {
   // "RSI_Constellation_GS_Pilot_..." resolves like a class prefix
   if (phase === "boarding") return vehicleOf(state.telemetry)?.vehicleClass ?? state.seatState.seatName ?? null;
   if (phase === "leaving" || phase === "none") return null;
-  // a Game.log ship always counts - even before the watcher status arrived
-  // (events and status travel separately; found by gamelog.render.test.py)
-  if (state.currentVehicleClass) return state.currentVehicleClass;
-  if (state.gamelogState) return null; // the log says: no ship
+  if (state.telemetryNotice) return null;
   return state.seatVehicle?.vehicleClass ?? null;
 }
 
 /**
- * Physical inputs count unless the telemetry KNOWS the player is not in a
- * seat (on foot, EVA, ...) - then P/U/... cannot reach a ship. Unknown
- * (no telemetry) keeps the old rule (Game.log: in a ship).
+ * Inputs reach a ship only while the telemetry KNOWS the player is seated.
+ * On foot, EVA, just stood up or no telemetry: blocked (docs/adr/0022).
  */
 export function inputsBlockedBySeat(values, phase) {
   if (phase === "leaving") return true; // stood up, the game still says SEATED
-  const seat = seatOf(values);
-  return Boolean(seat && !seat.seated);
+  return !seatOf(values)?.seated;
 }
 
 /** Status bar text: "SHIP: RSI Aurora Mk2 · PILOT", null if not seated. */
@@ -155,12 +151,16 @@ export function seatInfoOf(values) {
 }
 
 /**
- * Deck lock (v2.20): while the telemetry KNOWS the player is not seated,
- * ship widgets send no keys - on foot the same keys do other things (THR on
- * I opens the inventory). Widgets with "onFoot": true stay usable (PTT,
- * HAIL, HUD, lights). Unknown seat (no telemetry, game off) = never locked.
+ * Deck lock (v2.20): ship widgets send nothing unless the player is known to
+ * be seated - on foot the same keys do other things (THR on I opens the
+ * inventory). Widgets with "onFoot": true always stay usable.
  */
 export function isLockedOnFoot(state, widget) {
   // an indicator sends nothing, so there is nothing to lock
   return !isIndicator(widget) && !widget.onFoot && inputsBlockedBySeat(state.telemetry, state.seatState?.phase);
+}
+
+/** Faded on the deck: locked, or a display without data (its last value would look live). */
+export function isDimmed(state, widget) {
+  return isLockedOnFoot(state, widget) || (isIndicator(widget) && !seatOf(state.telemetry));
 }

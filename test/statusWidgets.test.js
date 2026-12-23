@@ -69,6 +69,18 @@ test("actionOnly: false is the same as not set", () => {
   rejects(actionButton, { actionOnly: false }, "keys");
 });
 
+test("trigger without keys and without actionOnly: the error names both ways out", () => {
+  const { keys, ...noKeys } = button;
+  for (const w of [
+    { ...noKeys, trigger: "v_alpha" },
+    { ...noKeys, type: "toggle", trigger: ONOFF },
+    { ...noKeys, type: "toggle", trigger: "v_alpha", telemetry: PATH }, // indicator
+  ]) {
+    const errors = errorsOf(w);
+    assert.ok(errors.some((e) => e.includes('"keys"') && e.includes('"actionOnly"')), `${JSON.stringify(w)}: ${JSON.stringify(errors)}`);
+  }
+});
+
 test("actionOnly: an error on every other type", () => {
   for (const base of [cycle, boost, gauge, shield, quantum]) rejects(base, { actionOnly: true }, "actionOnly");
 });

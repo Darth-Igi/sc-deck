@@ -30,3 +30,6 @@ sofort Default, Theme schon aus dem Sitznamen, Sperre ab dem Aufstehen, Schiff �
 Alternativen: weiter Game.log (Ausstieg fehlt); Schiff bleibt bis zum nächsten Hinsetzen (Nutzer: nein);
 Schlüssel nur `class_name` (zwei Schiffe einer Klasse teilen einen Speicher, kein „frisch“); synthetisches
 `vehicle-left` an den Game.log-Pfad (setzt den Cursor zurück, docs/adr/0004).
+
+Nachtrag 2026-12-23 (docs/adr/0022): Die Game.log-Logik ohne Telemetrie entfällt. Fällt die Telemetrie aus, bleibt das
+Sitz-Schiff als Schlüssel der Toggles erhalten; das Theme wechselt mit dem Warnbalken auf Default.

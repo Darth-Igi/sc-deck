@@ -1,5 +1,6 @@
 import { Box } from "@mui/material";
 import { useDeckStore } from "../store";
+import { isDimmed } from "../telemetryShip";
 import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
 import { gaugeOf, percent } from "../gauges";
@@ -11,6 +12,7 @@ export default function GaugeWidget({ widget }) {
   // primitives only: gaugeOf builds a new object per call
   const ratio = useDeckStore((s) => gaugeOf(widget, s.telemetry)?.ratio ?? null);
   const level = useDeckStore((s) => gaugeOf(widget, s.telemetry)?.level ?? null);
+  const dimmed = useDeckStore((s) => isDimmed(s, widget));
   const t = useShipTheme();
   const g = t.gauge;
   const alert = level === "critical" ? g.critical : level === "low" ? g.low : null;
@@ -23,6 +25,7 @@ export default function GaugeWidget({ widget }) {
       sx={{
         alignSelf: "center",
         minWidth: 0,
+        ...(dimmed ? { opacity: 0.35 } : {}),
         mt: widget.spaceBefore ? 6 : 0,
         ...(widget.span ? { gridColumn: `span ${widget.span}` } : {}),
       }}

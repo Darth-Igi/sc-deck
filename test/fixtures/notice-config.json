@@ -1,0 +1,34 @@
+{
+  "telemetry": { "enabled": true },
+  "annunciators": { "enabled": true, "lamps": ["pwr", "shld", "hit"] },
+  "pages": [
+    {
+      "id": "main",
+      "title": "MAIN",
+      "panels": [
+        {
+          "id": "ctl",
+          "title": "CONTROLS",
+          "widgets": [
+            { "type": "toggle", "id": "doors", "label": "DOORS", "keys": ["RightShift", "D"], "initial": false },
+            { "type": "toggle", "id": "ptt", "label": "PTT", "keys": ["LeftAlt", "P"], "initial": false, "onFoot": true },
+            { "type": "toggle", "id": "wpn", "label": "WPN", "keys": ["P"], "initial": false,
+              "trigger": { "on": "v_wpn_on", "off": "v_wpn_off" } },
+            { "type": "toggle", "id": "radar", "label": "RADAR", "telemetry": "vehicle.state.power.sensors", "initial": false },
+            { "type": "button", "id": "pips", "label": "PIPS", "keys": ["F5"], "hold": { "holdMs": 800, "label": "MAX" } },
+            { "type": "cycle", "id": "hud", "label": "HUD", "keys": ["F4"], "states": ["1ST", "3RD"], "initial": 0 }
+          ]
+        },
+        {
+          "id": "flight",
+          "title": "FLIGHT",
+          "widgets": [
+            { "type": "boost", "id": "boost", "label": "BOOST", "keys": ["LeftShift"] },
+            { "type": "quantum", "id": "qdrive", "label": "QUANTUM", "trigger": "v_toggle_qdrive_engagement" },
+            { "type": "gauge", "id": "hull", "label": "HULL", "value": "vehicle.state.health" }
+          ]
+        }
+      ]
+    }
+  ]
+}

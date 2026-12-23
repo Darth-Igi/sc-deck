@@ -3,7 +3,7 @@
 //
 // Design notes (see docs/telemetry.md):
 // - The stream only reads. triggerAction runs one game action per call; which
-//   ones are allowed decides comboPolicy.js, the fallback to keys main.js.
+//   ones are allowed decides comboPolicy.js. Keys never stand in (docs/adr/0022).
 // - Since 5.0 the game wants a passphrase ("authorization: Bearer ..."). It
 //   never appears in a status, an error or a log line.
 // - The schema comes from the installed StarCitizen.exe (telemetrySchema.js),
@@ -46,7 +46,7 @@ const RETRY_MAX_MS = 15000;
 const AUTH_RETRY_MS = 30000;
 const CALL_TIMEOUT_MS = 5000;
 const ACTION_TIMEOUT_MS = 1500;
-// The game certainly did not act: the keys may be sent instead
+// The game certainly did not act ("not-run")
 const NOT_RUN_STATUS = new Set(["UNKNOWN_ACTION", "FILTERED"]);
 const NOT_RUN_ERRORS = new Set([
   "UNAUTHENTICATED", "PERMISSION_DENIED", "UNIMPLEMENTED",
@@ -526,18 +526,18 @@ function createTelemetryClient({
 
   /**
    * Run a game action (5.0+). Never rejects.
-   * result: "done" | "keys" (certainly not run, the caller may send the keys)
-   *       | "refused" (refused or unclear: sending keys could act twice)
+   * result: "done" | "not-run" (certainly not run) | "refused" (refused by the
+   *       game or unclear). No keys are sent in any case (docs/adr/0022).
    * @returns {Promise<{ result: string, detail: string }>}
    */
   function triggerAction(name) {
     const answer = (result, detail) => ({ result, detail });
     if (stopped || (status !== "live" && status !== "waiting")) {
-      return Promise.resolve(answer("keys", "not connected"));
+      return Promise.resolve(answer("not-run", "not connected"));
     }
     const Request = currentRoot.lookup(`${PKG}.TriggerGameActionRequest`);
     const Reply = currentRoot.lookup(`${PKG}.TriggerGameActionResponse`);
-    if (!Request || !Reply) return Promise.resolve(answer("keys", "not supported by this game version"));
+    if (!Request || !Reply) return Promise.resolve(answer("not-run", "not supported by this game version"));
     return new Promise((resolve) => {
       let pending = null;
       try {
@@ -554,7 +554,7 @@ function createTelemetryClient({
             if (err) {
               // the status name only: the server's text could repeat the passphrase
               const code = grpc.status[err.code] || "error";
-              resolve(answer(NOT_RUN_ERRORS.has(code) ? "keys" : "refused", code));
+              resolve(answer(NOT_RUN_ERRORS.has(code) ? "not-run" : "refused", code));
               return;
             }
             let state;
@@ -565,7 +565,7 @@ function createTelemetryClient({
             } catch {
               state = "unreadable reply";
             }
-            resolve(answer(state === "OK" ? "done" : NOT_RUN_STATUS.has(state) ? "keys" : "refused", state));
+            resolve(answer(state === "OK" ? "done" : NOT_RUN_STATUS.has(state) ? "not-run" : "refused", state));
           },
         );
         openActions.add(pending);
@@ -596,7 +596,14 @@ function createTelemetryClient({
   return { stop, listActions, triggerAction, values: () => (differ ? differ.values() : {}) };
 }
 
+/** Error text for an answer of triggerAction, null if the action ran. */
+function actionProblem({ result, detail }) {
+  if (result === "done") return null;
+  return result === "not-run" ? `Action not run (${detail})` : `Game refused the action (${detail})`;
+}
+
 module.exports = {
+  actionProblem,
   createFrameDiffer,
   createFrameSanitizer,
   isLoopbackAddress,

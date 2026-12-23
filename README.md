@@ -140,10 +140,11 @@ Widget options:
   `{ "path": ..., "on": [values that count as on] }`. Without `keys` the toggle
   becomes an indicator that only displays.
 - `trigger` (button, toggle, cycle): game action that runs instead of the keys
-  when the telemetry of SC 5.0+ is connected, e.g. `"v_ifcs_toggle_esp"`.
+  (telemetry of SC 5.0+), e.g. `"v_ifcs_toggle_esp"`.
   Toggles can name one action per state:
-  `{ "on": "v_lights_on", "off": "v_lights_off" }`. `keys` stays required as the
-  fallback, except with `actionOnly`. `npm run telemetry:actions` lists the actions the game offers.
+  `{ "on": "v_lights_on", "off": "v_lights_off" }`. The keys are never sent
+  instead: if the action does not run, the widget shows an error. `keys` stays
+  required (a `hold` without own keys uses them), except with `actionOnly`. `npm run telemetry:actions` lists the actions the game offers.
 - `actionOnly` (button, toggle): `true` = no `keys`, the widget only runs its
   `trigger`. Without the telemetry a tap shows an error.
 - `segments` (toggle): `["SCM", "NAV"]` shows both states (off, on) side by side.
@@ -152,8 +153,8 @@ Widget options:
   button, e.g. `"weapons.countermeasures.decoy.amount"`.
 - `global` (toggle, cycle): the state belongs to the player, not the ship, and
   survives ship changes.
-- `onFoot`: keeps the widget usable while the telemetry says you are not
-  seated. All others are locked then.
+- `onFoot`: keeps the widget usable while you are not seated or the telemetry
+  is missing. All others are locked then.
 - `span` (all but cycle and boost, panels with `columns`): width in columns, 1-6.
 - `spaceBefore`: extra gap above the widget.
 
@@ -191,8 +192,9 @@ More widget options:
   action does nothing then - like SC, which remembers the subsystems across
   master power off/on.
 
-Optional `telemetry` section (off by default): `{ "enabled": true }` reads the
-live ship state from the game's local gRPC interface. `address` (default
+`telemetry` section: `{ "enabled": true }` reads the live ship state from the
+game's local gRPC interface. **The deck needs it**: without telemetry all
+widgets except `onFoot` ones are locked and a warning bar names the reason. `address` (default
 `127.0.0.1:2942`, local addresses only) and `exe` (path to `StarCitizen.exe`,
 default: next to Game.log) are optional. How to switch the interface on in the
 game: `docs/telemetry.md`.
@@ -212,8 +214,8 @@ Optional `input` section: `{ "joystick": true, "actionmaps": null }` lets
 joystick buttons (Gamepad API) flip the toggles of the action they are bound
 to. `actionmaps` is the path to SC's `actionmaps.xml`. With `null` or no value,
 the deck looks for it next to Game.log in `LIVE\user\client\0\Profiles\default\`,
-and it reloads the file when it changes. While Game.log tracking is on, inputs
-only count while you are in a ship. The deck does not listen to the keyboard.
+and it reloads the file when it changes. Inputs only count while the
+telemetry reports you seated. The deck does not listen to the keyboard.
 
 Optional `effects` section: SC action → toggles it sets to a fixed state,
 applied to a physical press and to a deck tap of a widget with that action:
@@ -254,24 +256,21 @@ Planned features: `docs/backlog.md`.
 
 ## Game.log tracking: automatic toggle reset per ship
 
-Without the telemetry, component states (lights, power, ...) cannot be read, but
-Star Citizen writes events to a local `Game.log`. SC Deck can tail that file and use
-it as an **event trigger** to keep the (locally assumed) toggle states from
-drifting:
+The telemetry tells which ship you sit in: standing up remembers its toggle
+states, sitting down in the same ship restores them. Some events are only in the
+local `Game.log`, so SC Deck tails that file as an **event trigger**:
 
-- **Boarding and leaving** are recognized by the ship's chat channel ("You have
-  joined channel ..."). This needs the **English** game client.
-- **Standing up from the pilot seat**: no reset.
-- **Leaving the ship**: its toggle states are remembered and restored when you
-  board the same ship again. Every ship has its own states.
+- **Boarding** is recognized by the ship's chat channel ("You have joined
+  channel ..."). It only tells two ships of the same class apart by their owner.
+  This needs the **English** game client.
 - **Freshly retrieved ship** (ASOP terminal): toggles start with their
   `initial` values.
 - **Your ship gets destroyed / you die / the game restarts**: reset.
-- **Limitation**: powering the ship off while staying inside it is NOT
-  logged. Correct such drift by holding the toggle (600 ms), or all at once with
-  the **⟲** button (hold).
+- **Limitation**: toggles without a `telemetry` value (doors, PTT, ...) can
+  drift. Correct them by holding the toggle (600 ms), or all at once with the
+  **⟲** button (hold).
 
-The ship also selects the look of the deck (ship themes).
+The ship you sit in also selects the look of the deck (ship themes).
 
 Enable it in `config.json`:
 
@@ -292,6 +291,6 @@ Enable it in `config.json`:
   affected pattern in the config (hot reload applies it immediately, no
   restart needed).
 
-The status bar shows the tracked ship (`SHIP: ...`), reset events,
+The status bar shows the ship you sit in (`SHIP: ...`), reset events,
 and `GAME.LOG NOT FOUND` if the file is missing (game not running or wrong
 path).

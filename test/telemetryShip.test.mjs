@@ -56,8 +56,8 @@ test("displayNameOf", () => {
   assert.strictEqual(displayNameOf("RSI_Aurora_Mk2"), "RSI Aurora Mk2");
 });
 
-test("inputsBlockedBySeat: only when the telemetry knows we stand", () => {
-  assert.strictEqual(inputsBlockedBySeat({}), false, "unknown: old rule");
+test("inputsBlockedBySeat: free only when seated", () => {
+  assert.strictEqual(inputsBlockedBySeat({}), true, "unknown seat");
   assert.strictEqual(inputsBlockedBySeat(onFoot), true);
   assert.strictEqual(inputsBlockedBySeat(sitting), false, "seated before the vehicle block");
   assert.strictEqual(inputsBlockedBySeat(seated), false);
@@ -70,7 +70,7 @@ test("seatInfoOf: status bar text", () => {
   assert.strictEqual(seatInfoOf(onFoot), null);
 });
 
-test("isLockedOnFoot: ship widgets locked only when known standing, onFoot exempt", () => {
+test("isLockedOnFoot: ship widgets locked unless seated, onFoot exempt", () => {
   const thr = { id: "pwr-thr", label: "THR", keys: ["I"] };
   const ptt = { id: "ptt", label: "PTT", keys: ["LeftAlt", "P"], onFoot: true };
   const radar = { id: "pwr-radar", label: "RADAR", telemetry: "vehicle.state.power.sensors" };
@@ -79,7 +79,7 @@ test("isLockedOnFoot: ship widgets locked only when known standing, onFoot exemp
   assert.strictEqual(isLockedOnFoot({ telemetry: onFoot }, ptt), false);
   assert.strictEqual(isLockedOnFoot({ telemetry: sitting }, thr), false, "unlocked right on sitting down");
   assert.strictEqual(isLockedOnFoot({ telemetry: seated }, thr), false);
-  assert.strictEqual(isLockedOnFoot({ telemetry: {} }, thr), false, "no telemetry: never locked");
+  assert.strictEqual(isLockedOnFoot({ telemetry: {} }, thr), true, "no telemetry: locked");
   const eva = { ...onFoot, "actor.state.locomotion": "ACTOR_LOCOMOTION_STATE_EVA" };
   assert.strictEqual(isLockedOnFoot({ telemetry: eva }, thr), true, "anything but seated");
 });
@@ -277,16 +277,17 @@ test("themeClassOf: leaving and none -> default at once, despite Game.log and se
   assert.strictEqual(themeClassOf({ ...themeBase, telemetry: foot5, seatState: phase("none", { seatName: null }) }), null);
 });
 
-test("themeClassOf: unknown or no seat state -> Game.log rules", () => {
-  const unk = { ...themeBase, telemetry: {}, seatState: phase("unknown", { seatName: null }) };
-  assert.strictEqual(themeClassOf(unk), "ORIG_M80");
-  assert.strictEqual(themeClassOf({ ...unk, seatState: undefined }), "ORIG_M80");
-  assert.strictEqual(themeClassOf({ ...unk, currentVehicleClass: null }), null, "log says: no ship");
-  assert.strictEqual(themeClassOf({ ...unk, currentVehicleClass: null, gamelogState: null }), "RSI_Constellation_Andromeda_GS",
-    "no Game.log: seat ship stays (telemetry dropped out)");
-  assert.strictEqual(themeClassOf({ ...unk, currentVehicleClass: null, gamelogState: null, seatVehicle: null }), null);
-  // Game.log ship before the watcher status arrived (separate IPC messages)
-  assert.strictEqual(themeClassOf({ ...unk, gamelogState: null }), "ORIG_M80");
+test("themeClassOf: unknown or no seat state -> last seat ship, never the Game.log ship", () => {
+  const unk = { ...themeBase, telemetryNotice: null, telemetry: {}, seatState: phase("unknown", { seatName: null }) };
+  assert.strictEqual(themeClassOf(unk), "RSI_Constellation_Andromeda_GS", "telemetry dropped out: seat ship stays");
+  assert.strictEqual(themeClassOf({ ...unk, seatState: undefined }), "RSI_Constellation_Andromeda_GS");
+  assert.strictEqual(themeClassOf({ ...unk, seatState: null }), "RSI_Constellation_Andromeda_GS");
+  assert.strictEqual(themeClassOf({ ...unk, currentVehicleClass: null }), "RSI_Constellation_Andromeda_GS", "log says: no ship");
+  assert.strictEqual(themeClassOf({ ...unk, currentVehicleClass: null, gamelogState: null }), "RSI_Constellation_Andromeda_GS");
+  for (const gamelogState of ["watching", null]) {
+    assert.strictEqual(themeClassOf({ ...unk, gamelogState, seatVehicle: null }), null, `Game.log ${gamelogState}`);
+    assert.strictEqual(themeClassOf({ ...unk, gamelogState, seatVehicle: undefined }), null, `Game.log ${gamelogState}`);
+  }
 });
 
 test("themeClassOf: no lastSeatedClass fallback any more", () => {
@@ -311,7 +312,7 @@ test("inputsBlockedBySeat: blocked from LEAVE_SEAT on, although still SEATED", (
   assert.strictEqual(inputsBlockedBySeat(seated5, "seated"), false);
   assert.strictEqual(inputsBlockedBySeat(sitting5, "boarding"), false);
   assert.strictEqual(inputsBlockedBySeat(foot5, "none"), true);
-  assert.strictEqual(inputsBlockedBySeat({}, "unknown"), false);
+  assert.strictEqual(inputsBlockedBySeat({}, "unknown"), true);
 });
 
 test("isLockedOnFoot: locked from LEAVE_SEAT on, exceptions unchanged", () => {
@@ -325,4 +326,81 @@ test("isLockedOnFoot: locked from LEAVE_SEAT on, exceptions unchanged", () => {
   assert.strictEqual(isLockedOnFoot(leaving, radar), false, "indicator sends nothing");
   assert.strictEqual(isLockedOnFoot({ telemetry: seated5, seatState: phase("seated") }, thr), false);
   assert.strictEqual(isLockedOnFoot({ telemetry: sitting5, seatState: phase("boarding") }, thr), false);
+});
+
+// ---- docs/adr/0022: without telemetry the deck is locked ----
+const NO_SEAT = [undefined, null, {}, { "actor.state.locomotion": null }, { "vehicle.state.class_name": "RSI_Aurora_Mk2" }];
+
+test("inputsBlockedBySeat: unknown seat blocks in every phase", () => {
+  for (const values of NO_SEAT)
+    for (const p of [undefined, "unknown", "none", "boarding", "seated", "leaving"])
+      assert.strictEqual(inputsBlockedBySeat(values, p), true, `${JSON.stringify(values)} ${p}`);
+});
+
+test("isLockedOnFoot: unknown seat locks widgets that send, not onFoot and indicators", () => {
+  const PATH = "vehicle.state.power.sensors";
+  const sends = [
+    { type: "button", id: "a", keys: ["N"] },
+    { type: "toggle", id: "b", keys: ["N"], telemetry: PATH },
+    { type: "button", id: "c", actionOnly: true, trigger: "v_alpha" },
+    { type: "quantum", id: "q", trigger: "v_jump" },
+  ];
+  const shows = [{ type: "toggle", id: "i", telemetry: PATH }, { type: "gauge", id: "g", value: PATH }, { type: "shield", id: "s" }];
+  for (const telemetry of NO_SEAT) {
+    const state = { telemetry, seatState: phase("unknown", { seatName: null }) };
+    for (const w of sends) {
+      assert.strictEqual(isLockedOnFoot(state, w), true, w.id);
+      assert.strictEqual(isLockedOnFoot(state, { ...w, onFoot: true }), false, `${w.id} onFoot`);
+    }
+    for (const w of shows) assert.strictEqual(isLockedOnFoot(state, w), false, w.id);
+  }
+});
+
+const DIM_KEYS = { type: "button", id: "a", keys: ["N"] };
+const DIM_ACTION = { type: "button", id: "c", actionOnly: true, trigger: "v_alpha" };
+const DIM_QUANTUM = { type: "quantum", id: "q", trigger: "v_jump" };
+const DIM_SENDS = [DIM_KEYS, DIM_ACTION, DIM_QUANTUM];
+const DIM_SHOWS = [
+  { type: "toggle", id: "i", telemetry: "vehicle.state.power.sensors" },
+  { type: "gauge", id: "g", value: "vehicle.state.health" },
+  { type: "shield", id: "s" },
+];
+const seat = {
+  unknown: { telemetry: {}, seatState: phase("unknown", { seatName: null }) },
+  onFoot: { telemetry: foot5, seatState: phase("none", { seatName: null }) },
+  leaving: { telemetry: standing5, seatState: phase("leaving") },
+  boarding: { telemetry: sitting5, seatState: phase("boarding") },
+  seated: { telemetry: seated5, seatState: phase("seated") },
+};
+
+test("isDimmed: unknown seat dims everything, indicators too", () => {
+  for (const w of [...DIM_SENDS, ...DIM_SHOWS]) {
+    assert.strictEqual(ship.isDimmed(seat.unknown, w), true, w.id);
+    assert.strictEqual(ship.isDimmed({ telemetry: undefined, seatState: null }, w), true, `${w.id}, no values yet`);
+  }
+});
+
+test("isDimmed: on foot and while leaving only locked widgets, indicators stay bright", () => {
+  for (const where of ["onFoot", "leaving"]) {
+    for (const w of DIM_SENDS) assert.strictEqual(ship.isDimmed(seat[where], w), true, `${w.id} ${where}`);
+    for (const w of DIM_SHOWS) assert.strictEqual(ship.isDimmed(seat[where], w), false, `${w.id} ${where}`);
+  }
+});
+
+test("isDimmed: nothing while seated", () => {
+  for (const where of ["boarding", "seated"])
+    for (const w of [...DIM_SENDS, ...DIM_SHOWS]) assert.strictEqual(ship.isDimmed(seat[where], w), false, `${w.id} ${where}`);
+});
+
+test("isDimmed: onFoot widgets with keys never", () => {
+  for (const [where, state] of Object.entries(seat))
+    assert.strictEqual(ship.isDimmed(state, { ...DIM_KEYS, onFoot: true }), false, where);
+});
+
+test("themeClassOf: telemetry notice -> default theme while the seat is unknown", () => {
+  const st = { ...themeBase, telemetry: {}, telemetryNotice: "connecting", currentVehicleClass: null, gamelogState: null };
+  for (const seatState of [phase("unknown", { seatName: null }), null, undefined]) {
+    assert.strictEqual(themeClassOf({ ...st, seatState }), null, JSON.stringify(seatState));
+    assert.strictEqual(themeClassOf({ ...st, seatState, themePreview: "DRAK" }), "DRAK", "theme preview still wins");
+  }
 });

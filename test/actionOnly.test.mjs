@@ -43,13 +43,14 @@ test("isLockedOnFoot: actionOnly and quantum are locked on foot like widgets wit
       assert.strictEqual(isLockedOnFoot(locomotion(where), w), true, `${w.type} ${where}`);
 });
 
-test("isLockedOnFoot: actionOnly and quantum free when seated, unknown or onFoot: true", async () => {
+test("isLockedOnFoot: actionOnly and quantum free when seated or onFoot: true, locked when unknown", async () => {
   const isLockedOnFoot = await loadLock();
   for (const w of [actionButton, actionToggle, quantum]) {
     assert.strictEqual(isLockedOnFoot(locomotion("ON_FOOT"), w), true, `${w.type} on foot`);
     assert.strictEqual(isLockedOnFoot(locomotion("ON_FOOT"), { ...w, onFoot: true }), false, `${w.type} onFoot`);
     assert.strictEqual(isLockedOnFoot(locomotion("SEATED"), w), false, `${w.type} seated`);
-    assert.strictEqual(isLockedOnFoot({ telemetry: {} }, w), false, `${w.type} unknown`);
+    assert.strictEqual(isLockedOnFoot({ telemetry: {} }, w), true, `${w.type} unknown`);
+    assert.strictEqual(isLockedOnFoot({ telemetry: {} }, { ...w, onFoot: true }), false, `${w.type} unknown, onFoot`);
   }
 });
 

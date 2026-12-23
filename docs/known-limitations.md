@@ -15,12 +15,12 @@
 - Schiffserkennung hängt am **englischen** Kanal-Text und am
   Anzeigenamen; `MANUFACTURER_CODES` ist für Hersteller ohne Theme
   (ARGO, CNOU, …) noch nicht im echten Log belegt.
-- Spielende wird nicht erkannt: Wer SC im Schiff sitzend beendet, sieht
-  beim nächsten App-Start (ohne laufendes Spiel) weiter dessen Theme, bis
-  SC startet und den Log leert. Bewusst so belassen (Nutzer, 2026-10-10).
-  Falls nötig: `<SystemQuit> CSystem::Quit` (sauberes Beenden) bzw.
-  `[CSessionManager::RequestFrontEnd] Started` (Hauptmenü) stehen im Log;
-  Absturz hinterlässt nichts (dann nur Prozess-Check `StarCitizen.exe`).
+- Ohne Telemetrie sendet das Deck nichts außer Widgets mit `onFoot` (docs/adr/0022). Das gilt auch nach einem
+  Patch, der die Telemetrie bricht, und unter SC 4.x für alle Widgets mit `trigger`.
+- Die Sperre (zu Fuß, ohne Telemetrie) prüft nur der Renderer beim Drücken. Ein schon gehaltener BOOST bleibt
+  bis zum Loslassen unten, höchstens 15 s. Bleibt der Datenstrom stehen, gelten die letzten Werte noch bis zu 2 s.
+  Ein Aussetzer direkt nach dem Aufstehen kann die Sperre für wenige Sekunden aufheben, weil das Spiel dann noch
+  „sitzend“ meldet.
 - Chamfer-Formen: nur deckende Füllungen, kein Glow (siehe docs/ship-themes.md).
 - Logo-Dateien und lokale Schiffsumrisse liegen nur lokal beim Nutzer (gitignored) – ein frischer
   Clone baut, zeigt aber keine Logos und nur die eigenen Grundformen. Ein lokal gebautes Paket

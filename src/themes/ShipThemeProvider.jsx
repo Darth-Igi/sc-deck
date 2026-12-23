@@ -63,7 +63,7 @@ export function useShipTheme() {
 
 // Re-themes the whole app whenever the current ship changes
 export default function ShipThemeProvider({ children }) {
-  // seated ship (telemetry) > Game.log ship, see src/telemetryShip.js
+  // ship of the seat (telemetry), see src/telemetryShip.js
   const vehicleClass = useDeckStore(themeClassOf);
   const muiTheme = useMemo(
     () =>

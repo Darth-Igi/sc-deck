@@ -70,3 +70,45 @@ test("without a config or pages nothing is allowed", () => {
     assert.strictEqual(allowedCombos(config).isAllowed([]), false);
   }
 });
+
+// ---- docs/adr/0022: keys of a widget with trigger are no fallback ----
+const policyOf = (...widgets) => load().allowedCombos({ pages: [{ panels: [{ widgets }] }] });
+const TRIGGERS = ["v_alpha", { on: "v_up", off: "v_down" }];
+
+test("keys of a widget with trigger are rejected, string and on/off", () => {
+  for (const trigger of TRIGGERS)
+    assert.strictEqual(policyOf({ type: "toggle", id: "t", keys: ["N"], trigger }).isAllowed(["N"]), false, JSON.stringify(trigger));
+});
+
+test("keys of a widget with trigger are allowed when its hold has no keys of its own", () => {
+  // both widgets have a trigger, only the hold makes the difference
+  const p = policyOf(
+    { type: "button", id: "a", keys: ["N"], trigger: "v_alpha", hold: {} },
+    { type: "button", id: "b", keys: ["K"], trigger: "v_bravo", hold: { holdMs: 800, label: "MIN" } },
+    { type: "button", id: "c", keys: ["U"], trigger: "v_charlie" },
+  );
+  assert.strictEqual(p.isAllowed(["N"]), true, "empty hold");
+  assert.strictEqual(p.isAllowed(["K"]), true, "hold without keys");
+  assert.strictEqual(p.isAllowed(["U"]), false, "no hold");
+});
+
+test("hold.keys of a widget with trigger are allowed, its own keys are not", () => {
+  const p = policyOf({ type: "button", id: "a", keys: ["N"], trigger: "v_alpha", hold: { keys: ["LeftShift", "N"] } });
+  assert.strictEqual(p.isAllowed(["LeftShift", "N"]), true);
+  assert.strictEqual(p.isAllowed(["N"]), false);
+});
+
+test("a widget without trigger allows the same combo, in either order", () => {
+  const withTrigger = { type: "button", id: "a", keys: ["N"], trigger: "v_alpha" };
+  const plain = { type: "button", id: "b", keys: ["N"] };
+  assert.strictEqual(policyOf(withTrigger, plain).isAllowed(["N"]), true);
+  assert.strictEqual(policyOf(plain, withTrigger).isAllowed(["N"]), true);
+  assert.strictEqual(policyOf(withTrigger, { ...withTrigger, id: "c" }).isAllowed(["N"]), false, "two widgets with trigger");
+});
+
+test("isTriggerAllowed still needs the keys that isAllowed rejects", () => {
+  const p = policyOf({ type: "button", id: "a", keys: ["N"], trigger: "v_alpha" });
+  assert.strictEqual(p.isTriggerAllowed("v_alpha", ["N"]), true);
+  assert.strictEqual(p.isTriggerAllowed("v_alpha", null), false);
+  assert.strictEqual(p.isAllowed(["N"]), false);
+});

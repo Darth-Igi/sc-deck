@@ -3,11 +3,14 @@
 Hier stehen der aktuelle Stand, offene Punkte und die nächsten Aufgaben, höchstens 80 Zeilen.
 Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
-## Stand (2026-12-22, Ende der Sitzung)
+## Stand (2026-12-23)
 
-- App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), lokal committet bis
-  `02e3e73`, nicht gepusht. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
-- Heute gebaut, im Spiel noch nicht geprüft:
+- App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), alles lokal
+  committet, nicht gepusht. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
+- **Neu (2026-12-23), im Spieltest:** Fallback ohne Telemetrie entfernt (docs/adr/0022): keine Ersatztasten, Schiff nur
+  aus dem Sitz, ohne Telemetrie gesperrt, Warnbalken. Security-Review: drei niedrige Funde, als Grenzen in
+  `docs/known-limitations.md`.
+- Am 2026-12-22 gebaut, im Spiel nur teilweise geprüft:
   - Schiffsdarstellung im Schild-Widget: Schildbögen auf einem Kreis, Rumpf-Füllstand mit Pulsieren, Silhouetten,
     Konverter `npm run ship:svg` (docs/adr/0018 bis 0020, `docs/telemetry.md`, `docs/ship-themes.md`)
   - Aus dem Spieltest: Schildstufen gelb ≤ 40 %, rot ≤ 20 %; Treffer blitzen auch unter Dauerbeschuss;
@@ -18,7 +21,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   (docs/adr/0014), Telemetrie 5.0 mit Passphrase (docs/adr/0013), Spielaktionen statt Tasten (docs/adr/0016),
   neue Widgets und automatischer Seitenwechsel (docs/adr/0017). Die alte `config.json` liegt lokal als
   `config.json.backup-2026-12-20` (nie committen).
-- Zuletzt grün: 630 Unit-Tests, 10 UI-Suiten (2026-12-22).
+- Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. ToDos des Nutzers
@@ -30,12 +33,15 @@ Spieltest (läuft gerade, Ergebnisse an den Agenten):
   `initial`, kein Schiffsname), wieder hinsetzen (Toggles zurück), anderes Schiff betreten.
 - [ ] Schild-Widget: Kreis statt Oval, Farben 40/20 %, getroffene Seite leuchtet, HIT-Lampe blinkt, Bogen wächst
   beim Nachladen; Rumpf-Füllstand und Farbe wie im MFD; Fahrwerk beim Landen; Lichtkegel; Lesbarkeit auf dem Xeneon.
+- [ ] Ohne Telemetrie (docs/adr/0022): Spiel beenden, falsche Passphrase, Hauptmenü und Ladebildschirm. Balken mit
+  passendem Grund, alles gedimmt und gesperrt. Im Flug: Blitzt der Balken nie grundlos auf?
 - [x] 2026-12-22: ESP schaltet mit `Ctrl+E`, seit die Taste im Spiel belegt ist.
 - [ ] Optional: Schaltet die Aktion `v_ifcs_toggle_esp` mit Belegung? Dann Aktion statt Taste.
-- [ ] SCM/NAV, VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, REQUEST LANDING; Treibstoff wie im MFD.
-- [ ] Mining oder Salvage: Das Deck wechselt die Seite und zurück (Scan geht).
-- [ ] Tasten, Halten (+1/−1), BOOST, FLARE/CHAFF/BOTH mit Bestand, Joystick schaltet Toggles mit.
-- [ ] Einmal mit `"telemetry": { "enabled": false }`: Alles läuft über Tasten und Game.log.
+- [x] 2026-12-23: ESP, CPL, G-SF, GEAR, VTOL, LIGHTS, FLARE/CHAFF/BOTH mit Bestand, Treibstoff, +1/−1, BOOST und
+  Joystick passen. GRAV COMP bleibt nach dem Tippen stehen, eine Wirkung im Schiff ist nicht erkennbar.
+- [ ] Nicht ausdrücklich bestätigt: SCM/NAV (MASTER MODE), SPD LIMIT, GIMBAL LOCK, REQUEST LANDING, PROX.
+- Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff). Scan geht; Modus- und Aktionsnamen
+  stehen in Schema und Aktionsliste von SC 5.0.
 
 Später:
 - [ ] Mitschnitt mit einem großen Schiff (z. B. Constellation): Treffer von vorne, hinten, links, rechts, je eine
@@ -46,17 +52,12 @@ Später:
   `! cmd /c rmdir "C:\Users\x\AppData\Local\Temp\claude\s\902612731524\scratchpad\head\node_modules" && cmd /c rmdir /s /q "C:\Users\x\AppData\Local\Temp\claude\s\902612731524\scratchpad\head"`
 
 Offene Fragen:
-- [ ] Meldet ein umbenanntes Schiff in `vehicle.state.name` seinen eigenen Namen? (Fällt sonst auf
-  `seat:<Klasse>` zurück, funktioniert in beiden Fällen.)
-- [ ] Soll die SHLD-Warnlampe aus den Stufen 40/20 % berechnet werden? Heute kommt sie vom Spiel.
-- [ ] Was tun NAV F (`F2`), HAIL (`F11`), HAIL LS (`Shift+F11`) und SEN (`V`) im Spiel?
-- [ ] Verbindungsabriss mitten in einer Aktion (`UNAVAILABLE`): Empfehlung nur Fehler zeigen statt Taste senden.
-  `RESOURCE_EXHAUSTED`: Empfehlung so lassen. Beides betrifft `test/triggerAction.test.js`.
+- [ ] Was tun HAIL LS (`Shift+F11`) und SEN (`V`) im Spiel?
 - [ ] Version 2.24.0 freigeben (Skill `release`, `CHANGELOG.md` hat noch keinen Eintrag).
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] Ergebnisse des Spieltests einarbeiten, Antworten auf die offenen Fragen umsetzen.
+- [ ] Weitere Ergebnisse des Spieltests einarbeiten, Antworten auf die offenen Fragen umsetzen.
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in
   alten, öffentlichen Commits. Vorher ein Backup anlegen; die Ersetzungsliste bleibt außerhalb des Repos.

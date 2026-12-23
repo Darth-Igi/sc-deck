@@ -1,10 +1,12 @@
-"""UI test (headless): widgets with "trigger" run game actions, the keys are
-only handed over as the fallback. python test/trigger.render.test.py
+"""UI test (headless): widgets with "trigger" run game actions, never their
+keys as a fallback (docs/adr/0022). python test/trigger.render.test.py
 Expects a finished build in dist/ (npm run build). Own config."""
-import json, http.server, threading, functools, os
+import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8131), handler)
@@ -30,7 +32,7 @@ with sync_playwright() as p:
         sendHotkey: async (keys, holdMs) => {{ window.__calls.push(["keys", keys.join("+"), holdMs ?? null]); return {{ ok: true }}; }},
         triggerAction: async (action, keys) => {{ window.__calls.push([action, keys.join("+")]); return window.__reply; }},
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js()},
       }};
     """)
     errors = []
@@ -89,6 +91,16 @@ with sync_playwright() as p:
     toggle("POWER")
     assert calls() == [["v_power_off", "U"]] and is_on("POWER")
     assert page.get_by_text("RATE_LIMITED").count() == 1
+
+    # not run at all (no fallback any more): the same, for toggles and buttons
+    page.evaluate("window.__reply = { ok: false, error: 'Action not run (UNKNOWN_ACTION)' }")
+    toggle("ESP")
+    assert calls() == [["v_esp", "LeftControl+E"]] and not is_on("ESP"), "not run: ESP keeps its state, no keys"
+    assert page.get_by_text("UNKNOWN_ACTION").count() == 1
+    page.evaluate("window.__reply = { ok: false, error: 'Action not run (FILTERED)' }")
+    tap(map_button)
+    assert calls() == [["v_map", "F2"]], "not run: no keys for the button"
+    assert page.get_by_text("FILTERED").count() == 1
 
     assert not errors, errors
     browser.close()

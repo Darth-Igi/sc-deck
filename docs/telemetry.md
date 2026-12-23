@@ -79,12 +79,15 @@ github.com/Purzifal/sc_make_proto.
   aus der Klasse, beim Hinsetzen schon aus dem Sitznamen, ab `ACTOR_LEAVE_SEAT` Default und Sperre.
   Hinsetzen tauscht die Toggles auf das Schiff (Schlüssel über den Anzeigenamen zum Game.log-Schiff, sonst
   `seat:<class_name>`), Aufstehen merkt sie und zeigt `initial`. Game.log-Ein-/Ausstiege benennen dann nur
-  noch das Schiff; die Statusleiste zeigt den Schiffsnamen nur im Sitz, nie den des Game.log. Ohne Telemetrie
-  gilt die Game.log-Logik.
+  noch das Schiff; die Statusleiste zeigt den Schiffsnamen nur im Sitz, nie den des Game.log.
+- **Ohne Telemetrie** (docs/adr/0022): `telemetryProblemOf` in `src/telemetryNotice.js` nennt den Grund, auch
+  „live, aber kein Actor-Block“ (`no-player`). Jeder Status außer `live` leert im Store alle Live-Werte;
+  Toggles behalten ihren letzten Stand, reine Anzeigen gehen auf `initial`. Sperre und Dimmen gelten sofort,
+  der Warnbalken (`TelemetryNotice.jsx`, im Platz der Lampenreihe) nach `NOTICE_DELAY_MS`.
 - **Wirksam oder gespeichert?** Bei m80/Aurora fallen bei POWER aus alle
   Power-Bools inkl. `weapons` → wirksamer Zustand. (Abweichung bei der
   Starlancer = vertauschte Tasten beim Nutzer.) `requires` bleibt trotzdem
-  für den Fallback ohne Telemetrie.
+  für Toggles ohne bekannten Live-Wert.
 - **Vollständigkeit:** Felder mit Standardwert fehlen im Frame (proto3),
   Blöcke fehlen ganz, wenn sie nicht zutreffen (vehicle/weapons nur im Sitz).
   Einzelne Frames ohne Block kommen vor → erst nach 10 Frames als „weg“
@@ -124,9 +127,9 @@ github.com/Purzifal/sc_make_proto.
   `"telemetry": "<pfad>"` oder `{ "path": …, "on": [Enum-Werte] }` (GEAR:
   DEPLOYED/DEPLOYING = an). Regeln:
   - bekannter Wert gewinnt immer (`liveToggles`), unbekannt = vermuteter
-    Zustand wie bisher (Game.log + Eingaben);
+    Zustand;
   - der Live-Wert wird in `toggleStates` zurückgeschrieben (Store-
-    Subscription, idempotent), damit Fallback und Per-Schiff-Speicher
+    Subscription, idempotent), damit vermuteter Zustand und Per-Schiff-Speicher
     vom echten Zustand weitermachen. Ausnahme: Subsystem „aus“ bei Master
     „aus“ überschreibt den gemerkten Wert nicht (SC bringt WPN mit POWER
     zurück);
@@ -162,10 +165,8 @@ github.com/Purzifal/sc_make_proto.
   Rolle PILOT/CREW, Sitzname; null = unbekannt), `vehicleOf` (Klasse +
   Instanz-ID aus `vehicle.state.class_name`/`name`, nur im Sitz).
 - **Theme:** `themeClassOf` = Dev-Vorschau > **sitzend: Telemetrie-Klasse**
-  > Game.log-Schiff > zuletzt gesessenes Schiff (nur ohne Game.log-
-  Tracking; gelöscht, wenn das Spiel weg ist). Damit wechselt das Theme
-  beim Hinsetzen auch dann, wenn das Game.log den Ausstieg aus dem
-  vorigen Schiff verpasst hat.
+  > bei unbekanntem Sitz das letzte Sitz-Schiff, bis der Warnbalken erscheint
+  > Default. Das Game.log-Schiff zählt nie (docs/adr/0022).
 - **Mk2 vs. Mk_II:** gelöst ohne Alias-Tabelle. Die Telemetrie liefert die
   **Entity-Klasse** – dieselbe wie in den `ClearDriver`-Zeilen des
   Game.log. Neuer Test in `themes.test.mjs`: die Entity-Namen aller 11
@@ -175,31 +176,30 @@ github.com/Purzifal/sc_make_proto.
   zu beiden Schreibweisen passen (Präfix, Groß/klein egal) – sonst greift
   es nur stehend oder nur sitzend.
 - **Statusleiste:** sitzend `SHIP: RSI Aurora Mk2 · PILOT` (Klasse mit
-  Leerzeichen, die Telemetrie hat keinen Anzeigenamen), sonst wie bisher
-  der Game.log-Name.
-- **Eingaben:** Weiß die Telemetrie sicher, dass man **nicht sitzt**,
-  zählen Tasten/Stick nicht (P zu Fuß ändert nichts). Unbekannt (keine
-  Telemetrie) = alte Regel. Ändert die Entscheidung von 2026-10-10
+  Leerzeichen, falls die Telemetrie keinen Anzeigenamen meldet), sonst die
+  letzte Meldung.
+- **Eingaben:** Der Stick zählt nur, wenn die Telemetrie einen Sitz meldet
+  (zu Fuß oder ohne Telemetrie ändert er nichts). Ändert die Entscheidung von 2026-10-10
   (docs/inputs.md „Aufstehen sperrt nicht“), deren Grund – Hinsetzen nicht
   erkennbar – damit entfällt.
-- Schiffswechsel und Per-Schiff-Speicher bleiben beim Game.log (docs/adr/0009).
 - **Tests:** `test/telemetryShip.test.mjs` (7), Theme-Test oben, `telemetry.render.test.py`
   Teil 2 (m80 laut Log → Aurora im Sitz → Theme/Status, gleicher Look mit
   Log-Name, P sitzend zählt, P zu Fuß nicht).
 
 ## Deck-Sperre zu Fuß (v2.20, 2026-11-29)
 
-Warum: docs/adr/0010.
+Warum: docs/adr/0010, ohne Telemetrie: docs/adr/0022.
 
-- `isLockedOnFoot(state, widget)` (`src/telemetryShip.js`): gesperrt, wenn
-  die Telemetrie **sicher** „nicht sitzend“ meldet (zu Fuß, EVA, Leiter …)
-  und das Widget kein `"onFoot": true` hat. Sitz unbekannt (keine
-  Telemetrie, Spiel aus, Stillstand) = **nie gesperrt**. Entsperrt sofort
+- `isLockedOnFoot(state, widget)` (`src/telemetryShip.js`): gesperrt,
+  solange die Telemetrie nicht **sicher** „sitzend“ meldet (zu Fuß, EVA,
+  Leiter, Spiel aus, Stillstand, Hauptmenü …) und das Widget kein
+  `"onFoot": true` hat. Entsperrt sofort
   beim Hinsetzen (`locomotion`), nicht erst mit dem Schiffsblock 5–7 s
   später.
 - Gesperrt: `_sendKeys` schickt nichts (auch Halten bei +1/−1), Widget
-  blinkt kurz rot, Statusleiste `ON FOOT - SHIP CONTROLS LOCKED`;
-  gesperrte Widgets sind abgedunkelt (Opacity 0.35). Long-Press-Korrektur,
+  blinkt kurz rot, Statusleiste `ON FOOT - SHIP CONTROLS LOCKED` bzw.
+  `NO TELEMETRY - …`; gesperrte Widgets sind abgedunkelt (`isDimmed`,
+  Opacity 0.35), bei unbekanntem Sitz auch reine Anzeigen. Long-Press-Korrektur,
   Seiten, ⟲ und Quit bleiben (schicken keine Tasten).
 - `onFoot`-Toggle **mit** `telemetry`-Bindung (Lichter): schickt zu Fuß die
   Taste, ändert aber den Schiffszustand nicht – die Taste erreicht das
@@ -289,7 +289,7 @@ Stick): Boost `LeftShift` (`v_afterburner`), Flare `H`
 ## Spielaktionen statt Tasten (2026-12-20)
 
 Widgets mit `trigger` rufen `TriggerGameAction` auf (`triggerAction` in `telemetry.js`, IPC `trigger-action`,
-Auswahl an/aus in `src/gameActions.js`). Wann die Tasten einspringen: docs/adr/0016. Das Spiel bietet in
+Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022). Das Spiel bietet in
 5.0.205.33738 191 Aktionen an, keine für den Kampf.
 
 | Widgets | Weg |
@@ -297,10 +297,11 @@ Auswahl an/aus in `src/gameActions.js`). Wann die Tasten einspringen: docs/adr/0
 | POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, PROX, GEAR | Aktion je Zustand (an/aus) |
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
 | ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht |
-| VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, Seite MINING / SALVAGE / SCAN | nur Aktion, kein Tastenfallback (docs/adr/0017) |
+| VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
 | +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH, PTT, ITCOM, ALARM, SIL | Taste, keine Aktion in der Liste |
 | SELF DESTRUCT | Taste mit Absicht: `v_self_destruct` könnte schon beim Antippen auslösen |
-| NAV F, HAIL, HAIL LS, SEN | Taste: nicht belegt, welche Aktion der Taste entspricht |
+| NAV F, HAIL | Taste: öffnen das mobiGlas mit der Kartenansicht bzw. der Chat-Ansicht (Nutzer, 2026-12-23) |
+| HAIL LS, SEN | Taste: nicht belegt, welche Aktion der Taste entspricht |
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
@@ -341,7 +342,8 @@ Grundlage für die Schiffsdarstellung (docs/adr/0018 bis 0020).
   im Frame (proto3), der Differ liefert trotzdem 0.
 - **Treffer:** Sprung im nächsten Frame, kleinster −0,031. Nachladen linear, ~4 s von 0 auf 1 nach ~10 s
   Pause, kalt 7–13 s, nach Quantum 1,3–1,6 s. `annunciators.shld` meldet NOMINAL schon bei 26 %;
-  `annunciators.hit` blinkt auch ohne Abfall.
+  `annunciators.hit` blinkt auch ohne Abfall. Die SHLD-Lampe zeigt trotzdem den Wert des Spiels und wird nicht
+  aus 40/20 % berechnet, sonst wäre die Lampenreihe nicht einheitlich (Nutzer, 2026-12-23).
 - **Mitschnitt 2026-12-22** (Constellation Andromeda, 4 Schildseiten): Unter Dauerbeschuss fällt eine Seite
   um höchstens 0,003 je Frame (Trefferschwelle deshalb 0,01, docs/adr/0019). `annunciators.*` kennt in 5.0
   auch `MINOR_FLASHING`/`MAJOR_FLASHING`; `hit` meldet nur `MAJOR_FLASHING` (das Deck zeigte die Lampe bis
@@ -357,7 +359,8 @@ Grundlage für die Schiffsdarstellung (docs/adr/0018 bis 0020).
 ## Risiken
 
 API seit 5.0 dokumentiert, aber ohne Zusage zur Abwärtskompatibilität; jeder Patch kann sie ändern
-(deshalb Schema aus der Exe + Fallbacks). Lesen unkritisch;
+(deshalb Schema aus der Exe). Bricht sie, ist das Deck gesperrt; Notausgang: `"onFoot": true` an wichtigen
+Widgets, gilt dann aber auch zu Fuß. Lesen unkritisch;
 `TriggerGameAction` ist Eingabe-Injektion über eine Spiel-Schnittstelle.
 Reddit-Post (r/starcitizen „New telemetry feature is insane“) konnte nicht
 gelesen werden (Fetch blockiert), Infos stammen aus den GitHub-Repos.

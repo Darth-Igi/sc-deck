@@ -2,12 +2,10 @@
 // the deck's toggle states. Kept free of Zustand/React so it can be
 // unit-tested with plain Node (test/gameEvents.test.mjs).
 //
-// Model: toggle state is per SHIP, keyed by the parser's vehicleId
-// ("<class>:<owner>"). Standing up from the seat produces no event.
-// Boarding restores what we remembered for that ship, unless the parser
-// flags it as a freshly retrieved instance (fresh) - then "initial".
-// Leaving (channel left) remembers the state and falls back to "initial"
-// until the next boarding.
+// Model: toggle state is per SHIP, and only the seat (telemetry) decides
+// which ship that is: applySeatChange (docs/adr/0021, 0022). The Game.log
+// names the ship we boarded (key "<class>:<owner>") and reports freshly
+// retrieved instances, destruction, death and game restarts.
 
 import { isFlagKey } from "./inputActions.js";
 
@@ -78,22 +76,12 @@ function currentVehicleFrom(event) {
 }
 
 /**
- * @param {object} prev  { toggleStates, currentVehicleId, vehicleMemory }
+ * @param {object} prev  { toggleStates, currentVehicleId, vehicleMemory, seatVehicleKey }
  * @param {object} event semantic event from the main process
  * @param {Array}  pages current config pages (source of "initial" values)
  * @returns {object|null} partial state update, or null if nothing changes
  */
-export function applyGameEvent(prev, event, pages, { seatMode = false } = {}) {
-  // With telemetry the seat decides the ship (docs/adr/0021): boarding and
-  // leaving in the log only name the ship, the seat moves the toggles.
-  if (seatMode && event.type === "vehicle-changed") {
-    const memory = { ...prev.vehicleMemory };
-    if (event.fresh) delete memory[event.vehicleId]; // new instance: stale
-    return { ...currentVehicleFrom(event), vehicleMemory: memory };
-  }
-  if (seatMode && event.type === "vehicle-left") {
-    return event.vehicleId === prev.currentVehicleId ? { ...NO_VEHICLE } : null;
-  }
+export function applyGameEvent(prev, event, pages) {
   const update = applyShipEvent(prev, event, pages);
   // "global" widgets (v2.21, e.g. the camera view: SC keeps it when you
   // stand up and take it into the next ship) are player state, not ship
@@ -105,7 +93,26 @@ export function applyGameEvent(prev, event, pages, { seatMode = false } = {}) {
   return update;
 }
 
-const SHIP_EVENTS = new Set(["vehicle-changed", "vehicle-left", "vehicle-destroyed"]);
+/**
+ * The ship we (last) sat in is gone or was replaced by a new instance: its
+ * toggles were reset and must not be remembered on standing up. Counts with
+ * an unknown seat too - the seat ship outlives a telemetry dropout.
+ */
+export function endsSeatShip(event, seatVehicleKey) {
+  switch (event.type) {
+    case "player-killed":
+    case "session-reset":
+      return true;
+    case "vehicle-destroyed":
+      return Boolean(event.isCurrent);
+    case "vehicle-changed":
+      return Boolean(event.fresh && seatVehicleKey && event.vehicleId === seatVehicleKey);
+    default:
+      return false;
+  }
+}
+
+const SHIP_EVENTS = new Set(["vehicle-changed", "vehicle-destroyed"]);
 
 /**
  * Seat ship changed (docs/adr/0021): remember the toggles of the old ship,
@@ -147,32 +154,22 @@ function keepGlobal(pages, from, to) {
 }
 
 function applyShipEvent(prev, event, pages) {
-  const { toggleStates, currentVehicleId, vehicleMemory } = prev;
+  const { currentVehicleId, vehicleMemory, seatVehicleKey } = prev;
 
   switch (event.type) {
     case "vehicle-changed": {
-      // Remember the (assumed) state of the ship we came from, then either
-      // restore what we know about the new ship or start from "initial".
-      const memory = { ...vehicleMemory };
-      if (currentVehicleId) memory[currentVehicleId] = { ...toggleStates };
-      if (event.fresh) delete memory[event.vehicleId]; // new instance: stale
-      const restored = memory[event.vehicleId];
-      return {
-        ...currentVehicleFrom(event),
-        vehicleMemory: memory,
-        toggleStates: restored ? mergeRemembered(pages, restored) : initialToggleStates(pages),
-      };
+      // Only names the ship; a new instance voids what we remember of it
+      const update = currentVehicleFrom(event);
+      if (event.fresh) {
+        update.vehicleMemory = { ...vehicleMemory };
+        delete update.vehicleMemory[event.vehicleId];
+        if (endsSeatShip(event, seatVehicleKey)) update.toggleStates = initialToggleStates(pages);
+      }
+      return update;
     }
 
-    case "vehicle-left": {
-      // Left the ship on foot: keep its state for the next boarding.
-      if (event.vehicleId !== currentVehicleId) return null;
-      return {
-        ...NO_VEHICLE,
-        vehicleMemory: { ...vehicleMemory, [currentVehicleId]: { ...toggleStates } },
-        toggleStates: initialToggleStates(pages),
-      };
-    }
+    case "vehicle-left":
+      return event.vehicleId === currentVehicleId ? { ...NO_VEHICLE } : null;
 
     case "vehicle-destroyed": {
       // A destroyed ship's remembered state is worthless either way.
@@ -189,7 +186,7 @@ function applyShipEvent(prev, event, pages) {
     }
 
     case "player-killed":
-      // We respawn elsewhere; the next boarding will fire vehicle-changed.
+      // We respawn elsewhere.
       // Ship memory is kept - the ship may still exist with its state.
       return {
         ...NO_VEHICLE,
@@ -300,10 +297,6 @@ export function restoreSnapshot(snapshot, event, pages) {
 // Short human-readable summary for the status bar
 export function describeGameEvent(event) {
   switch (event.type) {
-    case "vehicle-changed":
-      return `SHIP: ${event.shipName || event.vehicleClass}`;
-    case "vehicle-left":
-      return "LEFT SHIP";
     case "vehicle-destroyed":
       return event.isCurrent ? "SHIP DESTROYED - RESET" : null;
     case "player-killed":

@@ -95,7 +95,7 @@ test/
 ├── fixtures/combat-config.json  Stand v2.23 der config.json ohne gamelog,
 │                             für combat.render
 ├── telemetry.render.test.py  NEU v2.18: Playwright, eigene Config:
-│                             Live-Werte, Tap bestätigt/zurück, Fallback
+│                             Live-Werte, Tap bestätigt/zurück, Sperre
 ├── telemetryGauges.test.js   Status- und Quantum-Felder, optionale Felder
 ├── statusWidgets.test.js     Config und Freigabe: gauge, shield, quantum, actionOnly, autoPage
 ├── quantum/gauges/autoPage/actionOnly.test.mjs  reine Logik dazu
@@ -107,14 +107,22 @@ test/
 │                             SCDECK_SHIP_ASSETS=test/fixtures/ships in ein Temp-Verzeichnis
 ├── fixtures/ships/           eigene Test-SVGs (gültig und bösartig), kein Spielmodell
 ├── fixtures/status-config.json  Config-Vorlage v2.24 ohne gamelog/input
+├── telemetryNotice.test.mjs  reine Logik des Warnbalkens (Grund, Wartezeit, Texte)
+├── notice.render.test.py     Playwright: Warnbalken, Sperre und Dimmen ohne Telemetrie, BOOST beim
+│                             Abriss; einzelne Prüfung: Name als Argument
+├── telemetry_bridge.py       Helfer für die Suiten: simulierte Telemetrie (live, sitzend, zu Fuß)
+├── fixtures/notice-config.json  Config für notice.render
 ├── hotreload.test.py         Playwright: Hot-Reload behält Seite/Toggle
 ├── gamelog.render.test.py    Game-Events + Theme-Wechsel in der UI,
 │                             Persistenz (Queue, Restore, Cursor, Save)
 └── screenshots.py            NEU v2.10: Helfer (nicht in test:ui),
-                              PNGs aller Seiten, optional je Schiff
+                              PNGs aller Seiten, optional je Schiff;
+                              SCDECK_CONFIG = andere Config
 ```
 
 ## Regeln und Lehren
+
+Ohne simulierte Telemetrie ist das Deck in jeder UI-Suite gesperrt (docs/adr/0022): `telemetry_bridge.py` nutzen.
 
 Neue Testdateien `*.test.js`/`*.test.mjs`/`*.test.py` in `test/` laufen automatisch
 mit. `npm run test:ui` baut ohne die lokalen Umrisse des Nutzers (`SCDECK_SHIP_ASSETS` auf ein leeres

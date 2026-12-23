@@ -1,10 +1,12 @@
 """UI test (headless): telemetry-bound toggles. python test/telemetry.render.test.py
 Expects a finished build in dist/ (npm run build). Uses its own config, so it
 does not depend on the panels of the user's config.json."""
-import json, http.server, threading, functools, os
+import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js, sit, status as status_event
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8126), handler)
@@ -32,8 +34,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(config)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        getTelemetry: async () => ({{ status: {{ state: "connecting" }}, values: {{}} }}),
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
       window.__send = (ev) => window.__tm.forEach((cb) => cb(ev));
     """)
@@ -62,7 +63,7 @@ with sync_playwright() as p:
 
     # seated: live values win over the assumed state
     send({"type": "telemetry-status", "state": "live"})
-    send({"type": "telemetry", "changes": {P + "powerplants": True, P + "weapons": True}})
+    send({"type": "telemetry", "changes": {**sit(), P + "powerplants": True, P + "weapons": True}})
     assert checked("POWER") and checked("WPN"), "live values shown"
     assert "TELEMETRY: LIVE (2)" in status(), status()
 
@@ -96,14 +97,14 @@ with sync_playwright() as p:
     send({"type": "telemetry", "changes": {P + "powerplants": False, P + "weapons": False}})
     assert not checked("POWER") and not checked("WPN")
 
-    # stood up: values unknown -> assumed state, which continues from the
-    # real one (POWER off, WPN remembered on)
+    # seated, but the game no longer reports the values: assumed state, which
+    # continues from the real one (POWER off, WPN remembered on)
     send({"type": "telemetry", "changes": {P + "powerplants": None, P + "weapons": None}})
     assert "TELEMETRY: LIVE" in status() and "LIVE (" not in status(), status()
     assert not checked("POWER") and not checked("WPN")
-    tap("POWER")  # fallback: guessed like before, WPN comes back with POWER
+    tap("POWER")  # assumed state, WPN comes back with POWER
     page.wait_for_timeout(100)
-    assert checked("POWER") and checked("WPN"), "fallback continues from the real state"
+    assert checked("POWER") and checked("WPN"), "the assumed state continues from the real one"
 
     # unbound toggle unaffected
     tap("PTT")
@@ -112,7 +113,7 @@ with sync_playwright() as p:
 
     assert not errors, errors
 
-    # ---- Phase 2: ship/theme/seat from telemetry, inputs blocked on foot ----
+    # ---- Phase 2: ship/theme/seat only from telemetry (docs/adr/0022), inputs blocked on foot ----
     cfg2 = json.loads(json.dumps(config))
     cfg2["pages"][0]["panels"][0]["widgets"][1]["action"] = "v_power_toggle_weapons"
     cfg2["pages"][0]["panels"][0]["widgets"][1].pop("telemetry")  # guessed WPN, input-driven
@@ -124,7 +125,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg2)}, warnings: [] }}),
         sendHotkey: async () => ({{ ok: true }}),
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
         onGameEvent: (cb) => {{ window.__gl.push(cb); return () => {{}}; }},
         onInputEvent: (cb) => {{ window.__in.push(cb); return () => {{}}; }},
       }};
@@ -141,14 +142,18 @@ with sync_playwright() as p:
     V = "vehicle.state."
 
     default_bg = bg()
-    # Game.log missed the exit from the m80 (seen 2026-11-29): still "in" it
+    # a Game.log boarding changes neither theme nor ship name
     fire("__gl", {"type": "gamelog-status", "state": "watching"})
     fire("__gl", {"type": "vehicle-changed", "vehicleId": "ORIG_M80:P", "vehicleClass": "ORIG_M80", "shipName": "Origin M80"})
-    m80_bg = bg()
-    assert "SHIP: Origin M80" in bar(), bar()
+    assert bg() == default_bg, ("Game.log ship: still the default theme", bg())
+    assert "SHIP:" not in bar(), ("Game.log ship: no name", bar())
 
-    # sat down in the Aurora: telemetry ship wins (theme + status bar)
+    # sat down in the m80, then in the Aurora: theme + status bar follow the seat
     fire("__tm", {"type": "telemetry-status", "state": "live"})
+    fire("__tm", {"type": "telemetry", "changes": sit("ORIG_m80", "Origin M80")})
+    m80_bg = bg()
+    assert m80_bg != default_bg, "ORIG theme from the telemetry class"
+    assert "SHIP: Origin M80" in bar(), bar()
     fire("__tm", {"type": "telemetry", "changes": {
         A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", A + "crew_role": "ACTOR_CREW_ROLE_PILOT",
         V + "name": "RSI_Aurora_Mk2_961670027752", V + "class_name": "RSI_Aurora_Mk2"}})
@@ -198,7 +203,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg3)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
     """)
     p3.on("pageerror", lambda e: errors.append(str(e)))
@@ -215,15 +220,25 @@ with sync_playwright() as p:
         "l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", label)
     on3 = lambda label: p3.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
 
-    # no telemetry: nothing locked
+    # no telemetry: locked, onFoot widgets still send
+    assert opacity("POWER") == "0.35" and opacity("PTT") == "1", (opacity("POWER"), opacity("PTT"))
     tap3("QNTM", button=True)
-    assert keys() == ["B"], keys()
+    tap3("POWER")
+    assert keys() == [], f"locked without telemetry, but sent: {keys()}"
+    assert not on3("POWER")
+    assert p3.get_by_text("NO TELEMETRY - SHIP CONTROLS LOCKED").count() > 0
+    tap3("PTT")
+    tap3("PTT")
+    assert keys() == ["LeftAlt+P"] * 2, keys()
 
+    # on foot
+    p3.evaluate("e => window.__tm.forEach((cb) => cb(e))", status_event("live"))
+    p3.evaluate("window.__keys = []")
     tm({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT"})
     assert opacity("POWER") == "0.35" and opacity("PTT") == "1", (opacity("POWER"), opacity("PTT"))
     tap3("POWER")
     tap3("QNTM", button=True)
-    assert keys() == ["B"], f"locked widgets sent keys: {keys()}"
+    assert keys() == [], f"locked widgets sent keys: {keys()}"
     assert not on3("POWER")
     assert p3.get_by_text("ON FOOT - SHIP CONTROLS LOCKED").count() > 0
     tap3("PTT")
@@ -259,12 +274,13 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg4)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
     """)
     p4.on("pageerror", lambda e: errors.append(str(e)))
     p4.goto("http://127.0.0.1:8126/")
     p4.wait_for_timeout(800)
+    p4.evaluate("e => window.__tm.forEach((cb) => cb(e))", status_event("live"))
     tm4 = lambda ch: (p4.evaluate("c => window.__tm.forEach((cb) => cb({type: 'telemetry', changes: c}))", ch), p4.wait_for_timeout(150))
     lamp = lambda k: p4.locator(f"[data-lamp={k}]").get_attribute("data-state")
     on4 = lambda label: p4.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
@@ -313,7 +329,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(config)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
     """)
     p5.on("pageerror", lambda e: errors.append(str(e)))

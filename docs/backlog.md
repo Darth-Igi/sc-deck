@@ -30,7 +30,7 @@ Stand je Fund: `docs/security-review-2026-12.md`.
 ## Offene Prüfungen im Spiel
 
 - Schiffserkennung: im Log nicht belegt sind Tod, Zerstörung, Spielneustart und Wiedereinstieg nach erneutem Ausparken.
-- Persistenz: im Schiff Toggles setzen, App beenden und neu starten; Zustand und Theme müssen sofort wieder da sein.
+- Persistenz: im Schiff Toggles setzen, App beenden und neu starten; der Zustand muss sofort wieder da sein, das Theme, sobald die Telemetrie den Sitz meldet.
 - Power: Reset-Werte nach F8, Kopplung der Kanäle (offen seit 2026-10-05).
 - Deck-Sperre: Bänke/Stühle in Stationen.
 

@@ -12,3 +12,5 @@ Spielaktion auslöst. Der automatische Seitenwechsel (`autoPage`) ändert nur di
 
 Alternativen: `keys` überall als Pflicht (geratene Tasten); Widgets ohne Telemetrie ausblenden (Layout
 springt).
+
+Nachtrag 2026-12-23 (docs/adr/0022): Einen Tastenfallback gibt es auch für Widgets mit `keys` nicht mehr.

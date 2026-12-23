@@ -41,12 +41,8 @@ function DevThemePicker() {
 export default function StatusBar() {
   const lastError = useDeckStore((s) => s.lastError);
   const gameStatus = useDeckStore((s) => s.gameStatus);
-  const currentVehicleName = useDeckStore((s) => s.currentVehicleName);
-  // seated (telemetry): "SHIP: RSI Aurora Mk2 · PILOT" beats the Game.log ship
+  // only the seat names the ship: "SHIP: RSI Aurora Mk2 · PILOT" (docs/adr/0022)
   const seatInfo = useDeckStore((s) => seatInfoOf(s.telemetry));
-  // seat known (telemetry): only the seat names the ship - 5.0 logs no exit,
-  // so the Game.log ship would stay after standing up (docs/adr/0021)
-  const seatKnown = useDeckStore((s) => Boolean(s.seatState && s.seatState.phase !== "unknown"));
   const gamelogState = useDeckStore((s) => s.gamelogState);
   const telemetryState = useDeckStore((s) => s.telemetryState);
   const liveCount = useDeckStore((s) => Object.keys(s.liveToggles).length);
@@ -63,15 +59,13 @@ export default function StatusBar() {
     unauthorized: "TELEMETRY: PASSPHRASE NEEDED (HOLD ⚙)",
   }[telemetryState] ?? null;
 
-  // Game.log info: current ship if known, otherwise the last event;
+  // Game.log info: ship of the seat if known, otherwise the last event;
   // "missing" warns that the log file was not found (wrong path / game off).
   let gameInfo = null;
   if (gamelogState === "missing") {
     gameInfo = "GAME.LOG NOT FOUND (HOLD ⚙)";
   } else if (seatInfo) {
     gameInfo = seatInfo;
-  } else if (currentVehicleName && !seatKnown) {
-    gameInfo = `SHIP: ${currentVehicleName}`;
   } else if (gameStatus) {
     gameInfo = gameStatus.message;
   }

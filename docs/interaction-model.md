@@ -1,7 +1,8 @@
 # Interaktionsmodell der Widgets
 
 - **Momentan-Buttons**: feuern auf **pointerdown** (minimale Latenz).
-- **Auslöser** (`trigger`): „Taste senden“ heißt unten immer Spielaktion oder Taste, siehe docs/adr/0016.
+- **Auslöser** (`trigger`): „Taste senden“ heißt unten Spielaktion (Widgets mit `trigger`) oder Taste (alle anderen), nie beides
+  (docs/adr/0016, 0022).
 - **Cycles** (NEU v2.21, `CycleWidget.jsx`): `"states": ["1ST", "3RD"]`
   (2–6 Labels), `"initial"` = Index. Tap (pointerup) = Taste senden + zum
   nächsten Zustand (rundum), Halten = weiterschalten **ohne** Taste
@@ -46,7 +47,7 @@
   **Im Spiel bestätigt (2026-10-08):** 800 ms Halten löst MAX/MIN aus.
 - **Segment-Toggle** (`segments`, `SegmentToggle.jsx`): verhält sich wie jeder Toggle, zeigt aber beide
   Zustände nebeneinander (SCM | NAV). Meldet `readyWhen` false, pulsiert die gewählte Hälfte.
-- **Anzeigen** (`gauge`, `shield`): reagieren nicht auf Tippen und werden zu Fuß nicht abgedunkelt.
+- **Anzeigen** (`gauge`, `shield`): reagieren nicht auf Tippen und werden nur ohne Telemetrie abgedunkelt, nicht zu Fuß.
 - **Quantum** (`QuantumWidget.jsx`): feuert auf pointerdown, aber nur in den Phasen READY (Sprung),
   ALIGNING und Flug (Abbruch). Sonst blinkt es rot und die Statusleiste nennt die Phase.
 - **Automatischer Seitenwechsel** (`autoPage`): Blättern von Hand hebt die Rückkehr zur alten Seite auf.

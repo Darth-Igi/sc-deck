@@ -1,9 +1,11 @@
 """UI render test (headless): python3 test/render.test.py
 Expects a finished build in dist/ (npm run build)."""
-import json, http.server, threading, functools, os
+import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js, send, frame, sit, on_foot, LIVE
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8123), handler)
@@ -22,7 +24,8 @@ def mock(page, result):
         getConfig: async () => ({json.dumps(result)}),
         sendHotkey: async (keys, holdMs) => {{ window.__lastKeys = keys; window.__lastHold = holdMs; return {{ ok: true }}; }},
         quitApp: async () => {{ window.__quit = true; }},
-        openSettings: async () => {{ window.__settings = (window.__settings || 0) + 1; }}
+        openSettings: async () => {{ window.__settings = (window.__settings || 0) + 1; }},
+        {telemetry_js()}
       }};
     """)
 
@@ -160,6 +163,7 @@ with sync_playwright() as p:
         getConfig: async () => ({json.dumps({"ok": True, "path": "/mock", "config": cfg3, "warnings": []})}),
         sendHotkey: async () => ({{ ok: true }}),
         quitApp: async () => {{}},
+        {telemetry_js()},
         onInputEvent: (cb) => {{ window.__inputListeners.push(cb); return () => {{}}; }}
       }};
       window.__input = (e) => window.__inputListeners.forEach(cb => cb(e));
@@ -171,7 +175,7 @@ with sync_playwright() as p:
     page3.wait_for_timeout(1200)
     # --- Phase C: physical inputs -> SC actions -> power toggles ---
     # Bindings as main sends them (resolved from the real actionmaps.xml in
-    # test/actionmaps.test.js); no Game.log in this mock = inputs always count.
+    # test/actionmaps.test.js); the telemetry mock is seated, so inputs count.
     js2 = lambda b: {"kind": "js", "product": "3201", "vendor": "231d", "button": b}
     bindings = {"type": "input-bindings", "path": "/mock/actionmaps.xml", "state": "loaded", "warnings": [],
                 "bindings": {
@@ -229,8 +233,8 @@ with sync_playwright() as p:
     page3.wait_for_timeout(100)
     print("✓ input actions ok (binds, exact modifiers, master power, flight ready, start OFF)")
 
-    # With Game.log tracking: inputs only count while in a ship (P on foot
-    # must not flip WPN)
+    # Inputs only count while seated (docs/adr/0022): not without telemetry,
+    # not in a Game.log ship, not on foot
     page4 = browser.new_page(viewport={"width": 2560, "height": 720})
     page4.add_init_script(f"""
       window.__in = []; window.__game = [];
@@ -239,6 +243,7 @@ with sync_playwright() as p:
         getInputBindings: async () => ({json.dumps(bindings)}),
         sendHotkey: async () => ({{ ok: true }}),
         quitApp: async () => {{}},
+        {telemetry_js("connecting")},
         onInputEvent: (cb) => {{ window.__in.push(cb); return () => {{}}; }},
         onGameEvent: (cb) => {{ window.__game.push(cb); return () => {{}}; }}
       }};
@@ -251,15 +256,26 @@ with sync_playwright() as p:
     page4.wait_for_timeout(300)
     pwr4 = page4.locator('label:has-text("POWER") input[type=checkbox]').first
     press_u = "window.__input({type:'input', source:'keyboard', key:'U', down:true}); window.__input({type:'input', source:'keyboard', key:'U', down:false})"
+    page4.evaluate(press_u)
+    page4.wait_for_timeout(150)
+    assert not pwr4.is_checked(), "without telemetry U must not flip POWER"
     page4.evaluate("window.__fire({type:'gamelog-status', state:'watching'})")
     page4.evaluate(press_u)
     page4.wait_for_timeout(150)
-    assert not pwr4.is_checked(), "on foot (Game.log active, no ship) U must not flip POWER"
+    assert not pwr4.is_checked(), "without telemetry (Game.log active, no ship) U must not flip POWER"
     page4.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'AEGS_Gladius:me', vehicleClass:'AEGS_Gladius'})")
     page4.evaluate(press_u)
     page4.wait_for_timeout(150)
-    assert pwr4.is_checked(), "in a ship U must flip POWER"
-    print("✓ input actions only count in a ship when Game.log is tracked")
+    assert not pwr4.is_checked(), "a Game.log ship is no seat: U must not flip POWER"
+    send(page4, LIVE, frame(on_foot()))
+    page4.evaluate(press_u)
+    page4.wait_for_timeout(150)
+    assert not pwr4.is_checked(), "on foot U must not flip POWER"
+    send(page4, frame(sit("AEGS_Gladius")))
+    page4.evaluate(press_u)
+    page4.wait_for_timeout(150)
+    assert pwr4.is_checked(), "seated U must flip POWER"
+    print("✓ input actions only count while seated")
 
     # --- Error case: broken config ---
     page2 = browser.new_page(viewport={"width": 2560, "height": 720})

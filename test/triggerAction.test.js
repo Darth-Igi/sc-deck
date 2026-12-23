@@ -1,6 +1,6 @@
 // Unit tests: node --test test/triggerAction.test.js
 // Widgets trigger game actions over the SC 5.0 telemetry (TriggerGameAction),
-// keys stay the fallback: combo policy, config validation, gRPC client.
+// without a key fallback (docs/adr/0022): combo policy, config validation, gRPC client.
 // Client tests run against a real local gRPC server, see telemetryAuth.test.js.
 const { after, test } = require("node:test");
 const assert = require("assert");
@@ -322,8 +322,8 @@ test("triggerAction: two calls are two requests with their own answers", T, asyn
 
 // answers of the game
 for (const [name, result] of [
-  ["UNKNOWN_ACTION", "keys"],
-  ["FILTERED", "keys"],
+  ["UNKNOWN_ACTION", "not-run"],
+  ["FILTERED", "not-run"],
   ["MAP_INACTIVE", "refused"],
   ["RATE_LIMITED", "refused"],
   ["FAILED", "refused"],
@@ -340,12 +340,12 @@ for (const [name, result] of [
 
 // gRPC errors
 for (const [name, result] of [
-  ["UNAUTHENTICATED", "keys"],
-  ["PERMISSION_DENIED", "keys"],
-  ["UNIMPLEMENTED", "keys"],
-  ["UNAVAILABLE", "keys"],
-  ["FAILED_PRECONDITION", "keys"],
-  ["RESOURCE_EXHAUSTED", "keys"],
+  ["UNAUTHENTICATED", "not-run"],
+  ["PERMISSION_DENIED", "not-run"],
+  ["UNIMPLEMENTED", "not-run"],
+  ["UNAVAILABLE", "not-run"],
+  ["FAILED_PRECONDITION", "not-run"],
+  ["RESOURCE_EXHAUSTED", "not-run"],
   ["DEADLINE_EXCEEDED", "refused"],
   ["CANCELLED", "refused"],
   ["INTERNAL", "refused"],
@@ -390,38 +390,38 @@ test("triggerAction: actionTimeoutMs defaults to 1500", T, async () => {
   assert.ok(ms >= 1400 && ms < 3000, `after ${ms} ms`);
 });
 
-test("triggerAction: schema without the RPC (4.10) -> keys, nothing sent", T, async () => {
+test("triggerAction: schema without the RPC (4.10) -> not-run, nothing sent", T, async () => {
   const { client, calls } = await liveClient({}, { loadSchema: async () => root4 });
-  assertOutcome(await client.triggerAction("v_power_toggle"), "keys");
+  assertOutcome(await client.triggerAction("v_power_toggle"), "not-run");
   assert.strictEqual(calls.length, 0);
 });
 
 // not connected: answered at once, although the timeout is far away
-async function assertKeysAtOnce(client, calls) {
+async function assertNotRunAtOnce(client, calls) {
   const { outcome, ms } = await timed(client.triggerAction("v_power_toggle"));
-  assertOutcome(outcome, "keys");
+  assertOutcome(outcome, "not-run");
   assert.ok(ms < 500, `after ${ms} ms`);
   await sleep(100); // a late request would arrive now
   assert.strictEqual(calls.length, 0, "nothing sent");
 }
 const SLOW = { actionTimeoutMs: 5000 };
 
-test("triggerAction: schema still loading -> keys at once, nothing sent", T, async () => {
+test("triggerAction: schema still loading -> not-run at once, nothing sent", T, async () => {
   const { port, calls } = await startServer();
   const { client } = startClient(port, { ...SLOW, loadSchema: () => new Promise(() => {}) });
-  await assertKeysAtOnce(client, calls);
+  await assertNotRunAtOnce(client, calls);
 });
 
-test("triggerAction: schema-failed -> keys at once, nothing sent", T, async () => {
+test("triggerAction: schema-failed -> not-run at once, nothing sent", T, async () => {
   const { port, calls } = await startServer();
   const { client, reached } = startClient(port, {
     ...SLOW, schemaRetryMs: 60000, loadSchema: async () => { throw new Error("no exe"); },
   });
   await reached("schema-failed");
-  await assertKeysAtOnce(client, calls);
+  await assertNotRunAtOnce(client, calls);
 });
 
-test("triggerAction: game not running (connecting) -> keys at once", T, async () => {
+test("triggerAction: game not running (connecting) -> not-run at once", T, async () => {
   // a port nobody listens on
   const dead = await new Promise((resolve) => {
     const s = net.createServer().listen(0, "127.0.0.1", () => {
@@ -431,29 +431,29 @@ test("triggerAction: game not running (connecting) -> keys at once", T, async ()
   });
   const { client, reached } = startClient(dead, SLOW);
   await reached("connecting");
-  await assertKeysAtOnce(client, []);
+  await assertNotRunAtOnce(client, []);
 });
 
-test("triggerAction: stream broken, server still there -> keys at once, nothing sent", T, async () => {
+test("triggerAction: stream broken, server still there -> not-run at once, nothing sent", T, async () => {
   const { client, calls, streams, reached } = await liveClient({}, SLOW);
   streams[0].end();
   await reached("connecting");
-  await assertKeysAtOnce(client, calls);
+  await assertNotRunAtOnce(client, calls);
 });
 
-test("triggerAction: status unauthorized -> keys at once, nothing sent", T, async () => {
+test("triggerAction: status unauthorized -> not-run at once, nothing sent", T, async () => {
   const { port, calls } = await startServer({
     onStream: (call) => call.emit("error", { code: grpc.status.UNAUTHENTICATED, details: SERVER_TEXT }),
   });
   const { client, reached } = startClient(port, SLOW);
   await reached("unauthorized");
-  await assertKeysAtOnce(client, calls);
+  await assertNotRunAtOnce(client, calls);
 });
 
-test("triggerAction: stopped client -> keys at once, nothing sent", T, async () => {
+test("triggerAction: stopped client -> not-run at once, nothing sent", T, async () => {
   const { client, calls } = await liveClient({}, SLOW);
   client.stop();
-  await assertKeysAtOnce(client, calls);
+  await assertNotRunAtOnce(client, calls);
 });
 
 test("triggerAction: stop() while the answer is pending -> refused, the request is already out", T, async () => {
@@ -468,6 +468,27 @@ test("triggerAction: never rejects for names that are no string", T, async () =>
   const { client } = await liveClient({ onTrigger: (call, cb) => cb(null, replyOf("UNKNOWN_ACTION")) });
   for (const name of [undefined, null, 5, {}, [], ""]) {
     const { result } = await client.triggerAction(name);
-    assert.ok(["keys", "refused"].includes(result), `${JSON.stringify(name)}: ${result}`);
+    assert.ok(["not-run", "refused"].includes(result), `${JSON.stringify(name)}: ${result}`);
   }
+});
+
+// ---- actionProblem({ result, detail }): text for the widget ---------------
+
+const problemOf = (outcome) => require("../telemetry").actionProblem(outcome);
+
+test("actionProblem: done is no problem", () => {
+  assert.strictEqual(problemOf({ result: "done", detail: "OK" }), null);
+});
+
+test("actionProblem: not-run names the detail", () => {
+  assert.strictEqual(problemOf({ result: "not-run", detail: "UNKNOWN_ACTION" }), "Action not run (UNKNOWN_ACTION)");
+});
+
+test("actionProblem: refused names the detail", () => {
+  assert.strictEqual(problemOf({ result: "refused", detail: "MAP_INACTIVE" }), "Game refused the action (MAP_INACTIVE)");
+});
+
+test("actionProblem: unknown results count as refused, also the old keys", () => {
+  for (const result of ["keys", "", "DONE", "toString", undefined, null, 5])
+    assert.strictEqual(problemOf({ result, detail: "x" }), "Game refused the action (x)", String(result));
 });

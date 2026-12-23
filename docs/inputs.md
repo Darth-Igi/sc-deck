@@ -58,11 +58,8 @@ Config:
   `vehicleMemory` und Snapshot, verschwindet bei jedem Reset auf `initial`
   (frisches Schiff, ⟲). `loadConfig` (Hot-Reload) und `restoreSnapshot`
   behalten `once:`-Schlüssel ausdrücklich (`isFlagKey`).
-- **Aufstehen vom Pilotensitz** sperrt Eingaben bewusst **nicht** (seit
-  v2.19 mit Telemetrie doch: zu Fuß zählen Eingaben nicht, docs/telemetry.md Phase 2)
-  (Nutzerentscheidung 2026-10-10): Hinsetzen steht nicht im Log (nur
-  `ClearDriver` beim Aufstehen), und im Schiff drückt man die Power-Tasten
-  selten. Reset erst beim Verlassen des Schiffs.
+- **Aufstehen vom Pilotensitz** sperrt Eingaben sofort: Sie zählen nur sitzend
+  (docs/adr/0021, 0022).
 - **Belegungen** (`actionmaps.js`, Main): `actionmaps.xml` enthält nur
   **geänderte** Belegungen. Tastatur-Defaults stehen deshalb in
   `DEFAULT_KEYBOARD_BINDINGS` (U/P/I/O, `RightAlt+R`). Ein `kb1_`-Rebind
@@ -82,9 +79,8 @@ Config:
   docs/adr/0013 aber keine mehr; nur die UI-Suiten nutzen ihn noch so. IPC: Bindings kommen als `input-event` vom Typ
   `input-bindings` (Push bei Start/Config-/Dateiänderung) plus
   `getInputBindings()` beim Init, weil der Push vor dem Listener kommen kann.
-- **Nur im Schiff:** Ist Game.log-Tracking aktiv, zählen Eingaben nur mit
-  `currentVehicleId` – sonst würde P zu Fuß WPN flippen. Ohne Game.log
-  zählen sie immer. Status: `INPUT: WPN → ON`.
+- **Nur im Sitz:** Eingaben zählen nur, wenn die Telemetrie einen Sitz meldet –
+  sonst würde P zu Fuß WPN flippen. Status: `INPUT: WPN → ON`.
 - **Bekannte Grenzen:** Liegen auf einem Button eine Tap- und eine
   Hold-Aktion, löst SC die Tap-Aktion erst beim Loslassen aus – für die
   Toggle-Aktionen beim Nutzer nicht der Fall. +1/−1/RESET bleiben ohne

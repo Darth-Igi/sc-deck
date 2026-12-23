@@ -6,6 +6,8 @@ import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js, sit, on_foot
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 handler.log_message = lambda *a, **k: None
@@ -30,8 +32,7 @@ with sync_playwright() as p:
         holdKeys: async (keys) => {{ window.__log.push("down " + keys.join("+")); return {{ ok: true }}; }},
         releaseKeys: async () => {{ window.__log.push("up"); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        getTelemetry: async () => ({{ status: {{ state: "connecting" }}, values: {{}} }}),
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
       window.__send = (ev) => window.__tm.forEach((cb) => cb(ev));
     """)
@@ -64,7 +65,7 @@ with sync_playwright() as p:
 
     # live values: bar width = reserve, counts on the buttons
     page.evaluate("window.__send({ type: 'telemetry-status', state: 'live' })")
-    send({B + "reserves": 0.62, B + "engaged": False, B + "critical": False, D: 48, N: 5})
+    send({**sit(), B + "reserves": 0.62, B + "engaged": False, B + "critical": False, D: 48, N: 5})
     assert "62 %" in boost.inner_text(), boost.inner_text()
     fill = page.locator("[data-boost-fill]").evaluate("e => e.style.width || getComputedStyle(e).width")
     bar_w = page.locator("[data-boost-bar]").bounding_box()["width"]
@@ -106,7 +107,7 @@ with sync_playwright() as p:
     assert op("BOTH") == 1, "BOTH still has flares"
 
     # standing up: telemetry unknown -> dashed bar again
-    send({B + "reserves": None, B + "engaged": None, B + "critical": None, D: None, N: None})
+    send({**on_foot(), B + "reserves": None, B + "engaged": None, B + "critical": None, D: None, N: None})
     assert "--" in boost.inner_text()
     counts = page.locator("[data-panel='countermeasures'] [data-count]").all_inner_texts()
     assert counts == ["--", "--", "-- · --"], counts

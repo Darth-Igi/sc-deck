@@ -29,11 +29,15 @@ Toggle, der beide Zustände nebeneinander zeigt, etwa SCM | NAV.
 ## Zustand
 
 **Vermuteter Zustand**:
-Zustand, den das Deck aus Taps, Eingaben und Game.log-Events ableitet, ohne ihn im Spiel prüfen zu können.
+Zustand, den das Deck aus Taps, Eingaben und Game.log-Events ableitet, wenn die Telemetrie ihn nicht meldet, etwa bei den Türen.
 _Avoid_: lokaler Zustand, geratener Zustand
 
 **Live-Wert**:
 Vom Spiel per Telemetrie gemeldeter Zustand; hat Vorrang vor dem vermuteten.
+
+**Warnbalken**:
+Balken im Platz der Warnlampen, der bei fehlender Telemetrie Grund und Abhilfe nennt.
+_Avoid_: Fehlerleiste, Notice
 
 **Korrektur**:
 Halten eines Toggles oder Cycles, das den vermuteten Zustand ändert, ohne eine Taste zu senden.

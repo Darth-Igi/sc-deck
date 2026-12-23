@@ -24,6 +24,7 @@ const {
   validateSettings,
 } = require("./settings");
 const {
+  actionProblem,
   createTelemetryClient,
   passphraseProblem,
   DEFAULT_ADDRESS: DEFAULT_TELEMETRY_ADDRESS,
@@ -745,8 +746,8 @@ handleDeck("send-hotkey", (keys, holdMs) => {
 });
 
 // Widgets with "trigger": the game runs the action itself (telemetry 5.0+).
-// The keys are the fallback, but only when the game certainly did not act -
-// otherwise a toggle would switch twice (docs/adr/0016).
+// It never sends keys instead (docs/adr/0022): "keys" only names the widget's
+// pair of action and combo for the policy.
 // Own queue: releasing BOOST must never wait for an answer of the game.
 const MAX_ACTION_WAIT_MS = 2000; // a tap older than that is dropped
 let actionQueue = Promise.resolve();
@@ -757,13 +758,11 @@ async function runAction(action, keys, epoch, queuedAt) {
   if (Date.now() - queuedAt > MAX_ACTION_WAIT_MS) throw new Error("Game does not answer");
   // checked when it runs: the config may have changed while it waited
   if (!combos.isTriggerAllowed(action, keys)) throw new Error("Action is not in config.json");
-  const { result, detail } = telemetryClient
+  const answer = telemetryClient
     ? await telemetryClient.triggerAction(action)
-    : { result: "keys", detail: "telemetry is off" };
-  if (result !== "done" && result !== "keys") throw new Error(`Game refused the action (${detail})`);
-  // "actionOnly" widget: there are no keys to fall back to
-  if (result === "keys" && keys === null) throw new Error(`Needs the game telemetry (${detail})`);
-  return result;
+    : { result: "not-run", detail: "telemetry is off" };
+  const problem = actionProblem(answer);
+  if (problem) throw new Error(problem);
 }
 
 handleDeck("trigger-action", async (action, keys) => {
@@ -774,13 +773,12 @@ handleDeck("trigger-action", async (action, keys) => {
   const job = actionQueue.then(() => runAction(action, keys, epoch, queuedAt));
   actionQueue = job.then(() => {}, () => {}).then(() => { queuedActions -= 1; });
   try {
-    if ((await job) === "done") return { ok: true };
-    if (epoch !== keyEpoch) throw new Error("Page was reloaded");
+    await job;
+    return { ok: true };
   } catch (err) {
     console.error("Game action not run:", err.message);
     return { ok: false, error: String(err) };
   }
-  return enqueueKeys(() => doSendKeys(keys));
 });
 
 // Runs a key job after all earlier ones; resolves to { ok, error? }

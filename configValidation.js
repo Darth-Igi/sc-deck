@@ -337,7 +337,8 @@ function validateConfig(config, keyEnum) {
         }
 
         // "trigger": game action that runs instead of the keys (telemetry 5.0+),
-        // toggles may name one per state. "keys" stays the fallback.
+        // toggles may name one per state. The keys are never sent on a tap then
+        // (docs/adr/0022), but stay required: old configs and "hold" use them.
         for (const problem of isPlainObject(w) ? statusWidgetProblems(w) : []) errors.push(`${wRef}: ${problem}`);
         if (w?.trigger !== undefined && !Object.hasOwn(KEYLESS_FORBIDDEN, w.type)) {
           const t = w.trigger;
@@ -347,7 +348,7 @@ function validateConfig(config, keyEnum) {
           else if (perState ? !(isActionName(t.on) && isActionName(t.off)) : !isActionName(t)) {
             errors.push(`${wRef}: "trigger" must be an SC action name or, on toggles, { "on": name, "off": name }.`);
           } else if (w.type === "toggle" && w.keys === undefined && w.actionOnly !== true) {
-            errors.push(`${wRef}: "trigger" needs "keys" as the fallback.`);
+            errors.push(`${wRef}: "trigger" needs "keys" or "actionOnly": true.`);
           }
         }
 
@@ -460,7 +461,7 @@ function validateConfig(config, keyEnum) {
         } else if (indicator) {
           if (w.action !== undefined) errors.push(`${wRef}: "action" needs "keys" (an indicator sends nothing).`);
         } else if (!Array.isArray(w?.keys) || w.keys.length === 0) {
-          errors.push(`${wRef}: "keys" is missing or empty.`);
+          errors.push(`${wRef}: "keys" is missing or empty.${w?.trigger !== undefined ? ' Without keys "trigger" needs "actionOnly": true.' : ""}`);
         } else {
           for (const k of unknownKeys(w.keys, keyEnum)) {
             errors.push(

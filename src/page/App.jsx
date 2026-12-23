@@ -6,6 +6,7 @@ import Panel from "./../component/Panel";
 import PageNav from "./../component/PageNav";
 import StatusBar from "./../component/StatusBar";
 import AnnunciatorBar from "./../component/AnnunciatorBar";
+import TelemetryNotice from "./../component/TelemetryNotice";
 import { startJoystickPolling } from "../joystick";
 
 // Columns a panel occupies: column-flow panels ("rows") get one column per
@@ -35,6 +36,7 @@ export default function App() {
   const quit = useDeckStore((s) => s.quit);
   const openSettings = useDeckStore((s) => s.openSettings);
   const autoPageGuard = useDeckStore((s) => s.autoPageGuard);
+  const noticeShown = useDeckStore((s) => s.telemetryNotice !== null);
   const ship = useShipTheme();
   const hud = ship.colors;
 
@@ -185,7 +187,8 @@ export default function App() {
       }}
     >
       <PageNav />
-      <AnnunciatorBar />
+      {/* one slot: the panels below must not remount (held BOOST) */}
+      {noticeShown ? <TelemetryNotice /> : <AnnunciatorBar />}
 
       {/* Weight column widths by column count (minimum 1) or "weight" */}
       <Box

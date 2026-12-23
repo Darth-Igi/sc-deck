@@ -11,3 +11,6 @@ könnte doppelt schalten, eine andere Funktion treffen oder das Limit des Spiels
 
 Alternativen: immer Tasten (blindes Umschalten, hängt an der Belegung); Aktionen aus dem bestehenden Feld
 `action` ableiten (dort stehen Umschalt-Aktionen, und das Feld dient dem Joystick-Abgleich, docs/adr/0006).
+
+Nachtrag 2026-12-23 (docs/adr/0022): Die Tasten springen nicht mehr ein. Läuft die Aktion nicht, zeigt das Widget
+immer einen Fehler. `keys` bleibt im Schema Pflicht, damit alte Configs gültig bleiben und `hold` sie nutzen kann.
