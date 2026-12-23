@@ -26,7 +26,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 ## 1. ToDos des Nutzers
 
-Vorbereitung: „Game Telemetry“ und „Game Telemetry Actions“ in den Spieloptionen an, `npm run dev`.
+Vorbereitung: „Game Telemetry“ und „Game Telemetry Actions“ in den Spieloptionen an, `npm run dev` **neu starten**
+(Hot-Reload erneuert den Hauptprozess nicht, sonst läuft dort noch der Stand vor docs/adr/0022).
 
 Spieltest (läuft gerade, Ergebnisse an den Agenten):
 - [ ] Sitz: hinsetzen (Theme sofort, nach ~7 s „SHIP: … · PILOT“), aufstehen (sofort Default, Sperre, Toggles
@@ -34,7 +35,7 @@ Spieltest (läuft gerade, Ergebnisse an den Agenten):
 - [ ] Schild-Widget: Kreis statt Oval, Farben 40/20 %, getroffene Seite leuchtet, HIT-Lampe blinkt, Bogen wächst
   beim Nachladen; Rumpf-Füllstand und Farbe wie im MFD; Fahrwerk beim Landen; Lichtkegel; Lesbarkeit auf dem Xeneon.
 - [ ] Ohne Telemetrie (docs/adr/0022): Spiel beenden, falsche Passphrase, Hauptmenü und Ladebildschirm. Balken mit
-  passendem Grund, alles gedimmt und gesperrt. Im Flug: Blitzt der Balken nie grundlos auf?
+  passendem Grund (Aussehen schon gesehen und für gut befunden), alles gedimmt und gesperrt. Im Flug: Blitzt der Balken nie grundlos auf?
 - [x] 2026-12-22: ESP schaltet mit `Ctrl+E`, seit die Taste im Spiel belegt ist.
 - [ ] Optional: Schaltet die Aktion `v_ifcs_toggle_esp` mit Belegung? Dann Aktion statt Taste.
 - [x] 2026-12-23: ESP, CPL, G-SF, GEAR, VTOL, LIGHTS, FLARE/CHAFF/BOTH mit Bestand, Treibstoff, +1/−1, BOOST und
@@ -57,7 +58,8 @@ Offene Fragen:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] Weitere Ergebnisse des Spieltests einarbeiten, Antworten auf die offenen Fragen umsetzen.
+- [ ] **Einstieg:** Nutzer nach dem Ergebnis des Spieltests und den offenen Fragen (Abschnitt 1) fragen, einarbeiten.
+- [ ] Danach Version 2.24.0 vorbereiten, sobald der Nutzer sie freigibt.
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in
   alten, öffentlichen Commits. Vorher ein Backup anlegen; die Ersetzungsliste bleibt außerhalb des Repos.
