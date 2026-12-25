@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Prüft SC Deck auf Sicherheitsprobleme und meldet Funde mit Schwere, Stelle und Vorschlag. Nutzen nach jeder Änderung an main.js, preload.js, settings*.js, comboPolicy.js, scancodeSender.js, telemetry*.js, gamelog.js, actionmaps.js, configValidation.js, src/index.html, electron-builder.yml, den CI-Workflows oder den Abhängigkeiten, und für eine Prüfung des ganzen Repos.
+description: Prüft SC Deck auf Sicherheitsprobleme und meldet Funde mit Schwere, Stelle und Vorschlag. Nutzen vor einem Release, nicht nach jedem Schritt, bei Änderungen an main.js, preload.js, settings*.js, comboPolicy.js, scancodeSender.js, telemetry*.js, gamelog.js, actionmaps.js, configValidation.js, src/index.html, electron-builder.yml, den CI-Workflows oder den Abhängigkeiten, und für eine Prüfung des ganzen Repos.
 tools: Read, Grep, Glob, Bash
 ---
 

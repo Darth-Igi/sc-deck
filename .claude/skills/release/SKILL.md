@@ -15,7 +15,10 @@ description: Neue Version von SC Deck vorbereiten. Nutzen, wenn eine Version ang
    muss in `files` von `electron-builder.yml` und in `required` von `scripts/build.mjs` stehen,
    neue Laufzeit-Abhängigkeiten auch im node_modules-Filter. Ein fehlendes Modul fällt erst in
    der gepackten App auf.
-5. **Prüfen:** `npm test` und `npm run test:ui`.
+5. **Prüfen**, denn die volle Prüfung läuft nur hier, nicht nach jedem Schritt: Subagent `verifier` mit dem Auftrag,
+   `npm test` und `npm run test:ui` auszuführen. Haben sich seit der letzten Version Main-Module, `preload.js`,
+   `src/index.html`, CI oder Abhängigkeiten geändert, auch `security-reviewer`; bei Theme-Änderungen der
+   Pixelvergleich mit `test/screenshots.py`.
 6. **Commit** im Stil `vX.Y.Z: kurze englische Zusammenfassung`, nach OK des Nutzers. Einen Tag
    nur anlegen, wenn der Nutzer ihn ausdrücklich will.
 7. **Übergabe:** Der Nutzer führt `npm run dist` unter Windows aus, startet die App aus `release/`

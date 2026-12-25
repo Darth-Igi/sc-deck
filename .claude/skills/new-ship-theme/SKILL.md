@@ -24,5 +24,5 @@ Aufbau, Slots und vorhandene Themes: `docs/ship-themes.md`, zuerst lesen.
 8. **Nachher-Bilder** in einen zweiten Ordner aufnehmen und ansehen. Die Bilder des Default-Looks
    müssen byte-identisch zu vorher sein.
 
-Fertig, wenn `npm test` und `npm run test:ui` grün sind, der Default-Look pixelgleich ist, die Tabelle
+Fertig, wenn `node --test test/themes.test.mjs` grün ist (volle Prüfung erst vor dem Release), der Default-Look pixelgleich ist, die Tabelle
 in `docs/ship-themes.md` das Theme nennt und der Nutzer die Bilder gesehen hat.

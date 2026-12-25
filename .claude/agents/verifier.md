@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Führt nach Codeänderungen die passenden Tests und Builds aus und meldet nur Fehlschläge. Nutzen, bevor eine Aufgabe als fertig gilt.
+description: Führt die passenden Tests und Builds aus und meldet nur Fehlschläge. Nutzen vor einem Release oder auf Wunsch des Nutzers, nicht nach jedem Schritt.
 tools: Bash, Read, Grep, Glob
 model: haiku
 ---

@@ -58,15 +58,15 @@ Renderer (`src/`, ES-Module):
 - **Styling:** Farben und Formen sind Slots in `src/themes/default.js`, gelesen per `useShipTheme()` und `themeColor()`. Neue Slots bekommen als Default den bisherigen Wert; Farbslots kommen in `COLOR_SLOTS`/`NULLABLE_SLOTS` in `test/themes.test.mjs`. Pixelgleichheit mit `python test/screenshots.py <dir> [Klasse]` prüfen.
 - **MUI:** In `sx` bedeuten Zahlen ≤ 1 bei width/height Prozent. Pixel immer als String angeben (`"1px"`).
 - **Packaging:** Neue Main-Module und ihre node_modules gehören in `electron-builder.yml` und in `required` in `scripts/build.mjs`.
-- **UI-Tests:** Suiten laden eine Config aus `test/fixtures/` oder eine eigene, nie die Nutzer-`config.json`. Nach jeder Änderung am UI-Verhalten `dist/` neu bauen und alle Suiten laufen lassen.
+- **UI-Tests:** Suiten laden eine Config aus `test/fixtures/` oder eine eigene, nie die Nutzer-`config.json`. Sie testen gegen `dist/`, also vor einer einzelnen Suite `npm run build`.
 - **Persönliche Daten:** Pfade, Namen und Passphrasen gehören in die `settings.json` des Nutzers, nie ins Repo. Spielernamen und „client node“-IDs in Log-Fixtures ersetzen; Mitschnitte bereinigt `createFrameSanitizer`.
 - **Patch-Drift:** Zuerst eine echte Game.log (`joined channel`, `ClearDriver`, `SetVehicleSpawningInformations`) bzw. das `schema.txt` eines neuen Mitschnitts vergleichen, erst dann Code ändern. Die Patterns sind Daten (`DEFAULT_PATTERNS`).
 - **Nutzerdateien:** `config.json` und gitignorierte Dateien (`design-examples/`, `src/themes/assets/`, `recordings/`, `Game.log`, `actionmaps.xml`) gehören dem Nutzer und bleiben unverändert.
 
 ## Abläufe
 
-- **Neue Funktion:** Der Subagent `test-author` bekommt Spec, Modul, Exporte und Signaturen und schreibt rote Tests, ohne die Implementierung zu kennen. Dann implementierst du, bis sie grün sind. Seine Tests änderst du nur nach Rückfrage beim Nutzer. Zum Schluss prüft der `verifier`.
-- **Sicherheit:** Nach Änderungen an Main-Modulen, `preload.js`, `src/index.html`, CI oder Abhängigkeiten läuft der Subagent `security-reviewer`.
+- **Neue Funktion:** Der Subagent `test-author` bekommt Spec, Modul, Exporte und Signaturen und schreibt rote Tests, ohne die Implementierung zu kennen. Dann implementierst du, bis sie grün sind. Seine Tests änderst du nur nach Rückfrage beim Nutzer.
+- **Sicherheit:** Vor einem Release läuft der Subagent `security-reviewer`, wenn sich seit dem letzten Main-Module, `preload.js`, `src/index.html`, CI oder Abhängigkeiten geändert haben.
 - **Größere Vorhaben** (mehrere Module oder mehr als eine Session) beginnen mit dem `Plan`-Agenten oder, falls verfügbar, `wayfinder` bzw. `grill-with-docs`. Jede Entscheidung daraus wird ein ADR.
 
 ## Zusammenarbeit
@@ -79,7 +79,11 @@ Renderer (`src/`, ES-Module):
 
 ## Definition of Done
 
-Vor dem Abschluss einer Aufgabe mit Codeänderungen prüft der Subagent `verifier`. `npm test` ist grün, bei UI- oder Build-Änderungen auch `npm run build` und `npm run test:ui`, und die betroffene Doku ist nachgezogen:
+**Je Schritt** laufen nur die Tests der geänderten Module (`node --test test/<datei>`). Die volle Prüfung läuft
+**nur vor einem Release** (Skill `release`): Subagent `verifier` mit `npm test` und `npm run test:ui`, dazu
+`security-reviewer` und Pixelvergleich, soweit betroffen. Bis dahin nennst du im Bericht und in `Handover.md`, was ungeprüft ist.
+
+Fertig ist ein Schritt, wenn die betroffene Doku nachgezogen ist:
 
 - Verhalten oder Technik → das Themen-Dokument in `docs/`; Config-Schema → `README.md`
 - Entscheidung mit echter Alternative → neues ADR in `docs/adr/`; neuer Begriff → `CONTEXT.md`

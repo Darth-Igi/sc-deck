@@ -30,5 +30,5 @@ dann implementieren; seine Tests nur nach Rückfrage beim Nutzer ändern.
 
 Die `config.json` des Nutzers bleibt unverändert; den passenden Ausschnitt als Vorschlag zeigen.
 
-Fertig, wenn jeder Punkt erledigt oder als nicht zutreffend benannt ist und `npm test` und
-`npm run test:ui` laut Subagent `verifier` grün sind.
+Fertig, wenn jeder Punkt erledigt oder als nicht zutreffend benannt ist und die Tests der
+geänderten Module grün sind. Die volle Prüfung folgt vor dem Release (Skill `release`).

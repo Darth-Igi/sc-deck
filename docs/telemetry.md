@@ -62,7 +62,7 @@ github.com/Purzifal/sc_make_proto.
 | DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` | **nie gesetzt** (m80 Rampe/Kofferraum, Aurora) → bleiben vermutet |
 | Power-Verteilung (+1/−1, Sensor-Wert) | – | **kein Feld** (nur kurz Warnlampe `wpn`) |
 | PROX, HUD | – | nicht getestet, laut Nutzer aktuell nicht relevant |
-| PTT, ITCOM, ALARM, SIL | – | kein Feld → bleiben vermutet |
+| ALARM, SIL | – | kein Feld → bleiben vermutet |
 
 - **Sitz/Schiff:** `actor.state.seat_name` + `locomotion` sofort beim
   Hinsetzen; der `vehicle`-Block (und Event `ACTOR_ENTER_SEAT`) kommt 5–7 s
@@ -143,7 +143,7 @@ github.com/Purzifal/sc_make_proto.
 - **config.json:** `"telemetry": { "enabled": true }` + Bindungen an 11
   Toggles (POWER, WPN, THR, SHLD, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION,
   ESP, CPL, G-SF, GEAR). Ohne Bindung (unverändert vermutet): DOORS ×2,
-  PROX, HUD, PTT, ITCOM, ALARM, SIL.
+  PROX, HUD, ALARM, SIL.
 - **Paket:** `@grpc/grpc-js` + `protobufjs` in `dependencies`;
   `telemetry.js`/`telemetrySchema.js` in `electron-builder.yml`, und der
   node_modules-Filter lässt `@grpc`, `@js-sdsl`, `protobufjs`,
@@ -296,12 +296,15 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 | --- | --- |
 | POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, PROX, GEAR | Aktion je Zustand (an/aus) |
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
-| ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht |
-| VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
-| +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH, PTT, ITCOM, ALARM, SIL | Taste, keine Aktion in der Liste |
+| ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht. Die Taste wirkt nur, wenn sie im Spiel belegt ist |
+| VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
+| +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH, ALARM, SIL | Taste, keine Aktion in der Liste |
 | SELF DESTRUCT | Taste mit Absicht: `v_self_destruct` könnte schon beim Antippen auslösen |
 | NAV F, HAIL | Taste: öffnen das mobiGlas mit der Kartenansicht bzw. der Chat-Ansicht (Nutzer, 2026-12-23) |
-| HAIL LS, SEN | Taste: nicht belegt, welche Aktion der Taste entspricht |
+| SEN | Taste `V`: wechselt in den Sensor-Modus (Nutzer, 2026-12-25) |
+
+Entfernt (Nutzer, 2026-12-25): HAIL LS und ITCOM lösten im Spiel dasselbe aus wie HAIL (`F11`), PTT (`LeftAlt+P`)
+schaltete die Waffen an und aus statt zu funken. Noch offen: SPD LIMIT, ALARM und SIL haben keine sichtbare Wirkung.
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
@@ -311,8 +314,9 @@ Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
 - **Optionale Felder** (`OPTIONAL_PATHS`): Fehlen Schilde, Rumpf, QT-Fuel, Master Mode oder Quantum-Daten im
   Frame, ist der Wert sofort unbekannt statt 0. Sonst zeigte ein Schiff ohne Quantum-Tank 0 %.
 - **Rundung:** Spool und Kalibrierung werden abgerundet, READY erscheint also nie zu früh.
-- **Schildseiten:** `shields.faces` wird zu `.0` bis `.3` (vorne, hinten, links, rechts, angenommen und
-  ungeprüft); 1 Eintrag = Blase.
+- **Schildseiten:** `shields.faces` wird zu `.0` bis `.3` (vorne, hinten, links, rechts); 1 Eintrag = Blase.
+  Belegt mit der Constellation Andromeda (Mitschnitt 2026-12-22): vier Einträge, `.0` = vorne. Die Reihenfolge
+  von `.1` bis `.3` ist angenommen.
 - **Schiffsdarstellung** im Schild-Widget (`src/shipStatus.js`, docs/adr/0018 bis 0020):
   - Je Schildseite ein Bogen auf einem Kreis um das Schiff (`arcPath`), der mit dem Wert zur Mitte der
     Seite schrumpft und beim Nachladen wächst (Übergang 150 ms). Bis 40 % gelb, bis 20 % rot
@@ -338,7 +342,7 @@ Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
 Grundlage für die Schiffsdarstellung (docs/adr/0018 bis 0020).
 
 - **Schilde:** `level` und `faces[]` in 0..1, kein Rauschen. Beide Schiffe melden **eine** Fläche
-  (`level == faces[0]`). Anzahl und Reihenfolge bei größeren Schiffen sind ungeprüft. Leeres Schild fehlt
+  (`level == faces[0]`). Größere Schiffe: siehe „Schildseiten“ oben. Leeres Schild fehlt
   im Frame (proto3), der Differ liefert trotzdem 0.
 - **Treffer:** Sprung im nächsten Frame, kleinster −0,031. Nachladen linear, ~4 s von 0 auf 1 nach ~10 s
   Pause, kalt 7–13 s, nach Quantum 1,3–1,6 s. `annunciators.shld` meldet NOMINAL schon bei 26 %;
