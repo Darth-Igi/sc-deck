@@ -437,7 +437,7 @@
         {
           "id": "ship",
           "title": "SHIP",
-          "columns": 4,
+          "columns": 5,
           "weight": 2.4,
           "stack": true,
           "widgets": [
@@ -499,6 +499,13 @@
               "label": "REQUEST LANDING",
               "actionOnly": true,
               "trigger": "v_atc_request"
+            },
+            {
+              "type": "button",
+              "id": "atc-cargo",
+              "label": "REQUEST CARGO LANDING",
+              "actionOnly": true,
+              "trigger": "v_atc_loading_area_request"
             }
           ]
         },
@@ -608,7 +615,7 @@
         {
           "id": "comms-panel",
           "title": "COMMS",
-          "columns": 4,
+          "columns": 1,
           "widgets": [
             {
               "type": "button",
@@ -617,35 +624,6 @@
               "keys": [
                 "F11"
               ]
-            },
-            {
-              "type": "button",
-              "id": "hail-ls",
-              "label": "HAIL LS",
-              "keys": [
-                "LeftShift",
-                "F11"
-              ]
-            },
-            {
-              "type": "toggle",
-              "id": "ptt",
-              "label": "PTT",
-              "keys": [
-                "LeftAlt",
-                "P"
-              ],
-              "initial": false
-            },
-            {
-              "type": "toggle",
-              "id": "itcom",
-              "label": "ITCOM",
-              "keys": [
-                "LeftAlt",
-                "F11"
-              ],
-              "initial": true
             }
           ]
         },
