@@ -23,17 +23,18 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   `config.json.backup-2026-12-20` (nie committen).
 - 2026-12-25: HAIL LS, ITCOM und PTT aus Config und Vorlage entfernt, REQUEST CARGO LANDING ergänzt. Geprüft: Config-Tests,
   die zwei UI-Suiten mit dieser Vorlage und das Layout im Bild.
+- 2026-12-27, im Spiel bestätigt: REQUEST LANDING, SPD LIMIT, SCM/NAV, ESP, Schildanzeige bei Treffern,
+  kein grundloser Warnbalken. Mitschnitt `recordings/2026-12-27-16-51-43` ausgewertet (`docs/telemetry.md`).
+- 2026-12-27: ALARM und SIL aus Config und Vorlage entfernt, PROX an die Telemetrie gebunden (im Spiel ungeprüft).
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
   Definition of Done).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. ToDos des Nutzers
 
-- [ ] REQUEST LANDING (`v_atc_request`) und REQUEST CARGO LANDING (neu, `v_atc_loading_area_request`) im Spiel testen;
-  das Ergebnis liefert der Nutzer nach.
-- [ ] Keybindings im Spiel prüfen: ALARM (`LeftAlt+A`) und SIL (`LeftAlt+S`) wirken nicht sichtbar. SPD LIMIT ebenso,
-  sendet aber keine Taste, sondern die Aktionen `v_ifcs_speed_limiter_on`/`_off`.
-- [ ] Nicht ausdrücklich bestätigt: SCM/NAV (MASTER MODE), GIMBAL LOCK, PROX; im Flug blitzt der Warnbalken nie grundlos auf.
+- [ ] REQUEST CARGO LANDING (neu, `v_atc_loading_area_request`) im Spiel testen.
+- [ ] GIMBAL LOCK und PROX schalten im Deck, das Telemetrie-Feld bleibt aber true (`docs/telemetry.md`). Gezielt einzeln
+  testen; wirkt es nicht, die Aktionen `v_weapon_gimbals_state_toggle` und `v_ifcs_proximity_assist_toggle` probieren.
 - [ ] Optional: Schaltet die Aktion `v_ifcs_toggle_esp` mit Belegung? Dann Aktion statt Taste.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -48,8 +49,8 @@ Offene Fragen:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** Nutzer nach REQUEST LANDING und REQUEST CARGO LANDING fragen (Abschnitt 1). Wirken die Aktionen
-  nicht, auf Tasten umstellen: `LeftAlt+N` und `RightAlt+N`.
+- [ ] **Einstieg:** Nutzer nach REQUEST CARGO LANDING fragen (Abschnitt 1). Wirkt die Aktion
+  nicht, auf die Taste `RightAlt+N` umstellen.
 - [ ] Danach Version 2.24.0 vorbereiten, sobald der Nutzer sie freigibt.
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in

@@ -394,7 +394,8 @@
                 "on": "v_ifcs_proximity_assist_on",
                 "off": "v_ifcs_proximity_assist_off"
               },
-              "initial": true
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_proximity_assist.enabled"
             },
             {
               "type": "toggle",
@@ -630,7 +631,7 @@
         {
           "id": "sensors",
           "title": "SENSORS",
-          "columns": 3,
+          "columns": 1,
           "widgets": [
             {
               "type": "button",
@@ -639,26 +640,6 @@
               "keys": [
                 "V"
               ]
-            },
-            {
-              "type": "toggle",
-              "id": "alarm",
-              "label": "ALARM",
-              "keys": [
-                "LeftAlt",
-                "A"
-              ],
-              "initial": false
-            },
-            {
-              "type": "toggle",
-              "id": "sil",
-              "label": "SIL",
-              "keys": [
-                "LeftAlt",
-                "S"
-              ],
-              "initial": false
             }
           ]
         }

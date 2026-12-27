@@ -61,8 +61,8 @@ github.com/Purzifal/sc_make_proto.
 | QNTM (Button) | Warnlampe `annunciators.qdrv` = NOMINAL im Quantum-Modus | bestätigt; Schilde gehen dabei automatisch aus (wird gemeldet) |
 | DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` | **nie gesetzt** (m80 Rampe/Kofferraum, Aurora) → bleiben vermutet |
 | Power-Verteilung (+1/−1, Sensor-Wert) | – | **kein Feld** (nur kurz Warnlampe `wpn`) |
-| PROX, HUD | – | nicht getestet, laut Nutzer aktuell nicht relevant |
-| ALARM, SIL | – | kein Feld → bleiben vermutet |
+| PROX | `flight.settings.ifcs_proximity_assist.enabled` | gebunden (2026-12-27), Wechsel im Spiel noch nie gesehen |
+| HUD | – | nicht getestet, laut Nutzer aktuell nicht relevant |
 
 - **Sitz/Schiff:** `actor.state.seat_name` + `locomotion` sofort beim
   Hinsetzen; der `vehicle`-Block (und Event `ACTOR_ENTER_SEAT`) kommt 5–7 s
@@ -142,8 +142,8 @@ github.com/Purzifal/sc_make_proto.
   `NO GAME` / `WAITING` / `READING SCHEMA` / `NO SCHEMA`.
 - **config.json:** `"telemetry": { "enabled": true }` + Bindungen an 11
   Toggles (POWER, WPN, THR, SHLD, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION,
-  ESP, CPL, G-SF, GEAR). Ohne Bindung (unverändert vermutet): DOORS ×2,
-  PROX, HUD, ALARM, SIL.
+  ESP, CPL, G-SF, GEAR), seit 2026-12-27 auch PROX. Ohne Bindung (unverändert vermutet): DOORS ×2,
+  HUD.
 - **Paket:** `@grpc/grpc-js` + `protobufjs` in `dependencies`;
   `telemetry.js`/`telemetrySchema.js` in `electron-builder.yml`, und der
   node_modules-Filter lässt `@grpc`, `@js-sdsl`, `protobufjs`,
@@ -298,13 +298,19 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
 | ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht. Die Taste wirkt nur, wenn sie im Spiel belegt ist |
 | VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
-| +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH, ALARM, SIL | Taste, keine Aktion in der Liste |
+| +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH | Taste, keine Aktion in der Liste |
 | SELF DESTRUCT | Taste mit Absicht: `v_self_destruct` könnte schon beim Antippen auslösen |
 | NAV F, HAIL | Taste: öffnen das mobiGlas mit der Kartenansicht bzw. der Chat-Ansicht (Nutzer, 2026-12-23) |
 | SEN | Taste `V`: wechselt in den Sensor-Modus (Nutzer, 2026-12-25) |
 
 Entfernt (Nutzer, 2026-12-25): HAIL LS und ITCOM lösten im Spiel dasselbe aus wie HAIL (`F11`), PTT (`LeftAlt+P`)
-schaltete die Waffen an und aus statt zu funken. Noch offen: SPD LIMIT, ALARM und SIL haben keine sichtbare Wirkung.
+schaltete die Waffen an und aus statt zu funken. ALARM (`LeftAlt+A`) und SIL (`LeftAlt+S`)
+am 2026-12-27 entfernt: keine Wirkung im Spiel, weder Aktion noch Text im Keybinding-Menü (`global.ini`).
+Im Spiel bestätigt (Nutzer, 2026-12-27): REQUEST LANDING, SPD LIMIT, SCM/NAV (MASTER MODE), ESP.
+Im Mitschnitt 2026-12-27 (Build 5.0.205.51942, Schema unverändert, Constellation Andromeda) wechselten
+`ifcs_speed_limiter.enabled`, `master_mode.mode` und `ifcs_esp.enabled`. `weapons.settings.gimbals_locked` und
+`ifcs_proximity_assist.enabled` blieben dagegen durchgehend true, obwohl der Nutzer GIMBAL LOCK und PROX
+geschaltet hat: Eine Wirkung im Spiel ist nicht belegt. PROX war dabei noch nicht gebunden.
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
@@ -349,7 +355,8 @@ Grundlage für die Schiffsdarstellung (docs/adr/0018 bis 0020).
   `annunciators.hit` blinkt auch ohne Abfall. Die SHLD-Lampe zeigt trotzdem den Wert des Spiels und wird nicht
   aus 40/20 % berechnet, sonst wäre die Lampenreihe nicht einheitlich (Nutzer, 2026-12-23).
 - **Mitschnitt 2026-12-22** (Constellation Andromeda, 4 Schildseiten): Unter Dauerbeschuss fällt eine Seite
-  um höchstens 0,003 je Frame (Trefferschwelle deshalb 0,01, docs/adr/0019). `annunciators.*` kennt in 5.0
+  um höchstens 0,003 je Frame (Trefferschwelle deshalb 0,01, docs/adr/0019). Das Geschütz war absichtlich schwach gewählt, um
+  das Schild langsam auf 0 % zu bringen (Nutzer, 2026-12-27); die 0,003 sind also eher ein unterer Wert. `annunciators.*` kennt in 5.0
   auch `MINOR_FLASHING`/`MAJOR_FLASHING`; `hit` meldet nur `MAJOR_FLASHING` (das Deck zeigte die Lampe bis
   zur Korrektur dunkel). `ifcs_esp.enabled` änderte sich nicht, weil ESP im Spiel nicht auf Ctrl+E lag.
   „You have left the channel“ fehlt in der Game.log.
