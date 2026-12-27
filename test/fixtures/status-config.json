@@ -383,10 +383,7 @@
                 "LeftControl",
                 "P"
               ],
-              "trigger": {
-                "on": "v_ifcs_proximity_assist_on",
-                "off": "v_ifcs_proximity_assist_off"
-              },
+              "trigger": "v_ifcs_proximity_assist_toggle",
               "initial": true,
               "telemetry": "vehicle.state.flight.settings.ifcs_proximity_assist.enabled"
             },

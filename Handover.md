@@ -28,6 +28,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-27: ALARM und SIL aus Config und Vorlage entfernt, PROX an die Telemetrie gebunden (`1924f16`).
 - 2026-12-27, zweiter Mitschnitt `recordings/2026-12-27-17-43-31` (Deck nur per Hot-Reload aktualisiert): GIMBAL LOCK
   schaltet messbar. PROX änderte kein Feld. Zu REQUEST CARGO LANDING hat die Telemetrie kein Feld.
+- 2026-12-27, dritter Mitschnitt `recordings/2026-12-27-22-11-18`: REQUEST CARGO LANDING und ESP (Taste) vom Nutzer
+  bestätigt. PROX sprang zurück, Feld unverändert; Umschalt-Aktion ebenso wirkungslos (vierter
+  Mitschnitt `2026-12-27-22-50-24`: kein Feld ändert sich zwischen den Marken).
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
   Definition of Done).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
@@ -35,11 +38,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 ## 1. ToDos des Nutzers
 
 - [ ] Vor dem nächsten Test `npm run dev` neu starten.
-- [ ] REQUEST CARGO LANDING (`v_atc_loading_area_request`): Reagiert das Spiel? Nur dort zu sehen, nicht im Mitschnitt.
-- [ ] PROX: Bleibt der Button nach dem Tippen umgeschaltet oder springt er nach etwa 1 s zurück?
-- [ ] Was wurde am 2026-12-27 um 18:45:31 und 18:45:35 getippt? Nach der Marke „PROX“ schaltete nur GIMBAL LOCK
-  aus und wieder an.
-- [ ] Optional: Schaltet die Aktion `v_ifcs_toggle_esp` mit Belegung? Dann Aktion statt Taste.
+- [ ] PROX: Im Spiel den Näherungsassistenten auf eine Taste legen und direkt drücken, Mitschnitt mit Marke. Schaltet
+  er, und ändert sich das Feld?
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
 Später:
@@ -53,9 +53,10 @@ Offene Fragen:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** Nutzer nach REQUEST CARGO LANDING, PROX und der Tippfolge fragen (Abschnitt 1).
-  - REQUEST CARGO LANDING wirkt nicht → auf die Taste `RightAlt+N` umstellen.
-  - PROX springt zurück → Aktion `v_ifcs_proximity_assist_toggle` probieren (wie bei CPL), in `config.json` und Vorlage.
+- [ ] **Einstieg:** Nutzer nach PROX fragen (Abschnitt 1). Keine der drei Aktionen wirkt messbar. Schaltet die
+  Taste im Spiel: Button auf diese Taste umstellen, sonst PROX entfernen (Nutzer entscheidet).
+- [ ] Türen: Im Mitschnitt `2026-12-27-22-11-18` meldet die Telemetrie erstmals OPENED→CLOSED (23:34:24). Prüfen, ob
+  sich DOORS binden lässt (`docs/telemetry.md` sagt noch „nie gesetzt“).
 - [ ] Vorschlag für die Seite COMMS / SENSORS: Sie hat nur noch HAIL und SEN. Verschieben und Seite streichen?
   (Nutzer entscheidet)
 - [ ] Danach Version 2.24.0 vorbereiten, sobald der Nutzer sie freigibt.

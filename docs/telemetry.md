@@ -294,8 +294,9 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 
 | Widgets | Weg |
 | --- | --- |
-| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, PROX, GEAR | Aktion je Zustand (an/aus) |
+| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, GEAR | Aktion je Zustand (an/aus) |
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
+| PROX | Umschalt-Aktion `v_ifcs_proximity_assist_toggle` (seit 2026-12-27): ebenfalls ohne messbare Wirkung |
 | ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht. Die Taste wirkt nur, wenn sie im Spiel belegt ist |
 | VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
 | +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH | Taste, keine Aktion in der Liste |
@@ -306,13 +307,18 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 Entfernt (Nutzer, 2026-12-25): HAIL LS und ITCOM lösten im Spiel dasselbe aus wie HAIL (`F11`), PTT (`LeftAlt+P`)
 schaltete die Waffen an und aus statt zu funken. ALARM (`LeftAlt+A`) und SIL (`LeftAlt+S`)
 am 2026-12-27 entfernt: keine Wirkung im Spiel, weder Aktion noch Text im Keybinding-Menü (`global.ini`).
-Im Spiel bestätigt (Nutzer, 2026-12-27): REQUEST LANDING, SPD LIMIT, SCM/NAV (MASTER MODE), ESP.
+Im Spiel bestätigt (Nutzer, 2026-12-27): REQUEST LANDING, SPD LIMIT, SCM/NAV (MASTER MODE), ESP (Taste),
+REQUEST CARGO LANDING.
 Im Mitschnitt 2026-12-27 (Build 5.0.205.51942, Schema unverändert, Constellation Andromeda) wechselten
 `ifcs_speed_limiter.enabled`, `master_mode.mode` und `ifcs_esp.enabled`. `weapons.settings.gimbals_locked` und
 `ifcs_proximity_assist.enabled` blieben dagegen durchgehend true, obwohl der Nutzer GIMBAL LOCK und PROX
 geschaltet hat. Im zweiten Mitschnitt des Tages (`2026-12-27-17-43-31`) wechselte `gimbals_locked` viermal und
 hielt den Wert jeweils: GIMBAL LOCK wirkt. Die Proximity-Felder änderten sich wieder nicht, für PROX ist keine
-Wirkung belegt. Ein Feld für ATC- oder Landeanfragen hat das Schema nicht.
+Wirkung belegt. Auch im dritten Mitschnitt (`2026-12-27-22-11-18`) blieb `ifcs_proximity_assist.enabled` zwischen
+den Marken „PROX start“ und „PROX stop“ true, der Button sprang nach etwa 1 s zurück. Deshalb nutzt PROX statt
+`_on`/`_off` jetzt die Umschalt-Aktion. Auch damit springt der Button zurück: Im vierten Mitschnitt
+(`2026-12-27-22-50-24`, im Flug, Triebwerke an, SCM) änderte sich zwischen den Marken kein Feld. Die Warnlampe `prox` ist nicht diese Einstellung: Sie leuchtete beim
+Abheben, Manövrieren und Landen. Ein Feld für ATC- oder Landeanfragen hat das Schema nicht.
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
