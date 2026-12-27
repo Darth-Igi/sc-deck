@@ -310,7 +310,9 @@ Im Spiel bestätigt (Nutzer, 2026-12-27): REQUEST LANDING, SPD LIMIT, SCM/NAV (M
 Im Mitschnitt 2026-12-27 (Build 5.0.205.51942, Schema unverändert, Constellation Andromeda) wechselten
 `ifcs_speed_limiter.enabled`, `master_mode.mode` und `ifcs_esp.enabled`. `weapons.settings.gimbals_locked` und
 `ifcs_proximity_assist.enabled` blieben dagegen durchgehend true, obwohl der Nutzer GIMBAL LOCK und PROX
-geschaltet hat: Eine Wirkung im Spiel ist nicht belegt. PROX war dabei noch nicht gebunden.
+geschaltet hat. Im zweiten Mitschnitt des Tages (`2026-12-27-17-43-31`) wechselte `gimbals_locked` viermal und
+hielt den Wert jeweils: GIMBAL LOCK wirkt. Die Proximity-Felder änderten sich wieder nicht, für PROX ist keine
+Wirkung belegt. Ein Feld für ATC- oder Landeanfragen hat das Schema nicht.
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.

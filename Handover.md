@@ -3,7 +3,7 @@
 Hier stehen der aktuelle Stand, offene Punkte und die nächsten Aufgaben, höchstens 80 Zeilen.
 Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
-## Stand (2026-12-25)
+## Stand (2026-12-27)
 
 - App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), alles lokal
   committet, nicht gepusht. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
@@ -25,16 +25,20 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   die zwei UI-Suiten mit dieser Vorlage und das Layout im Bild.
 - 2026-12-27, im Spiel bestätigt: REQUEST LANDING, SPD LIMIT, SCM/NAV, ESP, Schildanzeige bei Treffern,
   kein grundloser Warnbalken. Mitschnitt `recordings/2026-12-27-16-51-43` ausgewertet (`docs/telemetry.md`).
-- 2026-12-27: ALARM und SIL aus Config und Vorlage entfernt, PROX an die Telemetrie gebunden (im Spiel ungeprüft).
+- 2026-12-27: ALARM und SIL aus Config und Vorlage entfernt, PROX an die Telemetrie gebunden (`1924f16`).
+- 2026-12-27, zweiter Mitschnitt `recordings/2026-12-27-17-43-31` (Deck nur per Hot-Reload aktualisiert): GIMBAL LOCK
+  schaltet messbar. PROX änderte kein Feld. Zu REQUEST CARGO LANDING hat die Telemetrie kein Feld.
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
   Definition of Done).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. ToDos des Nutzers
 
-- [ ] REQUEST CARGO LANDING (neu, `v_atc_loading_area_request`) im Spiel testen.
-- [ ] GIMBAL LOCK und PROX schalten im Deck, das Telemetrie-Feld bleibt aber true (`docs/telemetry.md`). Gezielt einzeln
-  testen; wirkt es nicht, die Aktionen `v_weapon_gimbals_state_toggle` und `v_ifcs_proximity_assist_toggle` probieren.
+- [ ] Vor dem nächsten Test `npm run dev` neu starten.
+- [ ] REQUEST CARGO LANDING (`v_atc_loading_area_request`): Reagiert das Spiel? Nur dort zu sehen, nicht im Mitschnitt.
+- [ ] PROX: Bleibt der Button nach dem Tippen umgeschaltet oder springt er nach etwa 1 s zurück?
+- [ ] Was wurde am 2026-12-27 um 18:45:31 und 18:45:35 getippt? Nach der Marke „PROX“ schaltete nur GIMBAL LOCK
+  aus und wieder an.
 - [ ] Optional: Schaltet die Aktion `v_ifcs_toggle_esp` mit Belegung? Dann Aktion statt Taste.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -49,8 +53,11 @@ Offene Fragen:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** Nutzer nach REQUEST CARGO LANDING fragen (Abschnitt 1). Wirkt die Aktion
-  nicht, auf die Taste `RightAlt+N` umstellen.
+- [ ] **Einstieg:** Nutzer nach REQUEST CARGO LANDING, PROX und der Tippfolge fragen (Abschnitt 1).
+  - REQUEST CARGO LANDING wirkt nicht → auf die Taste `RightAlt+N` umstellen.
+  - PROX springt zurück → Aktion `v_ifcs_proximity_assist_toggle` probieren (wie bei CPL), in `config.json` und Vorlage.
+- [ ] Vorschlag für die Seite COMMS / SENSORS: Sie hat nur noch HAIL und SEN. Verschieben und Seite streichen?
+  (Nutzer entscheidet)
 - [ ] Danach Version 2.24.0 vorbereiten, sobald der Nutzer sie freigibt.
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in
