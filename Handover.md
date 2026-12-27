@@ -47,7 +47,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 Später:
 - [ ] Mitschnitt mit der Constellation: Treffer von hinten, links und rechts, je eine Marke (Notiz + Enter). Vier Seiten und
   „erste Seite = vorne“ sind belegt (`docs/telemetry.md`), die Reihenfolge der übrigen drei nicht.
-- [ ] Ein Schiff mit StarBreaker extrahieren und exportieren (`npm run ship:svg`, docs/ship-themes.md).
+- [ ] Schiffsumrisse im Deck ansehen: 178 lokale SVGs (gitignoriert, Renderer 5,5 MB). Startet es langsamer?
 - [ ] `npm run dist` und die gepackte App: Die alte Config wird als `config.json.backup-…` gesichert.
 
 Offene Fragen:

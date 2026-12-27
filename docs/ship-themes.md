@@ -100,7 +100,11 @@ Matching case-insensitive, nur an `_`-Grenzen.
   - Unruhig: `--min-line` erhöhen (Default 18) oder `--lines` senken (Default 900, 0 = nur Umriss).
   - Falsch gedreht: `--nose -z|+z|-x|+x` (Richtung des Bugs in der Datei, Default `-z`).
   - Störende Teile: `--list` zeigt die Knotennamen, `--hide <regex>` blendet sie samt Kindern aus
-    (Default: ausgefahrenes Fahrwerk ohne Klappen).
+    (Default: ausgefahrenes Fahrwerk ohne Klappen; ein eigenes `--hide` ersetzt ihn).
+  - Winziges Schiff oder Splitter daneben: Im Modell liegt ein Teil versetzt. Bekannt: `gama_hyun` mit
+    `RADR_WLOP|COOL_JUST`, `misc_starlite` mit `geo_ship_name` zusätzlich ausblenden.
+  - Dateiname: Groß- und Kleinschreibung ist egal. Gibt es nur eine Variante, den Familiennamen nehmen
+    (`CRUS_Spirit.svg` gilt für A1 und C1).
   - Woher das Modell stammt, entscheidet und verantwortet der Nutzer (docs/adr/0018); der Agent entpackt
     keine Spieldateien.
 - Hersteller: AEGS/ANVL/DRAK/KRIG Blöcke in eigener Breite, RSI und M80 schräg, CRUS/MISC/ORIG und die
