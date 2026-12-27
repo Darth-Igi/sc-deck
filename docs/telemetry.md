@@ -327,7 +327,9 @@ Weitere IFCS-Funktionen (2026-12-28): WIND COMP und STABILITY sind gebaut, Preci
 | Stability | `v_ifcs_stability_on`/`_off`/`_toggle` | `ifcs_stability.enabled` |
 | Precision Mode | keine; nur als Tastenbelegung `v_auto_precision_mode_on`/`_off`/`_toggle` (`actionmaps.xml`) | keins (`weapons.settings.precision_lines` ist eine Waffeneinstellung) |
 
-Beide Felder stehen im Sitz auf true, ein Wechsel im Spiel ist noch nicht belegt (Buttons im Spiel ungetestet).
+Beide Felder stehen im Sitz auf true. Mitschnitt `2026-12-27-23-24-47` (im Flug, SCM): WIND COMP schaltet, das Feld
+wechselte aus und wieder an. STABILITY mit `_on`/`_off` änderte kein Feld und sprang zurück; seit 2026-12-28 nutzt der
+Button `v_ifcs_stability_toggle`, im Spiel ungetestet.
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.

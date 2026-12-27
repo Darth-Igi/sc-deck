@@ -404,10 +404,7 @@
               "id": "stability",
               "label": "STABILITY",
               "actionOnly": true,
-              "trigger": {
-                "on": "v_ifcs_stability_on",
-                "off": "v_ifcs_stability_off"
-              },
+              "trigger": "v_ifcs_stability_toggle",
               "initial": true,
               "telemetry": "vehicle.state.flight.settings.ifcs_stability.enabled"
             },

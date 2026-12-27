@@ -32,7 +32,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   bestätigt. PROX sprang zurück, Feld unverändert; Umschalt-Aktion ebenso wirkungslos (vierter
   Mitschnitt `2026-12-27-22-50-24`: kein Feld ändert sich zwischen den Marken).
 - 2026-12-28: PROX-Button entfernt, auch `Ctrl+P` im Spiel wirkte nicht messbar. Die Warnlampe PROX bleibt.
-  WIND COMP und STABILITY ergänzt (Aktion und Telemetrie), im Spiel ungeprüft.
+  WIND COMP und STABILITY ergänzt: WIND COMP im Spiel bestätigt, STABILITY sprang zurück, jetzt Umschalt-Aktion.
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
   Definition of Done).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
@@ -40,7 +40,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 ## 1. ToDos des Nutzers
 
 - [ ] Vor dem nächsten Test `npm run dev` neu starten.
-- [ ] WIND COMP und STABILITY im Flug tippen, Mitschnitt mit Marken: Bleiben die Buttons umgeschaltet?
+- [ ] STABILITY im Flug tippen (jetzt `v_ifcs_stability_toggle`), Mitschnitt mit Marke: Bleibt der Button umgeschaltet?
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -55,8 +55,8 @@ Offene Fragen:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** Mitschnitt zu WIND COMP und STABILITY auswerten (`docs/telemetry.md`); springen sie zurück, wie bei
-  PROX vorgehen. Precision Mode nur bauen, wenn die neue Aktionsliste eine Aktion enthält.
+- [ ] **Einstieg:** Mitschnitt zu STABILITY auswerten. Springt der Button wieder zurück: Taste direkt im Spiel testen,
+  sonst entfernen (wie PROX). Precision Mode nur bauen, wenn die neue Aktionsliste eine Aktion enthält.
 - [ ] Türen: Im Mitschnitt `2026-12-27-22-11-18` meldet die Telemetrie erstmals OPENED→CLOSED (23:34:24). Prüfen, ob
   sich DOORS binden lässt (`docs/telemetry.md` sagt noch „nie gesetzt“).
 - [ ] Vorschlag für die Seite COMMS / SENSORS: Sie hat nur noch HAIL und SEN. Verschieben und Seite streichen?
