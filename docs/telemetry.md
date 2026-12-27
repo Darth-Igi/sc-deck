@@ -61,7 +61,7 @@ github.com/Purzifal/sc_make_proto.
 | QNTM (Button) | Warnlampe `annunciators.qdrv` = NOMINAL im Quantum-Modus | bestätigt; Schilde gehen dabei automatisch aus (wird gemeldet) |
 | DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` | **nie gesetzt** (m80 Rampe/Kofferraum, Aurora) → bleiben vermutet |
 | Power-Verteilung (+1/−1, Sensor-Wert) | – | **kein Feld** (nur kurz Warnlampe `wpn`) |
-| PROX | `flight.settings.ifcs_proximity_assist.enabled` | gebunden (2026-12-27), Wechsel im Spiel noch nie gesehen |
+| PROX | `flight.settings.ifcs_proximity_assist.enabled` | bleibt immer true, auch bei `Ctrl+P` im Spiel; Button entfernt (2026-12-28) |
 | HUD | – | nicht getestet, laut Nutzer aktuell nicht relevant |
 
 - **Sitz/Schiff:** `actor.state.seat_name` + `locomotion` sofort beim
@@ -142,7 +142,7 @@ github.com/Purzifal/sc_make_proto.
   `NO GAME` / `WAITING` / `READING SCHEMA` / `NO SCHEMA`.
 - **config.json:** `"telemetry": { "enabled": true }` + Bindungen an 11
   Toggles (POWER, WPN, THR, SHLD, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION,
-  ESP, CPL, G-SF, GEAR), seit 2026-12-27 auch PROX. Ohne Bindung (unverändert vermutet): DOORS ×2,
+  ESP, CPL, G-SF, GEAR). Ohne Bindung (unverändert vermutet): DOORS ×2,
   HUD.
 - **Paket:** `@grpc/grpc-js` + `protobufjs` in `dependencies`;
   `telemetry.js`/`telemetrySchema.js` in `electron-builder.yml`, und der
@@ -296,9 +296,8 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 | --- | --- |
 | POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, GEAR | Aktion je Zustand (an/aus) |
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
-| PROX | Umschalt-Aktion `v_ifcs_proximity_assist_toggle` (seit 2026-12-27): ebenfalls ohne messbare Wirkung |
 | ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht. Die Taste wirkt nur, wenn sie im Spiel belegt ist |
-| VTOL, GRAV COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
+| VTOL, GRAV COMP, WIND COMP, STABILITY, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
 | +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH | Taste, keine Aktion in der Liste |
 | SELF DESTRUCT | Taste mit Absicht: `v_self_destruct` könnte schon beim Antippen auslösen |
 | NAV F, HAIL | Taste: öffnen das mobiGlas mit der Kartenansicht bzw. der Chat-Ansicht (Nutzer, 2026-12-23) |
@@ -314,11 +313,21 @@ Im Mitschnitt 2026-12-27 (Build 5.0.205.51942, Schema unverändert, Constellatio
 `ifcs_proximity_assist.enabled` blieben dagegen durchgehend true, obwohl der Nutzer GIMBAL LOCK und PROX
 geschaltet hat. Im zweiten Mitschnitt des Tages (`2026-12-27-17-43-31`) wechselte `gimbals_locked` viermal und
 hielt den Wert jeweils: GIMBAL LOCK wirkt. Die Proximity-Felder änderten sich wieder nicht, für PROX ist keine
-Wirkung belegt. Auch im dritten Mitschnitt (`2026-12-27-22-11-18`) blieb `ifcs_proximity_assist.enabled` zwischen
-den Marken „PROX start“ und „PROX stop“ true, der Button sprang nach etwa 1 s zurück. Deshalb nutzt PROX statt
-`_on`/`_off` jetzt die Umschalt-Aktion. Auch damit springt der Button zurück: Im vierten Mitschnitt
-(`2026-12-27-22-50-24`, im Flug, Triebwerke an, SCM) änderte sich zwischen den Marken kein Feld. Die Warnlampe `prox` ist nicht diese Einstellung: Sie leuchtete beim
-Abheben, Manövrieren und Landen. Ein Feld für ATC- oder Landeanfragen hat das Schema nicht.
+Wirkung belegt. PROX-Button entfernt (Nutzer, 2026-12-28): Weder `v_ifcs_proximity_assist_on`/`_off`/`_toggle` noch die
+Taste `Ctrl+P` direkt im Spiel änderten das Feld (Mitschnitte `2026-12-27-22-11-18`, `-22-50-24`, `-22-57-18`).
+Die Warnlampe `prox` ist nicht diese Einstellung: Sie leuchtete beim
+Abheben, Manövrieren und Landen, im letzten Mitschnitt zweimal genau beim Sinken mit etwa 6 bis 8 m/s in 8 bis
+24 m Radarhöhe. Ein Feld für ATC- oder Landeanfragen hat das Schema nicht.
+
+Weitere IFCS-Funktionen (2026-12-28): WIND COMP und STABILITY sind gebaut, Precision Mode ist zurückgestellt.
+
+| Funktion | Aktion (Liste 5.0.205.33738) | Feld (`flight.settings.…`) |
+| --- | --- | --- |
+| Wind Compensation | `v_ifcs_wind_compensation_on`/`_off`/`_toggle` | `ifcs_wind_compensation.enabled` |
+| Stability | `v_ifcs_stability_on`/`_off`/`_toggle` | `ifcs_stability.enabled` |
+| Precision Mode | keine; nur als Tastenbelegung `v_auto_precision_mode_on`/`_off`/`_toggle` (`actionmaps.xml`) | keins (`weapons.settings.precision_lines` ist eine Waffeneinstellung) |
+
+Beide Felder stehen im Sitz auf true, ein Wechsel im Spiel ist noch nicht belegt (Buttons im Spiel ungetestet).
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.

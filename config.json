@@ -384,18 +384,6 @@
             },
             {
               "type": "toggle",
-              "id": "prox",
-              "label": "PROX",
-              "keys": [
-                "LeftControl",
-                "P"
-              ],
-              "trigger": "v_ifcs_proximity_assist_toggle",
-              "initial": true,
-              "telemetry": "vehicle.state.flight.settings.ifcs_proximity_assist.enabled"
-            },
-            {
-              "type": "toggle",
               "id": "grav",
               "label": "GRAV COMP",
               "actionOnly": true,
@@ -405,6 +393,30 @@
               },
               "initial": false,
               "telemetry": "vehicle.state.flight.settings.ifcs_gravity_compensation.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "windcomp",
+              "label": "WIND COMP",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_ifcs_wind_compensation_on",
+                "off": "v_ifcs_wind_compensation_off"
+              },
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_wind_compensation.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "stability",
+              "label": "STABILITY",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_ifcs_stability_on",
+                "off": "v_ifcs_stability_off"
+              },
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_stability.enabled"
             },
             {
               "type": "toggle",
