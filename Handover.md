@@ -3,9 +3,13 @@
 Hier stehen der aktuelle Stand, offene Punkte und die nächsten Aufgaben, höchstens 80 Zeilen.
 Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
-## Stand (2026-12-28)
+## Stand (2026-12-29)
 
-- App: v2.24.0 auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), alles lokal, nicht gepusht.
+- **v2.24.0 ist veröffentlicht** (2026-12-28): Pull Request #1 nach `main` gemergt, alle vier CI-Jobs grün, auch `audit`.
+  Das GitHub-Repo wurde dafür mit bereinigter History neu angelegt, es bleibt öffentlich. Ältere Commit-Nummern gelten
+  nicht mehr. Die gepackte App ist gebaut und gestartet, die alte Config wurde dabei gesichert.
+- **Arbeitsweise ab jetzt:** `main` ist geschützt (Pull Request, Pflicht-Checks `unit`, `ui`, `windows-build`, kein
+  Force-Push). Änderungen also auf einem Branch; pushen und mergen macht der Nutzer.
 - **2026-12-23, im Spiel bestätigt:** Fallback ohne Telemetrie entfernt (docs/adr/0022): keine Ersatztasten, Schiff nur
   aus dem Sitz, ohne Telemetrie gesperrt, Warnbalken. Security-Review: drei niedrige Funde, als Grenzen in
   `docs/known-limitations.md`.
@@ -34,34 +38,25 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   gebunden, im Spiel bestätigt. DOORS LOCKED entfernt: ohne Wirkung, wartet auf einen SC-Patch (`docs/backlog.md`).
 - Zuletzt grün: volle Prüfung am 2026-12-28 mit 669 Unit-Tests und 12 UI-Suiten; Security-Review ohne Release-Blocker.
   Danach nur DOORS LOCKED entfernt, betroffene Tests wiederholt.
-- Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. ToDos des Nutzers
 
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
-- [ ] v2.24.0 veröffentlichen, Schritt für Schritt nach der Anleitung außerhalb des Repos (`sc-deck-github/ANLEITUNG.md`).
+- [ ] GitHub, Settings → Emails: „Keep my email addresses private“ einschalten, vor dem nächsten Merge.
+- [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
 Später:
 - [ ] Mitschnitt mit der Constellation: Treffer von hinten, links und rechts, je eine Marke (Notiz + Enter). Vier Seiten und
   „erste Seite = vorne“ sind belegt (`docs/telemetry.md`), die Reihenfolge der übrigen drei nicht.
-- [ ] `npm run dist` und die gepackte App: Die alte Config wird als `config.json.backup-…` gesichert.
 
 ## 2. Nächste Aufgaben für den Agenten
 
 - [ ] **Einstieg:** Nutzer nach den Ergebnissen aus Abschnitt 1 fragen, dann:
   - Precision Mode: nur bauen, wenn die neue Aktionsliste in `recordings/` eine Aktion enthält (`docs/telemetry.md`).
-- [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
-- [ ] Dev-Pakete aktualisieren: Vite (Major-Sprung, Dev-Server-Lücken), dazu `shell-quote` und `cross-spawn`; Stand S13 in
+- [ ] Als Nächstes Dev-Pakete aktualisieren: Vite (Major-Sprung, Dev-Server-Lücken), dazu `shell-quote` und `cross-spawn`; Stand S13 in
   `docs/security-review-2026-12.md`.
-
-## 3. Veröffentlichen, in dieser Reihenfolge
-
-1. History bereinigen, GitHub-Repo löschen und neu anlegen (nur der Nutzer, Anleitung siehe Abschnitt 1), **bevor** der neue
-   Stand gepusht wird. Ein Force-Push reicht nicht, weil Pull Request #1 die alten Commits festhält.
-2. Neuen Stand pushen (Nutzer), dann alle vier CI-Jobs prüfen (Agent). Der Job `audit` lief noch nie in der CI.
-3. Pull Request nach `main`, Merge nur nach ausdrücklichem OK.
-4. Branch-Schutz für `main` mit den Pflicht-Checks `unit`, `ui`, `windows-build` (Nutzer).
+- [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 
 ## Wo was steht
 
