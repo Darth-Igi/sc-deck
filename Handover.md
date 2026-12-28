@@ -26,8 +26,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-27/28, Buttons im Spiel getestet (Details und Mitschnitte: `docs/telemetry.md`):
   - bestätigt: REQUEST LANDING, REQUEST CARGO LANDING, SPD LIMIT, SCM/NAV, ESP (Taste `Ctrl+E`), GIMBAL LOCK, WIND COMP,
     Schildanzeige bei Treffern, kein grundloser Warnbalken
-  - entfernt: ALARM, SIL, PROX-Button (ohne Wirkung; die Warnlampe PROX bleibt)
-  - offen: STABILITY sprang mit `_on`/`_off` zurück, nutzt jetzt `v_ifcs_stability_toggle` (`98b3ed2`), ungetestet
+  - entfernt: ALARM, SIL, PROX-Button, STABILITY (ohne Wirkung; die Warnlampe PROX bleibt)
 - 2026-12-28: 178 Schiffsumrisse aus vorhandenen GLB-Modellen erzeugt, nur lokal in `src/ships/assets/`. Alle Schiffe aus den
   Spiel-Logs sind abgedeckt, in Übersichtsbildern geprüft, im Deck noch nicht. Der Renderer wächst damit von 0,4 auf 5,5 MB.
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
@@ -37,9 +36,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 ## 1. ToDos des Nutzers
 
 - [ ] Vor dem nächsten Test `npm run dev` neu starten.
-- [ ] STABILITY im Flug aus- und einschalten, Mitschnitt mit Marke `stability`: Bleibt der Button umgeschaltet? Wenn nicht,
-  Stability im Spiel auf eine freie Taste legen und direkt drücken, Marke `stability taste`.
-- [ ] Schiffsumrisse im Schild-Widget: Linien lesbar oder zu unruhig? Startet das Deck langsamer?
+- [ ] Schiffsumrisse im Schild-Widget (M80 bisher sehr gut, 2026-12-28), weitere Schiffe: Linien lesbar oder zu
+  unruhig? Startet das Deck langsamer?
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -54,7 +52,6 @@ Offene Fragen:
 ## 2. Nächste Aufgaben für den Agenten
 
 - [ ] **Einstieg:** Nutzer nach den Ergebnissen aus Abschnitt 1 fragen, dann:
-  - STABILITY: neuen Mitschnitt auswerten. Wirkt nur die Taste → auf Taste umstellen; wirkt nichts → entfernen (wie PROX).
   - Precision Mode: nur bauen, wenn die neue Aktionsliste in `recordings/` eine Aktion enthält (`docs/telemetry.md`).
   - Umrisse zu unruhig oder Start zu langsam → alle mit weniger Linien neu erzeugen (`--lines`, `docs/ship-themes.md`).
 - [ ] Türen: Im Mitschnitt `2026-12-27-22-11-18` meldet die Telemetrie erstmals OPENED→CLOSED (23:34:24). Prüfen, ob

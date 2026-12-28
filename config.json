@@ -408,15 +408,6 @@
             },
             {
               "type": "toggle",
-              "id": "stability",
-              "label": "STABILITY",
-              "actionOnly": true,
-              "trigger": "v_ifcs_stability_toggle",
-              "initial": true,
-              "telemetry": "vehicle.state.flight.settings.ifcs_stability.enabled"
-            },
-            {
-              "type": "toggle",
               "id": "limiter",
               "label": "SPD LIMIT",
               "actionOnly": true,

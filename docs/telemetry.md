@@ -297,7 +297,7 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 | POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, GEAR | Aktion je Zustand (an/aus) |
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
 | ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht. Die Taste wirkt nur, wenn sie im Spiel belegt ist |
-| VTOL, GRAV COMP, WIND COMP, STABILITY, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
+| VTOL, GRAV COMP, WIND COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
 | +1/−1, RESET, BOOST, FLARE, CHAFF, BOTH | Taste, keine Aktion in der Liste |
 | SELF DESTRUCT | Taste mit Absicht: `v_self_destruct` könnte schon beim Antippen auslösen |
 | NAV F, HAIL | Taste: öffnen das mobiGlas mit der Kartenansicht bzw. der Chat-Ansicht (Nutzer, 2026-12-23) |
@@ -319,7 +319,7 @@ Die Warnlampe `prox` ist nicht diese Einstellung: Sie leuchtete beim
 Abheben, Manövrieren und Landen, im letzten Mitschnitt zweimal genau beim Sinken mit etwa 6 bis 8 m/s in 8 bis
 24 m Radarhöhe. Ein Feld für ATC- oder Landeanfragen hat das Schema nicht.
 
-Weitere IFCS-Funktionen (2026-12-28): WIND COMP und STABILITY sind gebaut, Precision Mode ist zurückgestellt.
+Weitere IFCS-Funktionen (2026-12-28): WIND COMP ist gebaut, STABILITY wieder entfernt, Precision Mode ist zurückgestellt.
 
 | Funktion | Aktion (Liste 5.0.205.33738) | Feld (`flight.settings.…`) |
 | --- | --- | --- |
@@ -328,8 +328,10 @@ Weitere IFCS-Funktionen (2026-12-28): WIND COMP und STABILITY sind gebaut, Preci
 | Precision Mode | keine; nur als Tastenbelegung `v_auto_precision_mode_on`/`_off`/`_toggle` (`actionmaps.xml`) | keins (`weapons.settings.precision_lines` ist eine Waffeneinstellung) |
 
 Beide Felder stehen im Sitz auf true. Mitschnitt `2026-12-27-23-24-47` (im Flug, SCM): WIND COMP schaltet, das Feld
-wechselte aus und wieder an. STABILITY mit `_on`/`_off` änderte kein Feld und sprang zurück; seit 2026-12-28 nutzt der
-Button `v_ifcs_stability_toggle`, im Spiel ungetestet.
+wechselte aus und wieder an. STABILITY mit `_on`/`_off` änderte kein Feld und sprang zurück. Auch
+`v_ifcs_stability_toggle` springt zurück: Im Mitschnitt `2026-12-28-19-51-36` (M80, schwebend, SCM) blieb das Feld
+zwischen den Marken durchgehend true. Button am 2026-12-28 entfernt
+(Nutzer); ob eine direkt belegte Taste wirkt, ist ungetestet.
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
