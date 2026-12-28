@@ -54,7 +54,7 @@ github.com/Purzifal/sc_make_proto.
 | POWER (U) | `power.powerplants` | bestätigt; aus = Kühler, Life Support, Radar, Schilde, THR, WPN mit aus |
 | WPN / THR / SHLD | `power.weapons` / `power.engines` / `power.shield_generators` (+ `shield_emitters`) | bestätigt; THR kommt nach POWER/Flight Ready ~2 s später (Hochlaufen) |
 | Radar / Kühler / Life Support (MFD) | `power.sensors` / `power.coolers` / `power.life_support` | bestätigt – keine Keybinds; seit v2.22 Indikatoren |
-| HEADLIGHTS / LIGHTS | `lights_enabled` | bestätigt |
+| HEADLIGHTS | `lights_enabled` | bestätigt |
 | LIGHT AMPLIFICATION | `flight.settings.flight_light_amplification` | bestätigt |
 | ESP / CPL / G-SF | `flight.settings.ifcs_esp/ifcs_coupled/ifcs_g_safe` **`.enabled`** | bestätigt; `.active` fällt mit THR aus → nicht verwenden |
 | GEAR | `flight.state.gear` | bestätigt inkl. DEPLOYING/RETRACTING; VTOL analog `flight.state.vtol` |
@@ -294,7 +294,7 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 
 | Widgets | Weg |
 | --- | --- |
-| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHTS, LIGHT AMPLIFICATION, G-SF, GEAR | Aktion je Zustand (an/aus) |
+| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHT AMP, G-SF, GEAR | Aktion je Zustand (an/aus) |
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
 | ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht. Die Taste wirkt nur, wenn sie im Spiel belegt ist |
 | VTOL, GRAV COMP, WIND COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |

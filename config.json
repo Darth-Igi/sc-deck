@@ -27,7 +27,7 @@
   "pages": [
     {
       "id": "ship",
-      "title": "SHIP",
+      "title": "SHIP / FLIGHT",
       "panels": [
         {
           "id": "power-mgmt",
@@ -173,8 +173,8 @@
               "initial": false
             }
           ],
-          "columnWidth": 130,
-          "weight": 2
+          "columnWidth": 110,
+          "weight": 1.9
         },
         {
           "id": "power-system",
@@ -214,135 +214,13 @@
               "spaceBefore": true
             }
           ],
-          "weight": 0.6
+          "weight": 0.55
         },
-        {
-          "id": "countermeasures",
-          "title": "COUNTERMEASURES",
-          "columns": 2,
-          "widgets": [
-            {
-              "type": "button",
-              "id": "cm-flare",
-              "label": "FLARE",
-              "keys": [
-                "H"
-              ],
-              "count": "weapons.countermeasures.decoy.amount"
-            },
-            {
-              "type": "button",
-              "id": "cm-chaff",
-              "label": "CHAFF",
-              "keys": [
-                "J"
-              ],
-              "count": "weapons.countermeasures.noise.amount"
-            },
-            {
-              "type": "button",
-              "id": "cm-both",
-              "label": "BOTH",
-              "keys": [
-                "H",
-                "J"
-              ],
-              "count": [
-                "weapons.countermeasures.decoy.amount",
-                "weapons.countermeasures.noise.amount"
-              ],
-              "span": 2,
-              "accent": "danger"
-            }
-          ],
-          "weight": 1,
-          "gap": 5
-        },
-        {
-          "id": "doors",
-          "title": "DOORS",
-          "columns": 2,
-          "widgets": [
-            {
-              "type": "toggle",
-              "id": "dr-open",
-              "label": "DOORS OPENED",
-              "keys": [
-                "RightShift",
-                "D"
-              ],
-              "trigger": {
-                "on": "v_open_all_doors",
-                "off": "v_close_all_doors"
-              },
-              "initial": false
-            },
-            {
-              "type": "toggle",
-              "id": "dr-lock",
-              "label": "DOORS LOCKED",
-              "keys": [
-                "RightControl",
-                "D"
-              ],
-              "trigger": {
-                "on": "v_lock_all_doors",
-                "off": "v_unlock_all_doors"
-              },
-              "initial": true
-            }
-          ],
-          "weight": 1.9
-        },
-        {
-          "id": "lights",
-          "title": "LIGHTS",
-          "columns": 2,
-          "widgets": [
-            {
-              "type": "toggle",
-              "id": "lg-headlights",
-              "label": "HEADLIGHTS",
-              "keys": [
-                "L"
-              ],
-              "trigger": {
-                "on": "v_lights_on",
-                "off": "v_lights_off"
-              },
-              "initial": false,
-              "telemetry": "vehicle.state.lights_enabled"
-            },
-            {
-              "type": "toggle",
-              "id": "lg-amplifier",
-              "label": "LIGHT AMPLIFICATION",
-              "keys": [
-                "RightAlt",
-                "L"
-              ],
-              "trigger": {
-                "on": "v_light_amplification_on",
-                "off": "v_light_amplification_off"
-              },
-              "initial": false,
-              "telemetry": "vehicle.state.flight.settings.flight_light_amplification"
-            }
-          ],
-          "stack": true,
-          "weight": 1.9
-        }
-      ]
-    },
-    {
-      "id": "flight",
-      "title": "FLIGHT / IFCS",
-      "panels": [
         {
           "id": "ifcs",
           "title": "IFCS",
           "columns": 4,
-          "weight": 2.4,
+          "weight": 2.6,
           "widgets": [
             {
               "type": "toggle",
@@ -435,8 +313,8 @@
         {
           "id": "ship",
           "title": "SHIP",
-          "columns": 5,
-          "weight": 2.4,
+          "columns": 3,
+          "weight": 2.6,
           "stack": true,
           "widgets": [
             {
@@ -461,6 +339,34 @@
             },
             {
               "type": "toggle",
+              "id": "dr-open",
+              "label": "DOORS OPENED",
+              "keys": [
+                "RightShift",
+                "D"
+              ],
+              "trigger": {
+                "on": "v_open_all_doors",
+                "off": "v_close_all_doors"
+              },
+              "initial": false
+            },
+            {
+              "type": "toggle",
+              "id": "lg-headlights",
+              "label": "HEADLIGHTS",
+              "keys": [
+                "L"
+              ],
+              "trigger": {
+                "on": "v_lights_on",
+                "off": "v_lights_off"
+              },
+              "initial": false,
+              "telemetry": "vehicle.state.lights_enabled"
+            },
+            {
+              "type": "toggle",
               "id": "vtol",
               "label": "VTOL",
               "actionOnly": true,
@@ -479,31 +385,32 @@
             },
             {
               "type": "toggle",
-              "id": "lights",
-              "label": "LIGHTS",
+              "id": "dr-lock",
+              "label": "DOORS LOCKED",
               "keys": [
+                "RightControl",
+                "D"
+              ],
+              "trigger": {
+                "on": "v_lock_all_doors",
+                "off": "v_unlock_all_doors"
+              },
+              "initial": true
+            },
+            {
+              "type": "toggle",
+              "id": "lg-amplifier",
+              "label": "LIGHT AMP",
+              "keys": [
+                "RightAlt",
                 "L"
               ],
               "trigger": {
-                "on": "v_lights_on",
-                "off": "v_lights_off"
+                "on": "v_light_amplification_on",
+                "off": "v_light_amplification_off"
               },
               "initial": false,
-              "telemetry": "vehicle.state.lights_enabled"
-            },
-            {
-              "type": "button",
-              "id": "atc",
-              "label": "REQUEST LANDING",
-              "actionOnly": true,
-              "trigger": "v_atc_request"
-            },
-            {
-              "type": "button",
-              "id": "atc-cargo",
-              "label": "REQUEST CARGO LANDING",
-              "actionOnly": true,
-              "trigger": "v_atc_loading_area_request"
+              "telemetry": "vehicle.state.flight.settings.flight_light_amplification"
             }
           ]
         },
@@ -511,7 +418,7 @@
           "id": "quantum",
           "title": "QUANTUM",
           "columns": 1,
-          "weight": 1.7,
+          "weight": 1.25,
           "widgets": [
             {
               "type": "toggle",
@@ -555,7 +462,7 @@
           "id": "status",
           "title": "SHIP STATUS",
           "columns": 2,
-          "weight": 2,
+          "weight": 1.25,
           "gap": 4,
           "widgets": [
             {
@@ -588,27 +495,75 @@
           ]
         },
         {
-          "id": "self-destruct",
-          "title": "SELF DESTRUCT",
-          "columns": 1,
+          "id": "countermeasures",
+          "title": "COUNTERMEASURES",
+          "columns": 2,
           "widgets": [
             {
               "type": "button",
-              "id": "slf-dest",
-              "label": "SELF DESTRUCT",
+              "id": "cm-flare",
+              "label": "FLARE",
               "keys": [
-                "Backspace"
+                "H"
               ],
+              "count": "weapons.countermeasures.decoy.amount"
+            },
+            {
+              "type": "button",
+              "id": "cm-chaff",
+              "label": "CHAFF",
+              "keys": [
+                "J"
+              ],
+              "count": "weapons.countermeasures.noise.amount"
+            },
+            {
+              "type": "button",
+              "id": "cm-both",
+              "label": "BOTH",
+              "keys": [
+                "H",
+                "J"
+              ],
+              "count": [
+                "weapons.countermeasures.decoy.amount",
+                "weapons.countermeasures.noise.amount"
+              ],
+              "span": 2,
               "accent": "danger"
             }
           ],
-          "weight": 0.8
+          "weight": 0.95,
+          "gap": 3
+        },
+        {
+          "id": "landing",
+          "title": "LANDING",
+          "columns": 1,
+          "stack": true,
+          "weight": 0.95,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "atc",
+              "label": "REQUEST LANDING",
+              "actionOnly": true,
+              "trigger": "v_atc_request"
+            },
+            {
+              "type": "button",
+              "id": "atc-cargo",
+              "label": "REQUEST CARGO LANDING",
+              "actionOnly": true,
+              "trigger": "v_atc_loading_area_request"
+            }
+          ]
         }
       ]
     },
     {
       "id": "comms",
-      "title": "COMMS / SENSORS",
+      "title": "COMMS / SYSTEM",
       "panels": [
         {
           "id": "comms-panel",
@@ -639,6 +594,23 @@
               ]
             }
           ]
+        },
+        {
+          "id": "self-destruct",
+          "title": "SELF DESTRUCT",
+          "columns": 1,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "slf-dest",
+              "label": "SELF DESTRUCT",
+              "keys": [
+                "Backspace"
+              ],
+              "accent": "danger"
+            }
+          ],
+          "weight": 0.8
         }
       ]
     },

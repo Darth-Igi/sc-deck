@@ -29,13 +29,15 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   - entfernt: ALARM, SIL, PROX-Button, STABILITY (ohne Wirkung; die Warnlampe PROX bleibt)
 - 2026-12-28: 178 Schiffsumrisse aus vorhandenen GLB-Modellen erzeugt, nur lokal in `src/ships/assets/`. Alle Schiffe aus den
   Spiel-Logs sind abgedeckt, in Übersichtsbildern geprüft, im Deck noch nicht. Der Renderer wächst damit von 0,4 auf 5,5 MB.
+- 2026-12-28: SHIP und FLIGHT / IFCS zu einer Seite SHIP / FLIGHT vereint, doppelte Headlights (LIGHTS) entfernt, SELF DESTRUCT
+  auf COMMS / SYSTEM. Passt in allen Looks der Suite `status`, im Drake-Look mit 3 px Luft; auf dem Deck ungetestet.
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
   Definition of Done). Seitdem nur Config-Tests und die UI-Suiten `status`, `shipOutline`, `combat` (grün, 2026-12-28).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. ToDos des Nutzers
 
-- [ ] Vor dem nächsten Test `npm run dev` neu starten.
+- [ ] `npm run dev` neu starten und die Seite SHIP / FLIGHT ausprobieren: Alles gut zu treffen?
 - [ ] Schiffsumrisse im Schild-Widget (M80 bisher sehr gut, 2026-12-28), weitere Schiffe: Linien lesbar oder zu
   unruhig? Startet das Deck langsamer?
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
@@ -56,8 +58,6 @@ Offene Fragen:
   - Umrisse zu unruhig oder Start zu langsam → alle mit weniger Linien neu erzeugen (`--lines`, `docs/ship-themes.md`).
 - [ ] Türen: Im Mitschnitt `2026-12-27-22-11-18` meldet die Telemetrie erstmals OPENED→CLOSED (23:34:24). Prüfen, ob
   sich DOORS binden lässt (`docs/telemetry.md` sagt noch „nie gesetzt“).
-- [ ] Vorschlag für die Seite COMMS / SENSORS: Sie hat nur noch HAIL und SEN. Verschieben und Seite streichen?
-  (Nutzer entscheidet)
 - [ ] Danach Version 2.24.0 vorbereiten, sobald der Nutzer sie freigibt.
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in

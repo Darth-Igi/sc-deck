@@ -62,7 +62,6 @@ with sync_playwright() as p:
         loc.dispatch_event("pointerup")
         page.wait_for_timeout(50)
 
-    page.locator('[aria-label="Next page"]').dispatch_event("pointerdown")
     quantum.wait_for()
 
     # ship view in the shield widget (docs/adr/0018 to 0020)
@@ -152,11 +151,12 @@ with sync_playwright() as p:
     assert shield.evaluate("r => r.hasAttribute('data-silhouette') || !!r.querySelector('[data-silhouette]')") is False, \
         "no silhouette without data"
 
-    # everything fits: no panel content sticks out of its panel
+    # everything fits: no panel content sticks out of its panel (the invisible
+    # input of a switch is wider than the switch, which clips it)
     def check_fit(where):
         out = page.evaluate("""() => [...document.querySelectorAll('[data-panel]')].flatMap(p => {
           const b = p.getBoundingClientRect();
-          return [...p.querySelectorAll('*:not([data-logo])')].filter(e => { const r = e.getBoundingClientRect();
+          return [...p.querySelectorAll('*:not([data-logo]):not(.MuiSwitch-input)')].filter(e => { const r = e.getBoundingClientRect();
             return r.width && (r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1); })
             .slice(0, 1).map(e => p.dataset.panel + ': ' + (e.innerText || e.className)); })""")
         assert not out, (where, out)
@@ -384,10 +384,12 @@ with sync_playwright() as p:
     assert on_page("quantum")
     # paged away by hand: leaving the mode does not pull back
     send({MODE: "ACTOR_OPERATOR_MODE_MINING"})
-    page.locator('[aria-label="Next page"]').dispatch_event("pointerdown")
-    page.locator("[data-panel='power-mgmt']").wait_for()
+    page.locator('[aria-label="Previous page"]').dispatch_event("pointerdown")
+    page.locator("[data-panel='comms-panel']").wait_for()
     send({MODE: "ACTOR_OPERATOR_MODE_FLIGHT"})
-    assert on_page("power-mgmt")
+    assert on_page("comms-panel")
+    page.locator('[aria-label="Previous page"]').dispatch_event("pointerdown")
+    page.locator("[data-panel='power-mgmt']").wait_for()
 
     # the page changes while BOOST is held: the key is released at once, and a
     # finger that was aiming at the old page hits nothing for a moment

@@ -58,7 +58,6 @@ try:
         page.on("console", lambda m: warnings.append(m.text) if m.type == "warning" else None)
         page.goto("http://127.0.0.1:8135/")
         page.locator("[data-panel='power-mgmt']").wait_for()
-        page.locator('[aria-label="Next page"]').dispatch_event("pointerdown")
         shield = page.locator("[data-shield]")
         shield.wait_for()
 
