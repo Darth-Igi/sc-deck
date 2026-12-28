@@ -55,7 +55,7 @@ Kurzfassung der Arbeitssitzungen, chronologisch. Versionen im Überblick: `CHANG
     gleich). 80 Unit-Tests + 3 UI-Suiten grün (UI-Suite prüft zusätzlich
     Modell-Theme RSI_Constellation über RSI).
 
-16. **Packaging** (Commit `bef1fff`, ohne Handoff-Update): electron-builder,
+16. **Packaging** (Commit `86bb8c0`, ohne Handoff-Update): electron-builder,
     NSIS-Installer + portable .exe, `scripts/build.mjs`.
 17. **v2.12**: Nutzer liefert neue Game.log (Session mit allen Theme-
     Schiffen) → per Replay durch den echten Parser geprüft: alles korrekt,

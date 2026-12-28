@@ -44,7 +44,7 @@ Nachgeprüft vom `security-reviewer`; was er an den Korrekturen bemängelte, ist
 | S7 | behoben: Watchdog an der Queue vorbei, verweigertes Loslassen wird wiederholt |
 | S8 | behoben |
 | S9 | behoben: 5 MB für Config, `actionmaps.xml` und `deck-state.json`, Log blockweise, Exe höchstens 1 GB |
-| S10 | im Arbeitsstand behoben, **Git-Historie offen** |
+| S10 | behoben, Git-Historie am 2026-12-28 bereinigt und das GitHub-Repo neu angelegt |
 | S11 | behoben: Prüfung im Client und im Skript, Proxy abgeschaltet |
 | S12 | behoben: Mitschnitte werden vor dem Schreiben bereinigt |
 | S13 | Actions und `playwright` auf feste Versionen; Funde in Dev-Paketen offen |
@@ -65,7 +65,7 @@ Neu und bewusst hingenommen: Die Telemetrie-Passphrase geht an jedes Programm au
 
 ## Nachprüfung 2026-12-22: Schiffsdarstellung und Konverter
 
-Geprüft: Änderungen seit `ece8585` (Widget, lokale Umrisse, `npm run ship:svg`, drei neue Dev-Pakete).
+Geprüft: Änderungen seit `6c6de0e` (Widget, lokale Umrisse, `npm run ship:svg`, drei neue Dev-Pakete).
 
 | Nr. | Schwere | Fund | Stand |
 | --- | --- | --- | --- |
