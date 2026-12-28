@@ -6,7 +6,6 @@ Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handove
 
 - **Raketen:** sobald ein Patch Modus oder Bestand liefert. Bei jedem Patch `schema.txt` prüfen.
 - **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007).
-- **Türen:** In 4.10 waren `doors.*` nie gesetzt. In 5.0 neu prüfen, dann die Toggles binden.
 
 ## Sicherheit
 

@@ -31,6 +31,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   Spiel-Logs sind abgedeckt, in Übersichtsbildern geprüft, im Deck noch nicht. Der Renderer wächst damit von 0,4 auf 5,5 MB.
 - 2026-12-28: SHIP und FLIGHT / IFCS zu einer Seite SHIP / FLIGHT vereint, doppelte Headlights (LIGHTS) entfernt, SELF DESTRUCT
   auf COMMS / SYSTEM. Passt in allen Looks der Suite `status`, im Drake-Look mit 3 px Luft; auf dem Deck ungetestet.
+- 2026-12-28: Panel-Option `spread` (mehr Abstand bei COUNTERMEASURES und LANDING), beide DOORS-Toggles an die Telemetrie
+  gebunden (`docs/telemetry.md`, Türen). Geprüft: Tests der geänderten Module, im Spiel ungetestet.
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
   Definition of Done). Seitdem nur Config-Tests und die UI-Suiten `status`, `shipOutline`, `combat` (grün, 2026-12-28).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
@@ -41,6 +43,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - [ ] Schiffsumrisse im Schild-Widget (M80 bisher sehr gut, 2026-12-28), weitere Schiffe: Linien lesbar oder zu
   unruhig? Startet das Deck langsamer?
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
+- [ ] DOORS OPENED und DOORS LOCKED im Sitz je zweimal schalten, Mitschnitt mit den Marken `doors open` und `doors lock`:
+  Bleiben die Schalter umgeschaltet? Springt LOCKED zurück → Bindung von LOCKED wieder entfernen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
 Später:
@@ -56,8 +60,6 @@ Offene Fragen:
 - [ ] **Einstieg:** Nutzer nach den Ergebnissen aus Abschnitt 1 fragen, dann:
   - Precision Mode: nur bauen, wenn die neue Aktionsliste in `recordings/` eine Aktion enthält (`docs/telemetry.md`).
   - Umrisse zu unruhig oder Start zu langsam → alle mit weniger Linien neu erzeugen (`--lines`, `docs/ship-themes.md`).
-- [ ] Türen: Im Mitschnitt `2026-12-27-22-11-18` meldet die Telemetrie erstmals OPENED→CLOSED (23:34:24). Prüfen, ob
-  sich DOORS binden lässt (`docs/telemetry.md` sagt noch „nie gesetzt“).
 - [ ] Danach Version 2.24.0 vorbereiten, sobald der Nutzer sie freigibt.
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 - [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in

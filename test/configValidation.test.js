@@ -254,3 +254,39 @@ test("widget telemetry binding: toggles only, path or { path, on }", () => {
   assert.ok(errs(toggle({ on: "A" })).length > 0);
   assert.ok(errs(widget({ telemetry: "vehicle.state.power.weapons" })).some((e) => e.includes("only supported on toggles")));
 });
+
+const namesPanel = (e) => e.includes("door-box") || e.includes("DOOR BOX");
+const spreadErrors = (over) => {
+  const cfg = wrap([widget()]);
+  Object.assign(cfg.pages[0].panels[0], { id: "door-box", title: "DOOR BOX" }, over);
+  return validateConfig(cfg, Key).errors;
+};
+
+test("panel spread: true and false are valid with columns, also with the default columns", () => {
+  assert.deepStrictEqual(spreadErrors({ spread: true, columns: 2 }), []);
+  assert.deepStrictEqual(spreadErrors({ spread: false, columns: 2 }), []);
+  assert.deepStrictEqual(spreadErrors({ spread: true }), []);
+  assert.deepStrictEqual(spreadErrors({ spread: true, columns: 2, gap: 4 }), []);
+});
+
+test("panel spread: anything but true/false is an error that names the panel", () => {
+  for (const spread of ["true", "yes", 1, 0, null, {}, []]) {
+    const errors = spreadErrors({ spread, columns: 2 });
+    assert.ok(
+      errors.some((e) => e.includes('"spread" must be true or false.') && namesPanel(e)),
+      `${JSON.stringify(spread)}: ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
+test("panel spread: true together with rows is an error that names the panel", () => {
+  const errors = spreadErrors({ spread: true, rows: 3 });
+  assert.ok(
+    errors.some((e) => e.includes('"spread" only applies to panels with "columns".') && namesPanel(e)),
+    JSON.stringify(errors),
+  );
+});
+
+test("panel spread: false together with rows is valid", () => {
+  assert.deepStrictEqual(spreadErrors({ spread: false, rows: 3 }), []);
+});

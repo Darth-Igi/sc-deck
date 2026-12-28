@@ -126,6 +126,14 @@ test("without the master_mode block mode and spooled are unknown at once", () =>
   });
 });
 
+test("without the doors block open and lock state are unknown at once", () => {
+  assertBecomesUnknown(
+    { doors: { open_state: "DOOR_OPEN_STATE_OPENED", lock_state: "DOOR_LOCK_STATE_LOCKED" } },
+    {},
+    { [V + "doors.open_state"]: "DOOR_OPEN_STATE_OPENED", [V + "doors.lock_state"]: "DOOR_LOCK_STATE_LOCKED" }
+  );
+});
+
 test("without the quantum_travel block all its values are unknown at once", () => {
   assertBecomesUnknown(
     quantum({

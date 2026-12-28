@@ -342,7 +342,11 @@
                 "on": "v_open_all_doors",
                 "off": "v_close_all_doors"
               },
-              "initial": false
+              "initial": false,
+              "telemetry": {
+                "path": "vehicle.state.doors.open_state",
+                "on": "DOOR_OPEN_STATE_OPENED"
+              }
             },
             {
               "type": "toggle",
@@ -388,7 +392,11 @@
                 "on": "v_lock_all_doors",
                 "off": "v_unlock_all_doors"
               },
-              "initial": true
+              "initial": true,
+              "telemetry": {
+                "path": "vehicle.state.doors.lock_state",
+                "on": "DOOR_LOCK_STATE_LOCKED"
+              }
             },
             {
               "type": "toggle",
@@ -527,7 +535,8 @@
             }
           ],
           "weight": 0.95,
-          "gap": 3
+          "gap": 3,
+          "spread": true
         },
         {
           "id": "landing",
@@ -550,7 +559,8 @@
               "actionOnly": true,
               "trigger": "v_atc_loading_area_request"
             }
-          ]
+          ],
+          "spread": true
         }
       ]
     },

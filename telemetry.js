@@ -112,6 +112,7 @@ const OPTIONAL_PATHS = [
   "vehicle.state.shields",
   "vehicle.state.health",
   "vehicle.state.master_mode",
+  "vehicle.state.doors",
   "vehicle.state.quantum_travel",
   "vehicle.state.quantum_travel.eta_seconds",
   "vehicle.state.quantum_travel.remaining_distance_m",

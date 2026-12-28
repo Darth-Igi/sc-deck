@@ -168,6 +168,8 @@ Panel options:
 - `columnWidth` (panels with `rows`): maximum column width in px (40-1000).
 - `gap` (panels with `columns`): space between widgets, 0-12 in units of 8 px
   (default 2).
+- `spread` (panels with `columns`): `true` spreads the rows over the panel
+  height, the last one ends at the bottom; `gap` is then the minimum distance.
 - `stack`: `true` puts the panel below the previous one in the same column.
 - `weight`: width factor of the panel on the page (> 0, also below 1), instead
   of the number of columns.

@@ -175,7 +175,8 @@ export default function Panel({ panel }) {
                 gridTemplateColumns: `repeat(${panel.columns || 3}, 1fr)`,
                 // "gap" (v2.23): wider spacing against mistaps (countermeasures)
                 gap: panel.gap ?? 2,
-                alignContent: "start",
+                // "spread" (v2.24): rows share the free height, "gap" is the minimum
+                alignContent: panel.spread ? "space-between" : "start",
               }),
         }}
       >

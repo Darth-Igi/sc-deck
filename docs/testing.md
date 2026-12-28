@@ -105,6 +105,7 @@ test/
 ├── shipStatus/silhouettes.test.mjs  reine Logik der Schiffsdarstellung
 ├── shipOutline.render.test.py  Playwright: lokale Umrisse; baut selbst mit
 │                             SCDECK_SHIP_ASSETS=test/fixtures/ships in ein Temp-Verzeichnis
+├── spread.render.test.py     Playwright: Panel-Option `spread`, eigene Config
 ├── fixtures/ships/           eigene Test-SVGs (gültig und bösartig), kein Spielmodell
 ├── fixtures/status-config.json  Config-Vorlage v2.24 ohne gamelog/input
 ├── telemetryNotice.test.mjs  reine Logik des Warnbalkens (Grund, Wartezeit, Texte)

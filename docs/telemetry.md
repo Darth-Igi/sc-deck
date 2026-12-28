@@ -59,7 +59,7 @@ github.com/Purzifal/sc_make_proto.
 | ESP / CPL / G-SF | `flight.settings.ifcs_esp/ifcs_coupled/ifcs_g_safe` **`.enabled`** | bestätigt; `.active` fällt mit THR aus → nicht verwenden |
 | GEAR | `flight.state.gear` | bestätigt inkl. DEPLOYING/RETRACTING; VTOL analog `flight.state.vtol` |
 | QNTM (Button) | Warnlampe `annunciators.qdrv` = NOMINAL im Quantum-Modus | bestätigt; Schilde gehen dabei automatisch aus (wird gemeldet) |
-| DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` | **nie gesetzt** (m80 Rampe/Kofferraum, Aurora) → bleiben vermutet |
+| DOORS OPENED / LOCKED | `doors.open_state` / `doors.lock_state` | in 4.10 nie gesetzt; seit 5.0 im Sitz immer da, seit 2026-12-28 gebunden, siehe „Türen“ |
 | Power-Verteilung (+1/−1, Sensor-Wert) | – | **kein Feld** (nur kurz Warnlampe `wpn`) |
 | PROX | `flight.settings.ifcs_proximity_assist.enabled` | bleibt immer true, auch bei `Ctrl+P` im Spiel; Button entfernt (2026-12-28) |
 | HUD | – | nicht getestet, laut Nutzer aktuell nicht relevant |
@@ -335,6 +335,17 @@ zwischen den Marken durchgehend true. Button am 2026-12-28 entfernt
 
 CPL: `v_ifcs_vector_decoupling_on`/`_off` melden OK, schalten im Spiel aber nicht (Praxistest 2026-12-20).
 Die Tabelle beschreibt die Config-Vorlage `test/fixtures/status-config.json`.
+
+## Türen (2026-12-28)
+
+`doors` ist ein Einzelfeld je Schiff: `open_state` OPENED/CLOSED, `lock_state` LOCKED/UNLOCKED, keine Zwischenwerte.
+In allen 5.0-Mitschnitten sind beide im Sitz gesetzt und flackern nicht. Fehlt der Block, sind sie unbekannt
+(`OPTIONAL_PATHS`), die Toggles bleiben dann vermutet.
+
+- Belegt: `open_state` wechselt (Wolf, A1 Spirit, Constellation, M80, Sabre), oft OPENED→CLOSED kurz nach dem Hinsetzen.
+- Offen: ob OPENED eine, alle oder eine bestimmte Tür meint. LOCKED kam nur einmal vor (Sabre), ein Wechsel nie.
+  Ob die vier Aktionen `v_open_all_doors`/`v_close_all_doors`/`v_lock_all_doors`/`v_unlock_all_doors` die Felder
+  umschalten, ist im Spiel ungetestet.
 
 ## Schiffsstatus und Quantum (2026-12-20)
 

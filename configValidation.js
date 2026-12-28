@@ -297,6 +297,12 @@ function validateConfig(config, keyEnum) {
       if (panel?.weight !== undefined && !(typeof panel.weight === "number" && panel.weight > 0 && panel.weight <= 20)) {
         errors.push(`${panelRef}: "weight" must be a number > 0 (column width factor).`);
       }
+      if (panel?.spread !== undefined) {
+        if (typeof panel.spread !== "boolean") errors.push(`${panelRef}: "spread" must be true or false.`);
+        else if (panel.spread && panel.rows !== undefined) {
+          errors.push(`${panelRef}: "spread" only applies to panels with "columns".`);
+        }
+      }
       if (panel?.gap !== undefined) {
         if (!(Number.isInteger(panel.gap) && panel.gap >= 0 && panel.gap <= 12)) {
           errors.push(`${panelRef}: "gap" must be a whole number 0-12 (units of 8 px).`);
