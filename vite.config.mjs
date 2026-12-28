@@ -43,7 +43,7 @@ export default defineConfig({
     outDir: "../dist",
     emptyOutDir: true,
     modulePreload: { polyfill: false }, // Electron's Chromium has it built in
-    rollupOptions: { input: ["src/index.html", "src/settings.html"] },
+    rolldownOptions: { input: ["src/index.html", "src/settings.html"] },
   },
   server: {
     port: 5173,

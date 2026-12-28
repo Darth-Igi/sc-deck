@@ -102,7 +102,7 @@ if (localAssets.length) {
 }
 try {
   const { build: viteBuild } = await import("vite");
-  await viteBuild({ configFile: path.join(root, "vite.config.js"), logLevel: "info" });
+  await viteBuild({ configFile: path.join(root, "vite.config.mjs"), logLevel: "info" });
 } catch (err) {
   fail("vite build failed", err);
 }

@@ -2,7 +2,7 @@
 // vehicle class or a prefix of it, like the logos ("AEGS_Gladius.svg" also
 // serves AEGS_Gladius_Valiant). The folder is gitignored and belongs to the
 // user, hence a glob: a checkout without files still builds.
-// "@ship-assets" is a Vite alias (vite.config.js); the UI suite
+// "@ship-assets" is a Vite alias (vite.config.mjs); the UI suite
 // test/shipOutline.render.test.py points it at test/fixtures/ships.
 // Every file is parsed into path data and checked (parseShipSvg); the
 // markup itself never reaches the DOM. Renderer-only (Vite).

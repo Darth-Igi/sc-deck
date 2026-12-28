@@ -14,7 +14,7 @@ wenn die Korrektur offensichtlich ist: Reparieren ist Sache des Auftraggebers.
    letzten Commits (`git show --name-only --format= HEAD`), sofern der Auftrag nichts anderes nennt.
 2. Prüfungen wählen:
    - immer: `npm test`
-   - zusätzlich `npm run test:ui`, wenn `src/`, `test/*.py`, `test/fixtures/`, `vite.config.js`,
+   - zusätzlich `npm run test:ui`, wenn `src/`, `test/*.py`, `test/fixtures/`, `vite.config.mjs`,
      `package.json` oder `scripts/test-ui.mjs` betroffen sind. Es baut selbst, `npm run build` entfällt dann.
    - `npm run dist:dir` und `npm run dist` startest du nie, sie überschreiben `release/`. Sind
      `electron-builder.yml` oder `scripts/build.mjs` geändert, nenne das als ungeprüft.

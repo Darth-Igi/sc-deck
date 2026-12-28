@@ -36,7 +36,7 @@ files:
   - "!src/**"
   - "!test/**"
   - "!**/*.md"
-  - "!vite.config.js"
+  - "!vite.config.mjs"
   # The renderer is bundled by Vite, so at runtime only the main process
   # modules are needed from node_modules: koffi (key dispatch) and the
   # telemetry client (@grpc/grpc-js + @js-sdsl/ordered-map, protobufjs +

@@ -71,7 +71,7 @@ sc-deck/
 │                          unit-testbar; siehe docs/gamelog.md)
 ├── config.json            Ausgelieferte Config (echte Binds, keine Pfade und Namen,
 │                          u. a. RightShift/RightControl/RightAlt-Combos)
-├── vite.config.js
+├── vite.config.mjs
 ├── electron-builder.yml   Packaging (NSIS-Installer + portable .exe)
 ├── scripts/test-ui.mjs    npm run test:ui: Build + alle Playwright-Suiten
 ├── scripts/build.mjs      npm run dist*: Tests, Vite-Build, electron-builder
@@ -192,7 +192,7 @@ sc-deck/
 - **Monitor-Hotplug**: `display-added`/`display-removed` → Fenster zieht
   auf den Xeneon Edge (2560×720, sonst Fallback Sekundärmonitor).
 - **Sicherheit**: `sandbox: true`, kein Fenster darf navigieren oder Fenster öffnen, CSP ohne Netz
-  (`vite.config.js`, nur Build). `handleDeck`/`handleSettings` prüfen, dass ein IPC-Aufruf aus dem
+  (`vite.config.mjs`, nur Build). `handleDeck`/`handleSettings` prüfen, dass ein IPC-Aufruf aus dem
   Hauptframe des richtigen Fensters kommt. Gesendet werden nur Kombinationen aus der Config
   (docs/adr/0015), höchstens 32 Aufträge warten. `ELECTRON_START_URL` gilt nur ungepackt.
 
