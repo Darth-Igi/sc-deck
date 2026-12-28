@@ -1,14 +1,10 @@
 {
   "gamelog": {
     "enabled": true,
-    "path": "C:\\Program Files\\Roberts Space Industries\\StarCitizen\\LIVE\\Game.log",
-    "pollMs": 750,
-    "playerName": "TestPilot"
+    "pollMs": 750
   },
   "input": {
-    "keyboard": true,
-    "joystick": true,
-    "debug": true
+    "joystick": true
   },
   "telemetry": {
     "enabled": true
@@ -31,7 +27,7 @@
   "pages": [
     {
       "id": "ship",
-      "title": "SHIP",
+      "title": "SHIP / FLIGHT",
       "panels": [
         {
           "id": "power-mgmt",
@@ -68,6 +64,10 @@
               "keys": [
                 "P"
               ],
+              "trigger": {
+                "on": "v_power_set_weapons_on",
+                "off": "v_power_set_weapons_off"
+              },
               "action": "v_power_toggle_weapons",
               "requires": "pwr-all",
               "initial": true,
@@ -103,6 +103,10 @@
               "keys": [
                 "I"
               ],
+              "trigger": {
+                "on": "v_power_set_thrusters_on",
+                "off": "v_power_set_thrusters_off"
+              },
               "action": "v_power_toggle_thrusters",
               "requires": "pwr-all",
               "initial": false,
@@ -138,6 +142,10 @@
               "keys": [
                 "O"
               ],
+              "trigger": {
+                "on": "v_power_set_shields_on",
+                "off": "v_power_set_shields_off"
+              },
               "action": "v_power_toggle_shields",
               "requires": "pwr-all",
               "initial": true,
@@ -165,8 +173,8 @@
               "initial": false
             }
           ],
-          "columnWidth": 130,
-          "weight": 2
+          "columnWidth": 110,
+          "weight": 1.9
         },
         {
           "id": "power-system",
@@ -180,6 +188,10 @@
               "keys": [
                 "U"
               ],
+              "trigger": {
+                "on": "v_power_set_on",
+                "off": "v_power_set_off"
+              },
               "action": "v_power_toggle",
               "initial": false,
               "telemetry": "vehicle.state.power.powerplants"
@@ -202,7 +214,275 @@
               "spaceBefore": true
             }
           ],
-          "weight": 0.6
+          "weight": 0.55
+        },
+        {
+          "id": "ifcs",
+          "title": "IFCS",
+          "columns": 4,
+          "weight": 2.6,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "esp",
+              "label": "ESP",
+              "keys": [
+                "LeftControl",
+                "E"
+              ],
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_esp.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "cpl",
+              "label": "CPL",
+              "keys": [
+                "LeftAlt",
+                "C"
+              ],
+              "trigger": "v_ifcs_vector_decoupling_toggle",
+              "initial": false,
+              "telemetry": "vehicle.state.flight.settings.ifcs_coupled.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "gsaf",
+              "label": "G-SF",
+              "keys": [
+                "LeftControl",
+                "G"
+              ],
+              "trigger": {
+                "on": "v_ifcs_gsafe_on",
+                "off": "v_ifcs_gsafe_off"
+              },
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_g_safe.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "grav",
+              "label": "GRAV COMP",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_ifcs_gravity_compensation_on",
+                "off": "v_ifcs_gravity_compensation_off"
+              },
+              "initial": false,
+              "telemetry": "vehicle.state.flight.settings.ifcs_gravity_compensation.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "windcomp",
+              "label": "WIND COMP",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_ifcs_wind_compensation_on",
+                "off": "v_ifcs_wind_compensation_off"
+              },
+              "initial": true,
+              "telemetry": "vehicle.state.flight.settings.ifcs_wind_compensation.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "limiter",
+              "label": "SPD LIMIT",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_ifcs_speed_limiter_on",
+                "off": "v_ifcs_speed_limiter_off"
+              },
+              "initial": false,
+              "telemetry": "vehicle.state.flight.settings.ifcs_speed_limiter.enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "gimbal",
+              "label": "GIMBAL LOCK",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_weapon_gimbals_state_set_locked",
+                "off": "v_weapon_gimbals_state_set_unlocked"
+              },
+              "initial": false,
+              "telemetry": "weapons.settings.gimbals_locked"
+            }
+          ]
+        },
+        {
+          "id": "ship",
+          "title": "SHIP",
+          "columns": 3,
+          "weight": 2.6,
+          "stack": true,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "gear",
+              "label": "GEAR",
+              "keys": [
+                "N"
+              ],
+              "trigger": {
+                "on": "v_deploy_landing_system",
+                "off": "v_retract_landing_system"
+              },
+              "initial": true,
+              "telemetry": {
+                "path": "vehicle.state.flight.state.gear",
+                "on": [
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED",
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"
+                ]
+              }
+            },
+            {
+              "type": "toggle",
+              "id": "vtol",
+              "label": "VTOL",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_vtol_on",
+                "off": "v_vtol_off"
+              },
+              "initial": false,
+              "telemetry": {
+                "path": "vehicle.state.flight.state.vtol",
+                "on": [
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED",
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"
+                ]
+              }
+            },
+            {
+              "type": "toggle",
+              "id": "dr-open",
+              "label": "DOORS OPENED",
+              "keys": [
+                "RightShift",
+                "D"
+              ],
+              "trigger": {
+                "on": "v_open_all_doors",
+                "off": "v_close_all_doors"
+              },
+              "initial": false,
+              "telemetry": {
+                "path": "vehicle.state.doors.open_state",
+                "on": "DOOR_OPEN_STATE_OPENED"
+              }
+            },
+            {
+              "type": "toggle",
+              "id": "lg-headlights",
+              "label": "HEADLIGHTS",
+              "keys": [
+                "L"
+              ],
+              "trigger": {
+                "on": "v_lights_on",
+                "off": "v_lights_off"
+              },
+              "initial": false,
+              "telemetry": "vehicle.state.lights_enabled"
+            },
+            {
+              "type": "toggle",
+              "id": "lg-amplifier",
+              "label": "LIGHT AMP",
+              "keys": [
+                "RightAlt",
+                "L"
+              ],
+              "trigger": {
+                "on": "v_light_amplification_on",
+                "off": "v_light_amplification_off"
+              },
+              "initial": false,
+              "telemetry": "vehicle.state.flight.settings.flight_light_amplification"
+            }
+          ]
+        },
+        {
+          "id": "quantum",
+          "title": "QUANTUM",
+          "columns": 1,
+          "weight": 1.25,
+          "widgets": [
+            {
+              "type": "toggle",
+              "id": "master-mode",
+              "label": "MASTER MODE",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_master_mode_set_nav",
+                "off": "v_master_mode_set_scm"
+              },
+              "initial": false,
+              "telemetry": {
+                "path": "vehicle.state.master_mode.mode",
+                "on": [
+                  "VEHICLE_MASTER_MODE_NAVIGATION"
+                ]
+              },
+              "segments": [
+                "SCM",
+                "NAV"
+              ],
+              "readyWhen": "vehicle.state.master_mode.spooled"
+            },
+            {
+              "type": "quantum",
+              "id": "qdrive",
+              "label": "QUANTUM",
+              "trigger": "v_toggle_qdrive_engagement"
+            },
+            {
+              "type": "button",
+              "id": "navf",
+              "label": "NAV F",
+              "keys": [
+                "F2"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "status",
+          "title": "SHIP STATUS",
+          "columns": 2,
+          "weight": 1.25,
+          "gap": 4,
+          "widgets": [
+            {
+              "type": "shield",
+              "id": "shield",
+              "label": "SHIELD",
+              "span": 2
+            },
+            {
+              "type": "gauge",
+              "id": "hull",
+              "label": "HULL",
+              "value": "vehicle.state.health",
+              "warn": 0.5,
+              "critical": 0.25,
+              "span": 2
+            },
+            {
+              "type": "gauge",
+              "id": "fuel-h2",
+              "label": "H2 FUEL",
+              "value": "vehicle.state.flight.instruments.hydrogen_fuel"
+            },
+            {
+              "type": "gauge",
+              "id": "fuel-qt",
+              "label": "QT FUEL",
+              "value": "vehicle.state.flight.instruments.quantum_fuel"
+            }
+          ]
         },
         {
           "id": "countermeasures",
@@ -243,175 +523,66 @@
               "accent": "danger"
             }
           ],
-          "weight": 1,
-          "gap": 5
+          "weight": 0.95,
+          "gap": 3,
+          "spread": true
         },
         {
-          "id": "doors",
-          "title": "DOORS",
-          "columns": 2,
-          "widgets": [
-            {
-              "type": "toggle",
-              "id": "dr-open",
-              "label": "DOORS OPENED",
-              "keys": [
-                "RightShift",
-                "D"
-              ],
-              "initial": false
-            },
-            {
-              "type": "toggle",
-              "id": "dr-lock",
-              "label": "DOORS LOCKED",
-              "keys": [
-                "RightControl",
-                "D"
-              ],
-              "initial": true
-            }
-          ],
-          "weight": 1.9
-        },
-        {
-          "id": "lights",
-          "title": "LIGHTS",
-          "columns": 2,
-          "widgets": [
-            {
-              "type": "toggle",
-              "id": "lg-headlights",
-              "label": "HEADLIGHTS",
-              "keys": [
-                "L"
-              ],
-              "initial": false,
-              "telemetry": "vehicle.state.lights_enabled"
-            },
-            {
-              "type": "toggle",
-              "id": "lg-amplifier",
-              "label": "LIGHT AMPLIFICATION",
-              "keys": [
-                "RightAlt",
-                "L"
-              ],
-              "initial": false,
-              "telemetry": "vehicle.state.flight.settings.flight_light_amplification"
-            }
-          ],
+          "id": "landing",
+          "title": "LANDING",
+          "columns": 1,
           "stack": true,
-          "weight": 1.9
+          "weight": 0.95,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "atc",
+              "label": "REQUEST LANDING",
+              "actionOnly": true,
+              "trigger": "v_atc_request"
+            },
+            {
+              "type": "button",
+              "id": "atc-cargo",
+              "label": "REQUEST CARGO LANDING",
+              "actionOnly": true,
+              "trigger": "v_atc_loading_area_request"
+            }
+          ],
+          "spread": true
         }
       ]
     },
     {
-      "id": "flight",
-      "title": "FLIGHT / IFCS",
+      "id": "comms",
+      "title": "COMMS / SYSTEM",
       "panels": [
         {
-          "id": "ifcs",
-          "title": "IFCS",
-          "columns": 3,
+          "id": "comms-panel",
+          "title": "COMMS",
+          "columns": 1,
           "widgets": [
-            {
-              "type": "toggle",
-              "id": "esp",
-              "label": "ESP",
-              "keys": [
-                "LeftControl",
-                "E"
-              ],
-              "initial": true,
-              "telemetry": "vehicle.state.flight.settings.ifcs_esp.enabled"
-            },
-            {
-              "type": "toggle",
-              "id": "cpl",
-              "label": "CPL",
-              "keys": [
-                "LeftAlt",
-                "C"
-              ],
-              "initial": false,
-              "telemetry": "vehicle.state.flight.settings.ifcs_coupled.enabled"
-            },
-            {
-              "type": "toggle",
-              "id": "gsaf",
-              "label": "G-SF",
-              "keys": [
-                "LeftControl",
-                "G"
-              ],
-              "initial": true,
-              "telemetry": "vehicle.state.flight.settings.ifcs_g_safe.enabled"
-            },
-            {
-              "type": "toggle",
-              "id": "prox",
-              "label": "PROX",
-              "keys": [
-                "LeftControl",
-                "P"
-              ],
-              "initial": true
-            }
-          ]
-        },
-        {
-          "id": "ship",
-          "title": "SHIP",
-          "columns": 3,
-          "widgets": [
-            {
-              "type": "toggle",
-              "id": "gear",
-              "label": "GEAR",
-              "keys": [
-                "N"
-              ],
-              "initial": true,
-              "telemetry": {
-                "path": "vehicle.state.flight.state.gear",
-                "on": [
-                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED",
-                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"
-                ]
-              }
-            },
-            {
-              "type": "toggle",
-              "id": "lights",
-              "label": "LIGHTS",
-              "keys": [
-                "L"
-              ],
-              "initial": false,
-              "telemetry": "vehicle.state.lights_enabled"
-            },
             {
               "type": "button",
-              "id": "qdrive",
-              "label": "QNTM",
+              "id": "hail",
+              "label": "HAIL",
               "keys": [
-                "B"
+                "F11"
               ]
             }
           ]
         },
         {
-          "id": "display",
-          "title": "DISPLAY",
+          "id": "sensors",
+          "title": "SENSORS",
           "columns": 1,
           "widgets": [
             {
               "type": "button",
-              "id": "navf",
-              "label": "NAV F",
+              "id": "sen",
+              "label": "SEN",
               "keys": [
-                "F2"
+                "V"
               ]
             }
           ]
@@ -430,90 +601,201 @@
               ],
               "accent": "danger"
             }
-          ]
+          ],
+          "weight": 0.8
         }
       ]
     },
     {
-      "id": "comms",
-      "title": "COMMS / SENSORS",
+      "id": "ops",
+      "title": "MINING / SALVAGE / SCAN",
       "panels": [
         {
-          "id": "comms-panel",
-          "title": "COMMS",
-          "columns": 4,
+          "id": "modes",
+          "title": "OPERATOR MODE",
+          "columns": 2,
           "widgets": [
             {
               "type": "button",
-              "id": "hail",
-              "label": "HAIL",
-              "keys": [
-                "F11"
-              ]
+              "id": "m-flight",
+              "label": "FLIGHT",
+              "actionOnly": true,
+              "trigger": "v_set_flight_mode"
             },
             {
               "type": "button",
-              "id": "hail-ls",
-              "label": "HAIL LS",
-              "keys": [
-                "LeftShift",
-                "F11"
-              ]
+              "id": "m-guns",
+              "label": "GUNS",
+              "actionOnly": true,
+              "trigger": "v_set_guns_mode"
             },
             {
-              "type": "toggle",
-              "id": "ptt",
-              "label": "PTT",
-              "keys": [
-                "LeftAlt",
-                "P"
-              ],
-              "initial": false
+              "type": "button",
+              "id": "m-mining",
+              "label": "MINING",
+              "actionOnly": true,
+              "trigger": "v_set_mining_mode"
             },
             {
-              "type": "toggle",
-              "id": "itcom",
-              "label": "ITCOM",
-              "keys": [
-                "LeftAlt",
-                "F11"
-              ],
-              "initial": true
+              "type": "button",
+              "id": "m-salvage",
+              "label": "SALVAGE",
+              "actionOnly": true,
+              "trigger": "v_set_salvage_mode"
+            },
+            {
+              "type": "button",
+              "id": "m-scan",
+              "label": "SCAN",
+              "actionOnly": true,
+              "trigger": "v_set_scan_mode"
+            },
+            {
+              "type": "button",
+              "id": "m-refuel",
+              "label": "REFUEL",
+              "actionOnly": true,
+              "trigger": "v_set_refuel_mode"
             }
           ]
         },
         {
-          "id": "sensors",
-          "title": "SENSORS",
+          "id": "mining",
+          "title": "MINING",
+          "columns": 2,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "mine-1",
+              "label": "MODULE 1",
+              "actionOnly": true,
+              "trigger": "v_mining_use_consumable1"
+            },
+            {
+              "type": "button",
+              "id": "mine-2",
+              "label": "MODULE 2",
+              "actionOnly": true,
+              "trigger": "v_mining_use_consumable2"
+            },
+            {
+              "type": "button",
+              "id": "mine-3",
+              "label": "MODULE 3",
+              "actionOnly": true,
+              "trigger": "v_mining_use_consumable3"
+            },
+            {
+              "type": "button",
+              "id": "mine-laser",
+              "label": "LASER TYPE",
+              "actionOnly": true,
+              "trigger": "v_toggle_mining_laser_type"
+            }
+          ]
+        },
+        {
+          "id": "salvage",
+          "title": "SALVAGE",
           "columns": 3,
           "widgets": [
             {
               "type": "button",
-              "id": "sen",
-              "label": "SEN",
-              "keys": [
-                "V"
-              ]
+              "id": "s-left",
+              "label": "LEFT",
+              "actionOnly": true,
+              "trigger": "v_salvage_focus_left"
             },
             {
-              "type": "toggle",
-              "id": "alarm",
-              "label": "ALARM",
-              "keys": [
-                "LeftAlt",
-                "A"
-              ],
-              "initial": false
+              "type": "button",
+              "id": "s-all",
+              "label": "ALL HEADS",
+              "actionOnly": true,
+              "trigger": "v_salvage_focus_all_heads"
             },
             {
-              "type": "toggle",
-              "id": "sil",
-              "label": "SIL",
-              "keys": [
-                "LeftAlt",
-                "S"
-              ],
-              "initial": false
+              "type": "button",
+              "id": "s-right",
+              "label": "RIGHT",
+              "actionOnly": true,
+              "trigger": "v_salvage_focus_right"
+            },
+            {
+              "type": "button",
+              "id": "s-frac",
+              "label": "FRACTURE",
+              "actionOnly": true,
+              "trigger": "v_salvage_focus_fracture"
+            },
+            {
+              "type": "button",
+              "id": "s-dis",
+              "label": "DISINTEGRATE",
+              "actionOnly": true,
+              "trigger": "v_salvage_focus_disintegrate"
+            },
+            {
+              "type": "button",
+              "id": "s-gim",
+              "label": "GIMBAL",
+              "actionOnly": true,
+              "trigger": "v_salvage_toggle_gimbal_mode"
+            },
+            {
+              "type": "button",
+              "id": "s-minus",
+              "label": "BEAM -",
+              "actionOnly": true,
+              "trigger": "v_salvage_decrease_beam_spacing"
+            },
+            {
+              "type": "button",
+              "id": "s-plus",
+              "label": "BEAM +",
+              "actionOnly": true,
+              "trigger": "v_salvage_increase_beam_spacing"
+            },
+            {
+              "type": "button",
+              "id": "s-axis",
+              "label": "BEAM AXIS",
+              "actionOnly": true,
+              "trigger": "v_salvage_toggle_beam_spacing_axis"
+            }
+          ]
+        },
+        {
+          "id": "scan",
+          "title": "SCAN",
+          "columns": 2,
+          "widgets": [
+            {
+              "type": "button",
+              "id": "scan-go",
+              "label": "SCAN",
+              "actionOnly": true,
+              "trigger": "v_scanning_trigger_scan"
+            },
+            {
+              "type": "button",
+              "id": "scan-ping",
+              "label": "PING",
+              "actionOnly": true,
+              "trigger": "v_invoke_ping"
+            },
+            {
+              "type": "button",
+              "id": "scan-minus",
+              "label": "FOCUS -",
+              "actionOnly": true,
+              "trigger": "v_dec_scan_focus_level"
+            },
+            {
+              "type": "button",
+              "id": "scan-plus",
+              "label": "FOCUS +",
+              "actionOnly": true,
+              "trigger": "v_inc_scan_focus_level"
             }
           ]
         }
@@ -527,5 +809,10 @@
       "pwr-thr": true,
       "pwr-shld": true
     }
+  },
+  "autoPage": {
+    "MINING": "ops",
+    "SALVAGE": "ops",
+    "SCANNING": "ops"
   }
 }

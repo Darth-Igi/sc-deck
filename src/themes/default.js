@@ -101,6 +101,58 @@ export default {
     glow: true,               // glow around ON thumb and track
   },
 
+  // Bars of gauge, shield and quantum widgets (v2.24)
+  gauge: {
+    style: "solid",           // "solid" | "segments" | "slant" (cut pattern of bar and track)
+    segment: 14,              // segments/slant: length of one block in px
+    gap: 3,                   // segments/slant: space between blocks in px
+    radius: 5,
+    height: 20,
+    fill: "active",
+    track: "glow",            // unfilled part
+    border: "lineDim",        // "transparent" = no frame
+    low: "warn",              // value below "warn"
+    critical: "danger",       // value below "critical"
+  },
+
+  // Shield arcs of the ship view (docs/adr/0020); level colors come from `gauge`
+  shield: {
+    off: "textDim",           // generators off (NAV, quantum): dashed circle
+    hit: "text",              // short flash of a face that was hit
+    track: "line",            // thin circle behind the arcs (drawn dimmed)
+  },
+
+  // Top view of the ship in the shield widget (docs/adr/0018)
+  silhouette: {
+    shape: null,              // "fighter" | "freighter" | "capital" | "ground", model themes only
+    outline: null,            // own { viewBox, hull: [d], details: [d] }, model themes only
+    fill: "surface",          // hull level while ok
+    stroke: "line",           // contour while ok
+    detail: "line",           // panel lines (drawn thin and dimmed)
+    damaged: "warn",          // hull below 50 %
+    critical: "danger",       // hull below 25 %: contour pulses
+    hit: "danger",            // short flash on a hull hit
+    lost: "text",             // part lost by the last hit, runs off after ~1 s
+    light: "rgba(255, 244, 214, 0.35)", // light cone in front of the nose
+    gear: "text",             // landing gear symbol
+  },
+
+  // Quantum widget: color per group of phases
+  quantum: {
+    idle: "textDim",          // off, standby, cooldown
+    busy: "warn",             // spooling, calibrating, aligning
+    ready: "active",          // ready to jump: filled and pulsing
+    readyText: "activeText",
+    travel: "line",
+  },
+
+  // Toggle with "segments" (SCM | NAV)
+  segment: {
+    accent: "active",         // selected half
+    text: "activeText",       // type on the selected half
+    idleText: "textDim",
+  },
+
   // Decorative extras: CSS background layered over the deck background
   // (pattern/gradient/url(...)), an overlay drawn ABOVE everything (e.g.
   // CRT scanlines; never catches pointer events) and a logo watermark

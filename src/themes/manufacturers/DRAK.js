@@ -78,6 +78,9 @@ export default {
     glow: false,
   },
 
+  // chunky phosphor blocks, no rounding
+  gauge: { style: "segments", segment: 18, gap: 4, radius: 0, height: 22, fill: "line", border: "transparent", track: "surface" },
+
   art: {
     background: "radial-gradient(ellipse at center, rgba(255, 170, 60, 0.06), transparent 70%)",
     overlay: "repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px)",

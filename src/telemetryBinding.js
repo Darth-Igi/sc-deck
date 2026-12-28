@@ -9,12 +9,14 @@
 // Rules:
 // - A known telemetry value always beats the assumed state (live).
 // - Unknown (not seated, game not running, telemetry off) = the assumed state
-//   as before (Game.log + input tracking).
-// - The live value is also written into the assumed state, so the fallback
+//   as before (taps, joystick, Game.log resets).
+// - The live value is also written into the assumed state, so the assumed state
 //   continues from the real state and the per-ship memory stores it.
 // - A deck tap shows the expected value right away (pending) until the game
 //   confirms it, or PENDING_MS pass without confirmation - then the live
 //   value shows again (the game ignored the key).
+
+import { isIndicator } from "./gameActions.js";
 
 export const PENDING_MS = 1000;
 
@@ -67,14 +69,14 @@ export function sameStates(a, b) {
 /**
  * Writes the live values into the assumed toggle states. Exception: a
  * subsystem reported off while its master is off keeps its remembered
- * value - SC restores it with the master (WPN after POWER on), and the
- * fallback should do the same when telemetry drops out in between.
+ * value - SC restores it with the master (WPN after POWER on), and so
+ * does the deck when the value becomes unknown in between.
  * @returns the same object if nothing changes
  */
 export function syncToggleStates(toggleStates, pages, live) {
   let next = toggleStates;
   for (const w of toggleWidgets(pages)) {
-    if (!(w.id in live)) continue;
+    if (!Object.hasOwn(live, w.id)) continue;
     const value = live[w.id];
     if (!value && w.requires && live[w.requires] === false) continue;
     if (next[w.id] !== value) {
@@ -85,12 +87,28 @@ export function syncToggleStates(toggleStates, pages, live) {
   return next;
 }
 
+/**
+ * Indicators back to "initial": without telemetry a pure display knows
+ * nothing, like a gauge. Toggles that send keep their last state.
+ * @returns the same object if nothing changes
+ */
+export function resetIndicators(toggleStates, pages) {
+  let next = toggleStates;
+  for (const w of toggleWidgets(pages)) {
+    const value = Boolean(w.initial);
+    if (!isIndicator(w) || next[w.id] === value) continue;
+    if (next === toggleStates) next = { ...toggleStates };
+    next[w.id] = value;
+  }
+  return next;
+}
+
 /** Displayed raw value of a toggle id: pending > live > assumed. */
 export function displayedValue(state, id) {
   const { pendingToggles = {}, liveToggles = {}, toggleStates = {} } = state;
-  if (id in pendingToggles) return pendingToggles[id];
-  if (id in liveToggles) return liveToggles[id];
-  return Boolean(toggleStates[id]);
+  if (Object.hasOwn(pendingToggles, id)) return pendingToggles[id];
+  if (Object.hasOwn(liveToggles, id)) return liveToggles[id];
+  return Object.hasOwn(toggleStates, id) && Boolean(toggleStates[id]);
 }
 
 /** Like isToggleOn, on the displayed values (master "requires" included). */

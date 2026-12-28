@@ -1,9 +1,11 @@
 """UI test (headless): cycle widget (v2.21). python test/cycle.render.test.py
 Expects a finished build in dist/ (npm run build). Own config."""
-import json, http.server, threading, functools, os
+import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js, send, frame, sit, on_foot, LEAVE_SEAT
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8127), handler)
@@ -25,7 +27,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: window.__cfg, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js()},
         onConfigChanged: (cb) => {{ window.__cfgListeners.push(cb); return () => {{}}; }},
       }};
     """)
@@ -110,6 +112,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg2)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
+        {telemetry_js()},
         onInputEvent: (cb) => {{ window.__in.push(cb); return () => {{}}; }},
         onGameEvent: (cb) => {{ window.__gl.push(cb); return () => {{}}; }},
       }};
@@ -123,6 +126,7 @@ with sync_playwright() as p:
 
     fire("__gl", {"type": "gamelog-status", "state": "watching"})
     fire("__gl", {"type": "vehicle-changed", "vehicleId": "A:P", "vehicleClass": "AEGS_Gladius", "shipName": "Gladius"})
+    send(pg, frame(sit("AEGS_Gladius", "Gladius")))
     fire("__in", {"type": "input-bindings", "bindings": {"v_view_cycle_fwd": [{"kind": "kb", "keys": ["F4"]}]}})
     # physical F4 (not from the deck) steps the deck's view
     fire("__in", {"type": "input", "source": "keyboard", "key": "F4", "down": True})
@@ -136,9 +140,13 @@ with sync_playwright() as p:
     assert st() == "3RD"
     # ship change: the game keeps the view -> so does the deck (global)
     fire("__gl", {"type": "vehicle-changed", "vehicleId": "B:P", "vehicleClass": "ORIG_M80", "shipName": "M80", "fresh": True})
+    send(pg, frame(sit("ORIG_m80", "M80")))
     assert st() == "3RD", "global: view survives the ship change"
+    fire("__gl", {"type": "vehicle-changed", "vehicleId": "B:P", "vehicleClass": "ORIG_M80", "shipName": "M80", "fresh": True})
+    assert st() == "3RD", "global: view survives a fresh ship"
     fire("__gl", {"type": "vehicle-left", "vehicleId": "B:P"})
-    assert st() == "3RD"
+    send(pg, frame({}, LEAVE_SEAT), frame(on_foot()))
+    assert st() == "3RD", "global: view survives standing up"
     fire("__gl", {"type": "player-killed"})
     assert st() == "1ST", "death resets the view"
 

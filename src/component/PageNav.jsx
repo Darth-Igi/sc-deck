@@ -12,6 +12,7 @@ export default function PageNav() {
   const nextPage = useDeckStore((s) => s.nextPage);
   const prevPage = useDeckStore((s) => s.prevPage);
   const quit = useDeckStore((s) => s.quit);
+  const openSettings = useDeckStore((s) => s.openSettings);
   const resetToggles = useDeckStore((s) => s.resetToggles);
   const t = useShipTheme();
   const c = (v) => themeColor(t, v);
@@ -22,6 +23,8 @@ export default function PageNav() {
   // While holding, the button "charges up" via a linear background fill.
   const resetHold = useLongPress(resetToggles);
   const quitHold = useLongPress(quit);
+  // opens a window on the primary display, which takes the focus from the game
+  const settingsHold = useLongPress(openSettings);
 
   const page = pages[currentPageIndex];
 
@@ -118,6 +121,14 @@ export default function PageNav() {
 
       <IconButton sx={arrowSx} onPointerDown={nextPage} aria-label="Next page">
         {"›"}
+      </IconButton>
+
+      <IconButton
+        sx={holdSx(settingsHold.holding, c(n.color), hud.glow)}
+        {...settingsHold.handlers}
+        aria-label="Settings"
+      >
+        {"⚙"}
       </IconButton>
 
       <IconButton

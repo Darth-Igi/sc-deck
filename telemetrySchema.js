@@ -103,16 +103,24 @@ function toDescriptorSet(files) {
   return Buffer.concat(parts);
 }
 
+// The 5.0 exe has 183 MB; anything far bigger is not StarCitizen.exe
+const MAX_EXE_BYTES = 1024 * 1024 * 1024;
+function checkSize(size) {
+  if (size > MAX_EXE_BYTES) throw new Error(`exe too large (${size} bytes)`);
+}
+
 /**
  * Read the exe and return { version, files, descriptorSet, root }.
  * root is a protobufjs Root; throws if no telemetry schema is found.
  */
 function loadSchemaFromExe(exePath) {
+  checkSize(fs.statSync(exePath).size);
   return loadSchemaFromBuffer(fs.readFileSync(exePath), exePath);
 }
 
 /** Same as loadSchemaFromExe, but reads the (~175 MB) exe without blocking. */
 async function loadSchemaFromExeAsync(exePath) {
+  checkSize((await fs.promises.stat(exePath)).size);
   return loadSchemaFromBuffer(await fs.promises.readFile(exePath), exePath);
 }
 

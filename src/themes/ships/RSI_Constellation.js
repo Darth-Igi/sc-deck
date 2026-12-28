@@ -66,6 +66,22 @@ export default {
     glow: false,
   },
 
+  gauge: { style: "solid", radius: 10, border: "line" },
+
+  // own rough top view (not taken from the game): wide body, two wings,
+  // four engines at the stern
+  silhouette: {
+    outline: {
+      viewBox: "0 0 100 100",
+      hull: [
+        "M50 0L58 4L62 16L62 34L86 46L94 62L90 70L66 66L66 86L62 96L38 96L34 86L34 66L10 70L6 62L14 46L38 34L38 16L42 4Z",
+        "M36 86L44 86L44 100L36 100Z",
+        "M56 86L64 86L64 100L56 100Z",
+      ],
+      details: ["M42 16L58 16", "M38 34L62 34", "M50 16L50 86", "M38 66L62 66", "M24 52L38 52", "M62 52L76 52"],
+    },
+  },
+
   art: {
     background: null,
   },

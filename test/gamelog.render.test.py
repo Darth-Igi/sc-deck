@@ -1,10 +1,13 @@
-"""Tests the Game.log event path in the renderer:
-game-event -> toggle states reset / preserved / restored per ship instance,
-status bar shows the current ship."""
-import json, http.server, threading, functools, os
+"""Tests the ship the player sits in (telemetry seat) together with the Game.log
+events: toggle states reset / preserved / restored per ship, name, theme and logo
+follow the seat only (docs/adr/0022); the Game.log adds owner, fresh, destruction,
+death and the cursor. python test/gamelog.render.test.py"""
+import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js, send, frame, sit, on_foot, LIVE, LEAVE_SEAT
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8126), handler)
@@ -26,6 +29,7 @@ with sync_playwright() as p:
         sendHotkey: async (k) => ({{ ok: true }}),
         quitApp: async () => {{}},
         onConfigChanged: (cb) => () => {{}},
+        {telemetry_js("connecting")},
         onGameEvent: (cb) => {{ window.__gameListeners.push(cb); return () => {{}}; }}
       }};
       window.__fire = (e) => window.__gameListeners.forEach(cb => cb(e));
@@ -38,77 +42,36 @@ with sync_playwright() as p:
     def ovrclk_on():
         return pg.locator('label:has-text("OVRCLK") input[type=checkbox]').is_checked()
 
-    # OVRCLK starts OFF (initial: false); flip it ON
-    assert not ovrclk_on()
-    pg.locator('label:has-text("OVRCLK")').dispatch_event("pointerdown")
-    pg.wait_for_timeout(80)
-    pg.locator('label:has-text("OVRCLK")').dispatch_event("pointerup")
-    pg.wait_for_timeout(200)
-    assert ovrclk_on()
+    def tap_ovrclk():
+        el = pg.locator('label:has-text("OVRCLK")')
+        el.dispatch_event("pointerdown")
+        pg.wait_for_timeout(80)
+        el.dispatch_event("pointerup")
+        pg.wait_for_timeout(200)
 
-    # Board ship A -> reset to initial (OFF), status bar shows the ship
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'AEGS_Gladius_1', vehicleClass:'AEGS_Gladius', previousVehicleId:null})")
-    pg.wait_for_timeout(200)
-    assert not ovrclk_on(), "boarding a ship must reset toggles to initial"
-    assert pg.get_by_text("SHIP: AEGS_Gladius").count() > 0, "status bar must show current ship"
+    def hold_ovrclk():  # correction without a key, works while locked
+        el = pg.locator('label:has-text("OVRCLK")')
+        el.dispatch_event("pointerdown")
+        pg.wait_for_timeout(800)
+        el.dispatch_event("pointerup")
+        pg.wait_for_timeout(100)
 
-    # Flip ON again; the SAME instance again (sat down after standing up in
-    # the same ship would not even fire, but a repeated event must not reset
-    # either since the parser filters it - simulate no event at all here)
-    pg.locator('label:has-text("OVRCLK")').dispatch_event("pointerdown")
-    pg.wait_for_timeout(80)
-    pg.locator('label:has-text("OVRCLK")').dispatch_event("pointerup")
-    pg.wait_for_timeout(200)
-    assert ovrclk_on()
+    def fire(ev):
+        pg.evaluate("ev => window.__fire(ev)", ev)
+        pg.wait_for_timeout(200)
 
-    # Switch to ship B -> reset again
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'ANVL_Carrack_2', vehicleClass:'ANVL_Carrack', previousVehicleId:'AEGS_Gladius_1'})")
-    pg.wait_for_timeout(200)
-    assert not ovrclk_on(), "switching ships must reset toggles"
+    # Game.log side of a ship: channel key "<class>:<owner>" and display name
+    def boarded(cls, fresh=False):
+        fire({"type": "vehicle-changed", "vehicleId": f"{cls}:P", "vehicleClass": cls,
+              "shipName": cls.replace("_", " "), "owner": "P", "fresh": fresh})
 
-    # Back to ship A -> remembered state (ON) restored
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'AEGS_Gladius_1', vehicleClass:'AEGS_Gladius', previousVehicleId:'ANVL_Carrack_2'})")
-    pg.wait_for_timeout(200)
-    assert ovrclk_on(), "returning to a known ship must restore its state"
+    def left(cls):
+        fire({"type": "vehicle-left", "vehicleId": f"{cls}:P", "vehicleClass": cls})
 
-    # Destruction of the current ship -> reset + memory dropped
-    pg.evaluate("window.__fire({type:'vehicle-destroyed', vehicleId:'AEGS_Gladius_1', vehicleClass:'AEGS_Gladius', isCurrent:true})")
-    pg.wait_for_timeout(200)
-    assert not ovrclk_on(), "destruction must reset toggles"
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'AEGS_Gladius_1', vehicleClass:'AEGS_Gladius', previousVehicleId:null})")
-    pg.wait_for_timeout(200)
-    assert not ovrclk_on(), "destroyed ship's memory must be forgotten"
+    # telemetry side: the seat (docs/adr/0021, 0022)
+    seat = lambda cls: send(pg, frame(sit(cls)), wait=400)
+    stand = lambda: send(pg, frame({}, LEAVE_SEAT), frame(on_foot()), wait=400)
 
-    # Ship channel path (current patches): key "<class>:<owner>", display
-    # name in the status bar, leave -> remember, re-board -> restore,
-    # fresh retrieval -> reset.
-    apollo = "{type:'vehicle-changed', vehicleId:'RSI_Apollo_Medivac:P', vehicleClass:'RSI_Apollo_Medivac', shipName:'RSI Apollo Medivac', owner:'P', fresh:%s}"
-    pg.evaluate(f"window.__fire({apollo % 'true'})")
-    pg.wait_for_timeout(200)
-    assert pg.get_by_text("SHIP: RSI Apollo Medivac").count() > 0, "status bar must show the display name"
-    pg.locator('label:has-text("OVRCLK")').dispatch_event("pointerdown")
-    pg.wait_for_timeout(80)
-    pg.locator('label:has-text("OVRCLK")').dispatch_event("pointerup")
-    pg.wait_for_timeout(200)
-    assert ovrclk_on()
-
-    pg.evaluate("window.__fire({type:'vehicle-left', vehicleId:'RSI_Apollo_Medivac:P', vehicleClass:'RSI_Apollo_Medivac'})")
-    pg.wait_for_timeout(200)
-    assert not ovrclk_on(), "leaving the ship falls back to initial"
-    assert pg.get_by_text("SHIP: RSI Apollo Medivac").count() == 0, "no ship after leaving"
-    assert pg.get_by_text("LEFT SHIP").count() > 0
-
-    pg.evaluate(f"window.__fire({apollo % 'false'})")
-    pg.wait_for_timeout(200)
-    assert ovrclk_on(), "re-boarding the same ship restores its state"
-
-    pg.evaluate("window.__fire({type:'vehicle-left', vehicleId:'RSI_Apollo_Medivac:P'})")
-    pg.evaluate(f"window.__fire({apollo % 'true'})")
-    pg.wait_for_timeout(200)
-    assert not ovrclk_on(), "a freshly retrieved instance starts from initial"
-
-    # Ship themes: boarding switches the look (manufacturer fallback and
-    # model theme), leaving returns to the default look.
     def body_bg():
         return pg.evaluate("getComputedStyle(document.body).backgroundColor")
 
@@ -118,42 +81,125 @@ with sync_playwright() as p:
             label,
         )
 
-    pg.evaluate("window.__fire({type:'vehicle-left', vehicleId:'RSI_Apollo_Medivac:P'})")
-    pg.wait_for_timeout(500)
+    named = lambda name: pg.get_by_text(f"SHIP: {name}").count() > 0
     default_bg = body_bg()
     default_btn = button_radius("SELF DESTRUCT")
     assert default_bg == "rgb(6, 9, 15)", f"default deck background expected, got {default_bg}"
 
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'MISC_Starfarer:P', vehicleClass:'MISC_Starfarer', shipName:'MISC Starfarer', fresh:false})")
-    pg.wait_for_timeout(500)
-    assert body_bg() == "rgb(16, 15, 10)", "MISC manufacturer theme must apply to any MISC ship"
-    assert pg.get_by_text("SHIP: MISC Starfarer").count() > 0
+    # Without telemetry a Game.log boarding changes nothing: no reset, no name, no theme
+    assert not ovrclk_on()
+    hold_ovrclk()
+    assert ovrclk_on(), "correction works without telemetry"
+    fire({"type": "gamelog-status", "state": "watching"})
+    boarded("MISC_Starfarer", fresh=True)
+    assert ovrclk_on(), "a Game.log boarding must not touch the toggles"
+    assert body_bg() == default_bg, "a Game.log boarding must not change the theme"
+    assert pg.get_by_text("SHIP:", exact=False).count() == 0, "a Game.log boarding must not name the ship"
+    left("MISC_Starfarer")
+    assert ovrclk_on(), "a Game.log exit must not touch the toggles"
+    hold_ovrclk()
+    assert not ovrclk_on()
 
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'RSI_Apollo_Triage:P', vehicleClass:'RSI_Apollo_Triage', shipName:'RSI Apollo Triage', fresh:false})")
-    pg.wait_for_timeout(500)
+    # Sit down in ship A, status bar shows the ship
+    send(pg, LIVE, frame(on_foot()))
+    boarded("AEGS_Gladius")
+    assert not named("AEGS Gladius"), "boarded, but not seated: no name"
+    seat("AEGS_Gladius")
+    assert not ovrclk_on()
+    assert named("AEGS Gladius"), "status bar must show the seat ship"
+    tap_ovrclk()
+    assert ovrclk_on()
+
+    # Game.log boardings and exits while seated: toggles, name and theme stay
+    gladius_bg = body_bg()
+    for step in (lambda: boarded("ANVL_Carrack"), lambda: boarded("ANVL_Carrack", fresh=True),
+                 lambda: left("ANVL_Carrack"), lambda: boarded("AEGS_Gladius"), lambda: left("AEGS_Gladius"),
+                 lambda: boarded("AEGS_Gladius")):
+        step()
+        assert ovrclk_on(), "Game.log boarding/exit while seated must not touch the toggles"
+        assert named("AEGS Gladius") and body_bg() == gladius_bg, "the seat keeps name and theme"
+
+    # Switch to ship B -> initial
+    boarded("ANVL_Carrack")
+    seat("ANVL_Carrack")
+    assert not ovrclk_on(), "switching ships must reset toggles"
+    assert named("ANVL Carrack")
+
+    # Back to ship A -> remembered state (ON) restored
+    boarded("AEGS_Gladius")
+    seat("AEGS_Gladius")
+    assert ovrclk_on(), "returning to a known ship must restore its state"
+
+    # Destruction of the current ship -> reset + memory dropped
+    fire({"type": "vehicle-destroyed", "vehicleId": "AEGS_Gladius:P", "vehicleClass": "AEGS_Gladius", "isCurrent": True})
+    assert not ovrclk_on(), "destruction must reset toggles"
+    stand()
+    boarded("AEGS_Gladius")
+    seat("AEGS_Gladius")
+    assert not ovrclk_on(), "destroyed ship's memory must be forgotten"
+
+    # Death resets too
+    tap_ovrclk()
+    assert ovrclk_on()
+    fire({"type": "player-killed"})
+    assert not ovrclk_on(), "death must reset toggles"
+    stand()
+
+    # Stand up -> remember and show initial, sit down again -> restore,
+    # fresh retrieval -> reset.
+    boarded("RSI_Apollo_Medivac", fresh=True)
+    seat("RSI_Apollo_Medivac")
+    assert named("RSI Apollo Medivac"), "status bar must show the display name"
+    assert not ovrclk_on()
+    tap_ovrclk()
+    assert ovrclk_on()
+    stand()
+    assert not ovrclk_on(), "standing up falls back to initial"
+    assert not named("RSI Apollo Medivac"), "no ship name after standing up"
+    seat("RSI_Apollo_Medivac")
+    assert ovrclk_on(), "sitting down in the same ship restores its state"
+
+    stand()
+    left("RSI_Apollo_Medivac")
+    boarded("RSI_Apollo_Medivac", fresh=True)
+    seat("RSI_Apollo_Medivac")
+    assert not ovrclk_on(), "a freshly retrieved instance starts from initial"
+
+    # fresh reported while already seated in that ship: initial as well
+    tap_ovrclk()
+    assert ovrclk_on()
+    boarded("RSI_Apollo_Medivac", fresh=True)
+    assert not ovrclk_on(), "fresh for the seat ship resets the toggles"
+    assert named("RSI Apollo Medivac")
+
+    # Ship themes: sitting down switches the look (manufacturer fallback and
+    # model theme), standing up returns to the default look.
+    stand()
+    assert body_bg() == default_bg
+    seat("MISC_Starfarer")
+    assert body_bg() == "rgb(16, 15, 10)", "MISC manufacturer theme must apply to any MISC ship"
+    assert named("MISC Starfarer")
+
+    seat("RSI_Apollo_Triage")
     assert body_bg() == "rgb(23, 29, 32)", "RSI colors must apply"
     assert "polygon" in button_radius("SELF DESTRUCT"), "RSI manufacturer theme: chamfered buttons"
 
     # model theme on top of the manufacturer: Constellation is round again
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'RSI_Constellation_Andromeda:P', vehicleClass:'RSI_Constellation_Andromeda', shipName:'RSI Constellation Andromeda', fresh:false})")
-    pg.wait_for_timeout(500)
+    seat("RSI_Constellation_Andromeda")
     assert body_bg() == "rgb(21, 22, 27)", "RSI_Constellation colors must apply"
     assert "polygon" not in button_radius("SELF DESTRUCT"), "RSI_Constellation model theme: round buttons"
-    pg.evaluate("window.__fire({type:'vehicle-left', vehicleId:'RSI_Constellation_Andromeda:P'})")
-    pg.wait_for_timeout(300)
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'RSI_Apollo_Triage:P', vehicleClass:'RSI_Apollo_Triage', shipName:'RSI Apollo Triage', fresh:false})")
-    pg.wait_for_timeout(500)
+    stand()
+    seat("RSI_Apollo_Triage")
+    assert body_bg() == "rgb(23, 29, 32)"
 
-    pg.evaluate("window.__fire({type:'vehicle-left', vehicleId:'RSI_Apollo_Triage:P'})")
-    pg.wait_for_timeout(500)
-    assert body_bg() == default_bg, "leaving the ship must restore the default look"
+    stand()
+    assert body_bg() == default_bg, "standing up must restore the default look"
     assert button_radius("SELF DESTRUCT") == default_btn
 
     # Logo watermark: only with a ship, picked by prefix from
     # src/themes/assets (gitignored - without the files: no logo, no crash)
     assert pg.locator("[data-logo]").count() == 0, "default look has no logo"
-    pg.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'ORIG_400i:P', vehicleClass:'ORIG_400i', shipName:'Origin 400i', fresh:false})")
-    pg.wait_for_timeout(300)
+    seat("ORIG_400i")
     if os.path.exists("src/themes/assets/ORIG.svg"):
         mask = pg.evaluate("getComputedStyle(document.querySelector('[data-logo]')).maskImage")
         assert mask.startswith('url("data:image/svg+xml'), f"logo must be an inlined mask, got {mask[:60]}"
@@ -168,8 +214,7 @@ with sync_playwright() as p:
         assert all(dx < 1 and dy < 1 for dx, dy in offsets), f"logos must be centered: {offsets}"
     else:
         assert pg.locator("[data-logo]").count() == 0
-    pg.evaluate("window.__fire({type:'vehicle-left', vehicleId:'ORIG_400i:P'})")
-    pg.wait_for_timeout(300)
+    stand()
     assert pg.locator("[data-logo]").count() == 0, "logo disappears with the ship"
 
     # The dev theme picker must not ship in production builds
@@ -181,7 +226,7 @@ with sync_playwright() as p:
     assert pg.get_by_text("GAME.LOG NOT FOUND").count() > 0
 
     assert not errors, f"JS errors: {errors}"
-    print("✓ game events: reset, per-ship restore, destruction, leave/re-board, fresh, status bar, ship themes")
+    print("✓ seat ship: reset, per-ship restore, destruction, death, stand up/sit down, fresh, status bar, ship themes")
 
     # ---- Persistence: snapshot restore after an app restart ----
     # The mock replays the log the moment the renderer subscribes, while
@@ -209,6 +254,7 @@ with sync_playwright() as p:
             sendHotkey: async (k) => ({{ ok: true }}),
             quitApp: async () => {{}},
             onConfigChanged: (cb) => () => {{}},
+            {telemetry_js("connecting")},
             getDeckState: () => new Promise(r => setTimeout(() => r({json.dumps(snapshot)}), 300)),
             saveDeckState: async (s) => {{ window.__saved.push(s); return {{ ok: true }}; }},
             onGameEvent: (cb) => {{
@@ -227,16 +273,23 @@ with sync_playwright() as p:
     pg2 = restart_app(S)
     on2 = lambda: pg2.locator('label:has-text("OVRCLK") input[type=checkbox]').is_checked()
     assert on2(), "snapshot toggles restored; replayed fresh boarding (before cursor) skipped"
-    assert pg2.evaluate("getComputedStyle(document.body).backgroundColor") != "rgb(6, 9, 15)", \
-        "restored ship must select its theme"
+    bg2 = lambda: pg2.evaluate("getComputedStyle(document.body).backgroundColor")
+    assert bg2() == "rgb(6, 9, 15)", ("restored ship: theme only after sitting down", bg2())
+    send(pg2, LIVE, frame(sit("ORIG_m80", "Origin M80")), wait=400)
+    assert bg2() != "rgb(6, 9, 15)", "sitting down selects the theme"
+    assert on2(), "sitting down in the restored ship keeps its toggles"
 
-    # new events after the cursor apply normally: leave -> initial, re-board -> restore
+    # new events after the cursor: a Game.log exit changes no toggles, standing up
+    # shows initial, sitting down restores
     pg2.evaluate(f"window.__fire({{type:'vehicle-left', vehicleId:'ORIG_M80:P', session:'{S}', line:50}})")
     pg2.wait_for_timeout(200)
-    assert not on2(), "leaving after the cursor falls back to initial"
+    assert on2(), "a Game.log exit must not touch the toggles"
+    send(pg2, frame({}, LEAVE_SEAT), frame(on_foot()))
+    assert not on2(), "standing up falls back to initial"
     pg2.evaluate(f"window.__fire({m80 % ('false', S, 51)})")
     pg2.wait_for_timeout(200)
-    assert on2(), "re-boarding restores the remembered M80 state"
+    send(pg2, frame(sit("ORIG_m80", "Origin M80")))
+    assert on2(), "sitting down again restores the remembered M80 state"
 
     # a second replay (watcher restart on config reload) changes nothing
     pg2.evaluate(f"window.__fire({m80 % ('true', S, 5)})")
@@ -251,6 +304,11 @@ with sync_playwright() as p:
     assert saved["currentVehicleId"] == "ORIG_M80:P"
     assert saved["toggleStates"]["ovrclk"] is True
     assert saved["vehicleMemory"]["AEGS_Sabre:P"] == {"ovrclk": True}
+
+    # after the cursor the same event counts: fresh resets the seat ship
+    pg2.evaluate(f"window.__fire({m80 % ('true', S, 52)})")
+    pg2.wait_for_timeout(200)
+    assert not on2(), "fresh after the cursor resets the seat ship"
     pg2.close()
 
     # Snapshot of an older game session (game restarted meanwhile): ignored

@@ -1,11 +1,13 @@
 """UI test (headless, v2.23): BOOST (hold = key down, reserve bar) and the
-countermeasure buttons with counts, on the bundled config.json (also checks
+countermeasure buttons with counts, on test/fixtures/combat-config.json (also checks
 the SHIP page layout). python test/combat.render.test.py [screenshot dir]
 Expects a finished build in dist/ (npm run build)."""
 import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js, sit, on_foot
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 handler.log_message = lambda *a, **k: None
@@ -13,8 +15,7 @@ srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8129), handler)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 shots = sys.argv[1] if len(sys.argv) > 1 else None
-config = json.load(open("config.json", encoding="utf-8"))
-config.pop("gamelog", None)
+config = json.load(open("test/fixtures/combat-config.json", encoding="utf-8"))
 B = "vehicle.state.flight.instruments.boost."
 D = "weapons.countermeasures.decoy.amount"
 N = "weapons.countermeasures.noise.amount"
@@ -31,8 +32,7 @@ with sync_playwright() as p:
         holdKeys: async (keys) => {{ window.__log.push("down " + keys.join("+")); return {{ ok: true }}; }},
         releaseKeys: async () => {{ window.__log.push("up"); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        getTelemetry: async () => ({{ status: {{ state: "connecting" }}, values: {{}} }}),
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
       window.__send = (ev) => window.__tm.forEach((cb) => cb(ev));
     """)
@@ -65,7 +65,7 @@ with sync_playwright() as p:
 
     # live values: bar width = reserve, counts on the buttons
     page.evaluate("window.__send({ type: 'telemetry-status', state: 'live' })")
-    send({B + "reserves": 0.62, B + "engaged": False, B + "critical": False, D: 48, N: 5})
+    send({**sit(), B + "reserves": 0.62, B + "engaged": False, B + "critical": False, D: 48, N: 5})
     assert "62 %" in boost.inner_text(), boost.inner_text()
     fill = page.locator("[data-boost-fill]").evaluate("e => e.style.width || getComputedStyle(e).width")
     bar_w = page.locator("[data-boost-bar]").bounding_box()["width"]
@@ -107,7 +107,7 @@ with sync_playwright() as p:
     assert op("BOTH") == 1, "BOTH still has flares"
 
     # standing up: telemetry unknown -> dashed bar again
-    send({B + "reserves": None, B + "engaged": None, B + "critical": None, D: None, N: None})
+    send({**on_foot(), B + "reserves": None, B + "engaged": None, B + "critical": None, D: None, N: None})
     assert "--" in boost.inner_text()
     counts = page.locator("[data-panel='countermeasures'] [data-count]").all_inner_texts()
     assert counts == ["--", "--", "-- · --"], counts

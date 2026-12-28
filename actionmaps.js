@@ -75,7 +75,7 @@ const attr = (tag, name) => {
  */
 function parseActionMaps(xml) {
   const joysticks = {};
-  for (const [tag] of xml.matchAll(/<options\b[^>]*>/g)) {
+  for (const [tag] of xml.matchAll(/<options\b[^<>]*>/g)) {
     if (attr(tag, "type") !== "joystick") continue;
     const product = attr(tag, "Product");
     const guid = product && /\{([0-9a-f]{4})([0-9a-f]{4})-/i.exec(product);
@@ -87,11 +87,15 @@ function parseActionMaps(xml) {
     };
   }
 
-  const rebinds = {};
+  const rebinds = Object.create(null); // names from a file: no prototype members
   // an action may appear in several actionmaps -> inputs are collected
-  for (const m of xml.matchAll(/<action\s+name="([^"]+)"\s*>([\s\S]*?)<\/action>/g)) {
-    const inputs = [...m[2].matchAll(/<rebind\b[^>]*>/g)].map(([tag]) => attr(tag, "input"));
-    (rebinds[m[1]] ??= []).push(...inputs.filter((i) => i !== null));
+  // (split instead of one regex over the file: linear even without end tags)
+  for (const part of xml.split(/<action\s+/).slice(1)) {
+    const head = /^name="([^"]+)"\s*>/.exec(part);
+    const end = part.indexOf("</action>");
+    if (!head || end === -1) continue;
+    const inputs = [...part.slice(head[0].length, end).matchAll(/<rebind\b[^<>]*>/g)].map(([tag]) => attr(tag, "input"));
+    (rebinds[head[1]] ??= []).push(...inputs.filter((i) => i !== null));
   }
   return { joysticks, rebinds };
 }
@@ -99,7 +103,10 @@ function parseActionMaps(xml) {
 /** "kb1_lalt+f5" -> ["LeftAlt", "F5"] (modifiers first, like config.json);
  * null for unmappable tokens (mouse buttons inside kb binds, unknown keys). */
 function keysFromScInput(combo) {
-  const names = combo.split("+").map((t) => SC_KEY_NAMES[t.trim().toLowerCase()]);
+  const names = combo.split("+").map((t) => {
+    const token = t.trim().toLowerCase();
+    return Object.hasOwn(SC_KEY_NAMES, token) ? SC_KEY_NAMES[token] : null;
+  });
   if (names.some((n) => !n)) return null;
   return [...names.filter((n) => MODIFIERS.has(n)), ...names.filter((n) => !MODIFIERS.has(n))];
 }
@@ -112,7 +119,7 @@ function keysFromScInput(combo) {
  * @returns {{ bindings: object, warnings: string[] }}
  */
 function resolveBindings(parsed, actions) {
-  const bindings = {};
+  const bindings = Object.create(null);
   const warnings = [];
   for (const action of actions) {
     const inputs = parsed?.rebinds[action] ?? [];
@@ -140,12 +147,12 @@ function resolveBindings(parsed, actions) {
         list.push({ kind: "js", product: device.product, vendor: device.vendor, button: Number(button[1]) });
       }
     }
-    if (!kbRebound && DEFAULT_KEYBOARD_BINDINGS[action]) {
+    if (!kbRebound && Object.hasOwn(DEFAULT_KEYBOARD_BINDINGS, action)) {
       list.unshift({ kind: "kb", keys: [...DEFAULT_KEYBOARD_BINDINGS[action]] });
     }
     bindings[action] = list;
   }
-  return { bindings, warnings };
+  return { bindings: { ...bindings }, warnings };
 }
 
 /** actionmaps.xml next to the game's Game.log (LIVE folder). */

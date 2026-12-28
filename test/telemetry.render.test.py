@@ -1,10 +1,12 @@
 """UI test (headless): telemetry-bound toggles. python test/telemetry.render.test.py
 Expects a finished build in dist/ (npm run build). Uses its own config, so it
 does not depend on the panels of the user's config.json."""
-import json, http.server, threading, functools, os
+import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js, sit, status as status_event
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8126), handler)
@@ -32,8 +34,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(config)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        getTelemetry: async () => ({{ status: {{ state: "connecting" }}, values: {{}} }}),
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
       window.__send = (ev) => window.__tm.forEach((cb) => cb(ev));
     """)
@@ -62,7 +63,7 @@ with sync_playwright() as p:
 
     # seated: live values win over the assumed state
     send({"type": "telemetry-status", "state": "live"})
-    send({"type": "telemetry", "changes": {P + "powerplants": True, P + "weapons": True}})
+    send({"type": "telemetry", "changes": {**sit(), P + "powerplants": True, P + "weapons": True}})
     assert checked("POWER") and checked("WPN"), "live values shown"
     assert "TELEMETRY: LIVE (2)" in status(), status()
 
@@ -96,14 +97,14 @@ with sync_playwright() as p:
     send({"type": "telemetry", "changes": {P + "powerplants": False, P + "weapons": False}})
     assert not checked("POWER") and not checked("WPN")
 
-    # stood up: values unknown -> assumed state, which continues from the
-    # real one (POWER off, WPN remembered on)
+    # seated, but the game no longer reports the values: assumed state, which
+    # continues from the real one (POWER off, WPN remembered on)
     send({"type": "telemetry", "changes": {P + "powerplants": None, P + "weapons": None}})
     assert "TELEMETRY: LIVE" in status() and "LIVE (" not in status(), status()
     assert not checked("POWER") and not checked("WPN")
-    tap("POWER")  # fallback: guessed like before, WPN comes back with POWER
+    tap("POWER")  # assumed state, WPN comes back with POWER
     page.wait_for_timeout(100)
-    assert checked("POWER") and checked("WPN"), "fallback continues from the real state"
+    assert checked("POWER") and checked("WPN"), "the assumed state continues from the real one"
 
     # unbound toggle unaffected
     tap("PTT")
@@ -112,7 +113,7 @@ with sync_playwright() as p:
 
     assert not errors, errors
 
-    # ---- Phase 2: ship/theme/seat from telemetry, inputs blocked on foot ----
+    # ---- Phase 2: ship/theme/seat only from telemetry (docs/adr/0022), inputs blocked on foot ----
     cfg2 = json.loads(json.dumps(config))
     cfg2["pages"][0]["panels"][0]["widgets"][1]["action"] = "v_power_toggle_weapons"
     cfg2["pages"][0]["panels"][0]["widgets"][1].pop("telemetry")  # guessed WPN, input-driven
@@ -124,7 +125,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg2)}, warnings: [] }}),
         sendHotkey: async () => ({{ ok: true }}),
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
         onGameEvent: (cb) => {{ window.__gl.push(cb); return () => {{}}; }},
         onInputEvent: (cb) => {{ window.__in.push(cb); return () => {{}}; }},
       }};
@@ -141,14 +142,18 @@ with sync_playwright() as p:
     V = "vehicle.state."
 
     default_bg = bg()
-    # Game.log missed the exit from the m80 (seen 2026-11-29): still "in" it
+    # a Game.log boarding changes neither theme nor ship name
     fire("__gl", {"type": "gamelog-status", "state": "watching"})
     fire("__gl", {"type": "vehicle-changed", "vehicleId": "ORIG_M80:P", "vehicleClass": "ORIG_M80", "shipName": "Origin M80"})
-    m80_bg = bg()
-    assert "SHIP: Origin M80" in bar(), bar()
+    assert bg() == default_bg, ("Game.log ship: still the default theme", bg())
+    assert "SHIP:" not in bar(), ("Game.log ship: no name", bar())
 
-    # sat down in the Aurora: telemetry ship wins (theme + status bar)
+    # sat down in the m80, then in the Aurora: theme + status bar follow the seat
     fire("__tm", {"type": "telemetry-status", "state": "live"})
+    fire("__tm", {"type": "telemetry", "changes": sit("ORIG_m80", "Origin M80")})
+    m80_bg = bg()
+    assert m80_bg != default_bg, "ORIG theme from the telemetry class"
+    assert "SHIP: Origin M80" in bar(), bar()
     fire("__tm", {"type": "telemetry", "changes": {
         A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", A + "crew_role": "ACTOR_CREW_ROLE_PILOT",
         V + "name": "RSI_Aurora_Mk2_961670027752", V + "class_name": "RSI_Aurora_Mk2"}})
@@ -168,11 +173,14 @@ with sync_playwright() as p:
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
     assert is_on("WPN") != before, "P counts while seated"
 
-    # stood up: theme follows the Game.log ship, P no longer reaches a ship
+    # stood up: default theme at once, although the Game.log still names the
+    # ship (docs/adr/0021); P no longer reaches a ship
     fire("__tm", {"type": "telemetry", "changes": {
         A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "crew_role": None,
         V + "name": None, V + "class_name": None, P + "powerplants": None}})
-    assert bg() == aurora_bg and "SHIP: RSI Aurora Mk II" in bar(), bar()
+    assert bg() == default_bg, ("stood up: default theme", bg())
+    # not seated: no ship name, not even the Game.log one (5.0 logs no exit)
+    assert "SHIP:" not in bar(), ("stood up: no ship name", bar())
     before = is_on("WPN")
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": True})
     fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
@@ -195,7 +203,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg3)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
     """)
     p3.on("pageerror", lambda e: errors.append(str(e)))
@@ -212,15 +220,25 @@ with sync_playwright() as p:
         "l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", label)
     on3 = lambda label: p3.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
 
-    # no telemetry: nothing locked
+    # no telemetry: locked, onFoot widgets still send
+    assert opacity("POWER") == "0.35" and opacity("PTT") == "1", (opacity("POWER"), opacity("PTT"))
     tap3("QNTM", button=True)
-    assert keys() == ["B"], keys()
+    tap3("POWER")
+    assert keys() == [], f"locked without telemetry, but sent: {keys()}"
+    assert not on3("POWER")
+    assert p3.get_by_text("NO TELEMETRY - SHIP CONTROLS LOCKED").count() > 0
+    tap3("PTT")
+    tap3("PTT")
+    assert keys() == ["LeftAlt+P"] * 2, keys()
 
+    # on foot
+    p3.evaluate("e => window.__tm.forEach((cb) => cb(e))", status_event("live"))
+    p3.evaluate("window.__keys = []")
     tm({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT"})
     assert opacity("POWER") == "0.35" and opacity("PTT") == "1", (opacity("POWER"), opacity("PTT"))
     tap3("POWER")
     tap3("QNTM", button=True)
-    assert keys() == ["B"], f"locked widgets sent keys: {keys()}"
+    assert keys() == [], f"locked widgets sent keys: {keys()}"
     assert not on3("POWER")
     assert p3.get_by_text("ON FOOT - SHIP CONTROLS LOCKED").count() > 0
     tap3("PTT")
@@ -243,7 +261,7 @@ with sync_playwright() as p:
 
     # ---- v2.22: indicators (telemetry, no keys) + warning lamp row ----
     cfg4 = {"telemetry": {"enabled": True},
-            "annunciators": {"enabled": True, "lamps": ["pwr", "shld", {"key": "qdrv", "label": "QT"}, "misl"]},
+            "annunciators": {"enabled": True, "lamps": ["pwr", "shld", {"key": "qdrv", "label": "QT"}, "misl", "hit"]},
             "pages": [{"id": "p", "title": "P", "panels": [{"id": "pm", "title": "POWER MANAGEMENT", "rows": 3, "widgets": [
                 {"type": "toggle", "id": "pwr-wpn", "label": "WPN", "keys": ["P"], "telemetry": P + "weapons"},
                 {"type": "toggle", "id": "pwr-radar", "label": "RADAR", "telemetry": P + "sensors", "initial": False},
@@ -256,19 +274,20 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(cfg4)}, warnings: [] }}),
         sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
         quitApp: async () => {{}},
-        onTelemetryEvent: (cb) => {{ window.__tm.push(cb); return () => {{}}; }},
+        {telemetry_js("connecting")},
       }};
     """)
     p4.on("pageerror", lambda e: errors.append(str(e)))
     p4.goto("http://127.0.0.1:8126/")
     p4.wait_for_timeout(800)
+    p4.evaluate("e => window.__tm.forEach((cb) => cb(e))", status_event("live"))
     tm4 = lambda ch: (p4.evaluate("c => window.__tm.forEach((cb) => cb({type: 'telemetry', changes: c}))", ch), p4.wait_for_timeout(150))
     lamp = lambda k: p4.locator(f"[data-lamp={k}]").get_attribute("data-state")
     on4 = lambda label: p4.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
     AN = "vehicle.state.annunciators."
 
     # lamp row: configured selection + custom label, unknown without data
-    assert p4.locator("[data-lamp]").count() == 4
+    assert p4.locator("[data-lamp]").count() == 5
     assert p4.locator("[data-lamp=qdrv]").inner_text() == "QT"
     assert lamp("pwr") == "unknown"
     tm4({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", AN + "pwr": "ANNUNCIATOR_STATE_NOMINAL",
@@ -276,6 +295,10 @@ with sync_playwright() as p:
          AN + "misl": "ANNUNCIATOR_STATE_MAJOR_ON", P + "sensors": True, P + "coolers": False})
     assert [lamp(k) for k in ("pwr", "shld", "qdrv", "misl")] == ["nominal", "minor", "off", "major"]
     assert p4.evaluate("getComputedStyle(document.querySelector('[data-lamp=misl]')).animationName") != "none", "major blinks"
+    # 5.0 schema: flashing states are minor / major, the HIT lamp lights up
+    tm4({AN + "hit": "ANNUNCIATOR_STATE_MAJOR_FLASHING", AN + "shld": "ANNUNCIATOR_STATE_MINOR_FLASHING"})
+    assert lamp("hit") == "major", lamp("hit")
+    assert lamp("shld") == "minor", lamp("shld")
 
     # indicators follow the game, a tap sends nothing and changes nothing
     assert on4("RADAR") and not on4("COOLER")
@@ -291,6 +314,90 @@ with sync_playwright() as p:
     tm4({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT"})
     op = lambda l: p4.evaluate("l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", l)
     assert op("WPN") == "0.35" and op("RADAR") == "1", (op("WPN"), op("RADAR"))
+
+    assert not errors, errors
+
+    # ---- docs/adr/0021: with telemetry the seat decides the ship (SC 5.0) ----
+    # values as in the recording 2026-12-22 (Constellation Andromeda)
+    SEAT_GS = "RSI_Constellation_GS_Pilot_SCItem_SeatDashboard_1014386072918"
+    LEAVE = "GAME_EVENT_TYPE_ACTOR_LEAVE_SEAT"
+    CONST_BG = "rgb(21, 22, 27)"  # RSI_Constellation model theme (see gamelog.render)
+    p5 = browser.new_page(viewport={"width": 2560, "height": 720})
+    p5.add_init_script(f"""
+      window.__tm = []; window.__keys = [];
+      window.scDeck = {{
+        getConfig: async () => ({{ ok: true, path: "/mock", config: {json.dumps(config)}, warnings: [] }}),
+        sendHotkey: async (keys) => {{ window.__keys.push(keys.join("+")); return {{ ok: true }}; }},
+        quitApp: async () => {{}},
+        {telemetry_js("connecting")},
+      }};
+    """)
+    p5.on("pageerror", lambda e: errors.append(str(e)))
+    p5.goto("http://127.0.0.1:8126/")
+    p5.wait_for_timeout(800)
+    def tm5(changes, events=None):
+        ev = {"type": "telemetry", "changes": changes}
+        if events:
+            ev["events"] = events
+        p5.evaluate("e => window.__tm.forEach((cb) => cb(e))", ev)
+        p5.wait_for_timeout(150)
+    bg5 = lambda: p5.evaluate("getComputedStyle(document.body).backgroundColor")
+    bar5 = lambda: p5.locator("text=/SC DECK/").first.inner_text()
+    on5 = lambda label: p5.locator(f'label:has-text("{label}") input[type=checkbox]').is_checked()
+    op5 = lambda l: p5.evaluate("l => getComputedStyle([...document.querySelectorAll('label')].find(e => e.textContent.includes(l))).opacity", l)
+    keys5 = lambda: p5.evaluate("window.__keys.slice()")
+    def tap5(label):
+        el = p5.locator(f'label:has-text("{label}")')
+        el.dispatch_event("pointerdown")
+        el.dispatch_event("pointerup")
+        p5.wait_for_timeout(120)
+
+    default5 = bg5()
+    p5.evaluate("() => window.__tm.forEach((cb) => cb({type: 'telemetry-status', state: 'live'}))")
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "seat_name": "", A + "crew_role": "UNSPECIFIED"})
+    assert bg5() == default5
+    assert not on5("PTT"), "PTT initial off"
+
+    # 1. sat down: theme from the seat name, ship data not there yet
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", A + "seat_name": SEAT_GS})
+    assert bg5() == CONST_BG, ("boarding: Constellation theme from the seat name", bg5())
+    assert "Constellation" not in bar5(), bar5()
+
+    # 2. ~7 s later: vehicle block + role -> status bar with the display name
+    tm5({V + "name": "RSI Constellation Mk IV Andromeda", V + "class_name": "RSI_Constellation_Andromeda_GS",
+         A + "crew_role": "ACTOR_CREW_ROLE_PILOT"})
+    assert bg5() == CONST_BG, bg5()
+    assert "SHIP: RSI Constellation Mk IV Andromeda · PILOT" in bar5(), bar5()
+
+    # 3. flip a toggle without telemetry binding
+    tap5("PTT")
+    assert on5("PTT") and keys5()[-1] == "LeftAlt+P", keys5()
+
+    # 4. LEAVE_SEAT (block still there, locomotion still SEATED): default at once,
+    #    locked, toggles back to initial
+    tm5({A + "crew_role": "UNSPECIFIED"}, [LEAVE])
+    assert bg5() == default5, ("leaving: default theme at once", bg5())
+    assert op5("POWER") == "0.35" and op5("PTT") == "0.35", (op5("POWER"), op5("PTT"))
+    assert not on5("PTT"), "leaving: PTT shows initial (off)"
+    sent = len(keys5())
+    tap5("POWER")
+    assert len(keys5()) == sent, f"locked widget sent keys: {keys5()}"
+
+    # 5. block gone ~0.5 s later, ON_FOOT ~6 s later: still default
+    tm5({V + "name": None, V + "class_name": None})
+    assert bg5() == default5, bg5()
+    assert op5("POWER") == "0.35"
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "seat_name": ""})
+    assert bg5() == default5, bg5()
+    assert not on5("PTT")
+
+    # 6. sat down again in the same ship: its toggles come back
+    tm5({A + "locomotion": "ACTOR_LOCOMOTION_STATE_SEATED", A + "seat_name": SEAT_GS,
+         V + "name": "RSI Constellation Mk IV Andromeda", V + "class_name": "RSI_Constellation_Andromeda_GS",
+         A + "crew_role": "ACTOR_CREW_ROLE_PILOT"})
+    assert bg5() == CONST_BG, bg5()
+    assert op5("POWER") == "1"
+    assert on5("PTT"), "remembered PTT (on) restored"
 
     assert not errors, errors
     browser.close()

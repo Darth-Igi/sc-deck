@@ -21,8 +21,9 @@ files:
   - configValidation.js
   - gamelog.js
   - scancodeSender.js
-  - inputHook.js
-  - inputHookWorker.js
+  - comboPolicy.js
+  - settings.js
+  - settingsPreload.js
   - actionmaps.js
   - telemetry.js
   - telemetrySchema.js

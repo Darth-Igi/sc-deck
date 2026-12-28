@@ -78,6 +78,9 @@ export default {
     glow: true,
   },
 
+  // CRT bars made of narrow character cells
+  gauge: { style: "segments", segment: 6, gap: 3, radius: 0, fill: "line", border: "line" },
+
   art: {
     background: "radial-gradient(ellipse at center, rgba(143, 245, 210, 0.05), transparent 70%)",
     // CRT scanlines over everything

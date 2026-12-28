@@ -69,6 +69,22 @@ export default {
     glow: false,
   },
 
+  gauge: { style: "slant", segment: 16, gap: 3, radius: 4, fill: "blueDot" },
+  quantum: { ready: "yellow", travel: "violet" },
+  segment: { accent: "yellow" },
+
+  // own rough top view (not taken from the game): slim racer, long nose,
+  // short swept wings
+  silhouette: {
+    outline: {
+      viewBox: "0 0 100 100",
+      hull: [
+        "M50 0L54 18L56 46L76 64L80 76L58 74L58 90L54 100L46 100L42 90L42 74L20 76L24 64L44 46L46 18Z",
+      ],
+      details: ["M50 12L50 70", "M44 46L56 46", "M42 74L58 74"],
+    },
+  },
+
   art: {
     // red cockpit shell glowing through the glass
     background: "radial-gradient(ellipse at 15% 130%, rgba(170, 20, 45, 0.4), transparent 60%), radial-gradient(ellipse at 95% -30%, rgba(170, 20, 45, 0.25), transparent 55%)",

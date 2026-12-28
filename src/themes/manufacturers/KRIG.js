@@ -70,4 +70,8 @@ export default {
     onThumbRadius: 15,
     glow: false,
   },
+
+  // beige power bars
+  gauge: { style: "segments", segment: 22, gap: 3, radius: 8, fill: "beige", track: "surface" },
+  segment: { accent: "line" },
 };

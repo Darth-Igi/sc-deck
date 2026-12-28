@@ -1,9 +1,23 @@
 // Validation for config.json - deliberately free of Electron dependencies
 // so it can be tested in isolation. The key enum is injected.
 
-const { MAX_HOLD_MS } = require("./scancodeSender");
+const { MAX_HOLD_MS, SCANCODES } = require("./scancodeSender");
+const { DEFAULT_PATTERNS } = require("./gamelog");
+const { localPathProblem } = require("./settings");
+const { isLoopbackAddress } = require("./telemetry");
 
-const VALID_TYPES = ["button", "toggle", "cycle", "boost"];
+const VALID_TYPES = ["button", "toggle", "cycle", "boost", "gauge", "shield", "quantum"];
+// types that never have keys (docs/adr/0017) and the fields they must not have
+const KEYLESS_FORBIDDEN = {
+  gauge: ["keys", "trigger", "hold", "action"],
+  shield: ["keys", "trigger", "hold", "action"],
+  quantum: ["keys", "hold", "action"],
+};
+const SPAN_TYPES = ["button", "toggle", "gauge", "shield", "quantum"];
+// actor.state.operator_mode without its prefix
+const OPERATOR_MODES = [
+  "FLIGHT", "COMBAT", "TURRET", "MISSILE", "SCANNING", "MINING", "QUANTUM_NAVIGATION", "REFUEL", "SALVAGE",
+];
 // warning lamps of the game telemetry (vehicle.state.annunciators.*), same
 // list as src/annunciators.js (ESM, not requirable from here)
 const ANNUNCIATOR_KEYS = ["pwr", "wpn", "thr", "shld", "cool", "qdrv", "radr", "prox", "hit", "misl"];
@@ -15,10 +29,7 @@ const isPositiveInt = (v) => Number.isInteger(v) && v > 0;
 const isActionName = (v) => typeof v === "string" && /^[A-Za-z0-9_]+$/.test(v);
 const isPlainObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 
-// Telemetry: loopback only (the game's API has no authentication), and
-// field paths like "vehicle.state.power.weapons"
-const isLoopbackAddress = (v) =>
-  typeof v === "string" && /^(127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/.test(v);
+// Telemetry field paths like "vehicle.state.power.weapons"
 const isTelemetryPath = (v) => typeof v === "string" && /^[a-z_]+(\.[a-z0-9_]+)+$/.test(v);
 
 /** Error text for a widget "telemetry" binding, or null if valid. */
@@ -35,6 +46,89 @@ function telemetryBindingProblem(b) {
   }
   return null;
 }
+
+const isRatio = (v) => typeof v === "number" && v >= 0 && v <= 1;
+
+/** Errors of the widget fields added in v2.24 (without the widget reference). */
+function statusWidgetProblems(w) {
+  const out = [];
+  if (w.actionOnly !== undefined) {
+    if (typeof w.actionOnly !== "boolean") out.push('"actionOnly" must be true or false.');
+    else if (w.type !== "button" && w.type !== "toggle") out.push('"actionOnly" is only supported on buttons and toggles.');
+    else if (w.actionOnly) {
+      if (w.trigger === undefined) out.push('"actionOnly" needs a "trigger".');
+      for (const k of ["keys", "hold"]) if (w[k] !== undefined) out.push(`"${k}" does not go with "actionOnly".`);
+    }
+  }
+  if (w.segments !== undefined) {
+    const s = w.segments;
+    if (w.type !== "toggle") out.push('"segments" is only supported on toggles.');
+    else if (!Array.isArray(s) || s.length !== 2 || !s.every((x) => typeof x === "string" && x.trim()) || s[0] === s[1]) {
+      out.push('"segments" must be two different labels [off, on], e.g. ["SCM", "NAV"].');
+    }
+  }
+  if (w.readyWhen !== undefined) {
+    if (w.type !== "toggle") out.push('"readyWhen" is only supported on toggles.');
+    else if (!isTelemetryPath(w.readyWhen)) out.push('"readyWhen" must be a field path like "vehicle.state.master_mode.spooled".');
+  }
+  if (w.type === "gauge") {
+    if (!isTelemetryPath(w.value)) out.push('"value" must be a field path like "vehicle.state.health".');
+    const bad = ["warn", "critical"].filter((k) => w[k] !== undefined && !isRatio(w[k]));
+    for (const k of bad) out.push(`"${k}" must be a number 0-1.`);
+    if (!bad.length && (w.critical ?? 0.1) > (w.warn ?? 0.2)) {
+      out.push('"critical" must not be above "warn" (defaults: critical 0.1, warn 0.2).');
+    }
+  } else {
+    for (const k of ["value", "warn", "critical"]) if (w[k] !== undefined) out.push(`"${k}" is only supported on gauges.`);
+  }
+  if (Object.hasOwn(KEYLESS_FORBIDDEN, w.type) && !(typeof w.label === "string" && w.label.trim())) {
+    out.push('"label" is missing.');
+  }
+  if (w.type === "quantum" && !isActionName(w.trigger)) {
+    out.push('"trigger" must be an SC action name (e.g. "v_toggle_qdrive_engagement").');
+  }
+  for (const k of (Object.hasOwn(KEYLESS_FORBIDDEN, w.type) && KEYLESS_FORBIDDEN[w.type]) || []) {
+    if (w[k] !== undefined) out.push(`"${k}" is not supported on ${w.type} widgets.`);
+  }
+  return out;
+}
+
+const MAX_PATTERN_LENGTH = 500;
+/** Capture groups of a regex source. Counts the brackets instead of running
+ * the regex: a hostile one can block even on an empty string. */
+function groupCount(src) {
+  let count = 0;
+  let inClass = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === "\\") i += 1; // escaped character
+    else if (inClass) inClass = ch !== "]";
+    else if (ch === "[") inClass = true;
+    else if (ch === "(" && (src[i + 1] !== "?" || /^\?<[^=!]/.test(src.slice(i + 1, i + 4)))) count += 1;
+  }
+  return count;
+}
+
+/** Error text for a "gamelog.patterns" entry, or null if valid. */
+function patternProblem(name, src) {
+  if (!Object.hasOwn(DEFAULT_PATTERNS, name)) {
+    return `is unknown (allowed: ${Object.keys(DEFAULT_PATTERNS).join(", ")}).`;
+  }
+  if (typeof src !== "string") return "must be a regex string.";
+  if (src.length > MAX_PATTERN_LENGTH) return `must not be longer than ${MAX_PATTERN_LENGTH} characters.`;
+  try {
+    new RegExp(src); // syntax only, never executed here
+    const need = groupCount(DEFAULT_PATTERNS[name]);
+    if (groupCount(src) < need) return `needs ${need} capture group(s) like the built-in pattern.`;
+  } catch (e) {
+    return `is not a valid regex: ${e.message}`;
+  }
+  return null;
+}
+
+// Windows keys open system functions (Win+R) and are never needed in the game
+const isWindowsKey = (k) =>
+  Object.hasOwn(SCANCODES, k) && SCANCODES[k][1] && [0x5b, 0x5c].includes(SCANCODES[k][0]);
 
 /** Unknown key names in a combo (hasOwnProperty, not `in`: `in` would also
  * accept prototype members like "toString" as valid key names). */
@@ -72,8 +166,9 @@ function validateConfig(config, keyEnum) {
       if (g.enabled !== undefined && typeof g.enabled !== "boolean") {
         errors.push('"gamelog.enabled" must be true or false.');
       }
-      if (g.path !== undefined && g.path !== null && typeof g.path !== "string") {
-        errors.push('"gamelog.path" must be a string (path to Game.log).');
+      if (g.path !== undefined && g.path !== null) {
+        const problem = localPathProblem(g.path, "Game.log");
+        if (problem) errors.push(`"gamelog.path" ${problem}`);
       }
       if (g.pollMs !== undefined && (typeof g.pollMs !== "number" || g.pollMs < 100)) {
         errors.push('"gamelog.pollMs" must be a number >= 100.');
@@ -86,35 +181,32 @@ function validateConfig(config, keyEnum) {
           errors.push('"gamelog.patterns" must be an object of regex strings.');
         } else {
           for (const [name, src] of Object.entries(g.patterns)) {
-            if (typeof src !== "string") {
-              errors.push(`"gamelog.patterns.${name}" must be a regex string.`);
-              continue;
-            }
-            try {
-              new RegExp(src);
-            } catch (e) {
-              errors.push(`"gamelog.patterns.${name}" is not a valid regex: ${e.message}`);
-            }
+            const problem = patternProblem(name, src);
+            if (problem) errors.push(`"gamelog.patterns.${name}" ${problem}`);
           }
         }
       }
     }
   }
 
-  // Optional physical input listening (keyboard hook / joysticks)
+  // Optional physical input listening (joysticks)
   if (config.input !== undefined) {
     const inp = config.input;
     if (typeof inp !== "object" || inp === null || Array.isArray(inp)) {
       errors.push('"input" must be an object.');
     } else {
-      for (const k of ["keyboard", "joystick", "debug"]) {
-        if (inp[k] !== undefined && typeof inp[k] !== "boolean") {
-          errors.push(`"input.${k}" must be true or false.`);
-        }
+      if (inp.joystick !== undefined && typeof inp.joystick !== "boolean") {
+        errors.push('"input.joystick" must be true or false.');
+      }
+      // removed in v2.24 (docs/adr/0013)
+      for (const k of ["keyboard", "debug"]) {
+        if (inp[k] !== undefined) warnings.push(`"input.${k}" is no longer supported and can be removed.`);
       }
       // null/missing -> derived from the Game.log path
-      if (inp.actionmaps !== undefined && inp.actionmaps !== null && typeof inp.actionmaps !== "string") {
-        errors.push('"input.actionmaps" must be a string (path to actionmaps.xml).');
+      if (inp.actionmaps !== undefined && inp.actionmaps !== null) {
+        const problem = localPathProblem(inp.actionmaps) ??
+          (/\.xml$/i.test(inp.actionmaps) ? null : "must point to an .xml file.");
+        if (problem) errors.push(`"input.actionmaps" ${problem}`);
       }
     }
   }
@@ -128,12 +220,13 @@ function validateConfig(config, keyEnum) {
       if (t.enabled !== undefined && typeof t.enabled !== "boolean") {
         errors.push('"telemetry.enabled" must be true or false.');
       }
-      // The API has no authentication - never talk to it across the network
+      // Not encrypted - never talk to it across the network
       if (t.address !== undefined && !isLoopbackAddress(t.address)) {
         errors.push('"telemetry.address" must be a local address like "127.0.0.1:2942".');
       }
-      if (t.exe !== undefined && t.exe !== null && typeof t.exe !== "string") {
-        errors.push('"telemetry.exe" must be a string (path to StarCitizen.exe).');
+      if (t.exe !== undefined && t.exe !== null) {
+        const problem = localPathProblem(t.exe, "StarCitizen.exe");
+        if (problem) errors.push(`"telemetry.exe" ${problem}`);
       }
     }
   }
@@ -204,6 +297,12 @@ function validateConfig(config, keyEnum) {
       if (panel?.weight !== undefined && !(typeof panel.weight === "number" && panel.weight > 0 && panel.weight <= 20)) {
         errors.push(`${panelRef}: "weight" must be a number > 0 (column width factor).`);
       }
+      if (panel?.spread !== undefined) {
+        if (typeof panel.spread !== "boolean") errors.push(`${panelRef}: "spread" must be true or false.`);
+        else if (panel.spread && panel.rows !== undefined) {
+          errors.push(`${panelRef}: "spread" only applies to panels with "columns".`);
+        }
+      }
       if (panel?.gap !== undefined) {
         if (!(Number.isInteger(panel.gap) && panel.gap >= 0 && panel.gap <= 12)) {
           errors.push(`${panelRef}: "gap" must be a whole number 0-12 (units of 8 px).`);
@@ -243,6 +342,22 @@ function validateConfig(config, keyEnum) {
           errors.push(`${wRef}: "action" must be an SC action name (e.g. "v_power_toggle_weapons").`);
         }
 
+        // "trigger": game action that runs instead of the keys (telemetry 5.0+),
+        // toggles may name one per state. The keys are never sent on a tap then
+        // (docs/adr/0022), but stay required: old configs and "hold" use them.
+        for (const problem of isPlainObject(w) ? statusWidgetProblems(w) : []) errors.push(`${wRef}: ${problem}`);
+        if (w?.trigger !== undefined && !Object.hasOwn(KEYLESS_FORBIDDEN, w.type)) {
+          const t = w.trigger;
+          const perState = typeof t === "object" && t !== null && !Array.isArray(t);
+          if (w.type === "boost") errors.push(`${wRef}: "trigger" is not supported on boost widgets.`);
+          else if (perState && w.type !== "toggle") errors.push(`${wRef}: "trigger" with "on"/"off" is only supported on toggles.`);
+          else if (perState ? !(isActionName(t.on) && isActionName(t.off)) : !isActionName(t)) {
+            errors.push(`${wRef}: "trigger" must be an SC action name or, on toggles, { "on": name, "off": name }.`);
+          } else if (w.type === "toggle" && w.keys === undefined && w.actionOnly !== true) {
+            errors.push(`${wRef}: "trigger" needs "keys" or "actionOnly": true.`);
+          }
+        }
+
         // "global": state belongs to the player, not the ship - not reset or
         // swapped on ship changes (camera view, v2.21)
         if (w?.global !== undefined) {
@@ -269,7 +384,7 @@ function validateConfig(config, keyEnum) {
         // "span" (v2.23): widget spans that many columns of a grid panel
         if (w?.span !== undefined) {
           if (!(Number.isInteger(w.span) && w.span >= 1 && w.span <= 6)) errors.push(`${wRef}: "span" must be a whole number 1-6.`);
-          else if (w.type !== "button") errors.push(`${wRef}: "span" is only supported on buttons.`);
+          else if (!SPAN_TYPES.includes(w.type)) errors.push(`${wRef}: "span" is only supported on ${SPAN_TYPES.join(", ")}.`);
           else if (panel.rows !== undefined) errors.push(`${wRef}: "span" only applies to panels with "columns".`);
         }
 
@@ -345,17 +460,21 @@ function validateConfig(config, keyEnum) {
 
         // Indicator (v2.22): a toggle with "telemetry" and no "keys" only
         // shows the game state (coolers, life support: no keybinds in SC)
-        const indicator = w?.type === "toggle" && w?.keys === undefined && w?.telemetry !== undefined;
-        if (indicator) {
+        const keyless = w?.actionOnly === true || Object.hasOwn(KEYLESS_FORBIDDEN, w?.type);
+        const indicator = !keyless && w?.type === "toggle" && w?.keys === undefined && w?.telemetry !== undefined;
+        if (keyless) {
+          // checked by statusWidgetProblems
+        } else if (indicator) {
           if (w.action !== undefined) errors.push(`${wRef}: "action" needs "keys" (an indicator sends nothing).`);
         } else if (!Array.isArray(w?.keys) || w.keys.length === 0) {
-          errors.push(`${wRef}: "keys" is missing or empty.`);
+          errors.push(`${wRef}: "keys" is missing or empty.${w?.trigger !== undefined ? ' Without keys "trigger" needs "actionOnly": true.' : ""}`);
         } else {
           for (const k of unknownKeys(w.keys, keyEnum)) {
             errors.push(
               `${wRef}: unknown key "${k}" - see SCANCODES in scancodeSender.js for valid names (e.g. "LeftControl", "F5", "N").`
             );
           }
+          if (w.keys.some(isWindowsKey)) errors.push(`${wRef}: Windows keys are not allowed.`);
           if (w.keys.length > 4) {
             warnings.push(`${wRef}: ${w.keys.length} keys at once - unusual, intended?`);
           }
@@ -378,6 +497,7 @@ function validateConfig(config, keyEnum) {
                 for (const k of unknownKeys(h.keys, keyEnum)) {
                   errors.push(`${wRef}: unknown key "${k}" in "hold.keys".`);
                 }
+                if (h.keys.some(isWindowsKey)) errors.push(`${wRef}: Windows keys are not allowed in "hold.keys".`);
               }
             }
             if (
@@ -402,6 +522,22 @@ function validateConfig(config, keyEnum) {
     else if (!toggleIds.has(w.requires)) errors.push(`${wRef}: "requires": "${w.requires}" is not a toggle id.`);
     else if (masters.has(w.requires)) {
       errors.push(`${wRef}: "requires": "${w.requires}" has a "requires" itself (only one level supported).`);
+    }
+  }
+
+  // Optional "autoPage" (v2.24): operator mode -> page id
+  if (config.autoPage !== undefined) {
+    if (!isPlainObject(config.autoPage)) {
+      errors.push('"autoPage" must be an object ({ "MINING": "<page id>" }).');
+    } else {
+      const pageIds = new Set(config.pages.map((p) => p?.id).filter(Boolean));
+      for (const [mode, id] of Object.entries(config.autoPage)) {
+        if (!OPERATOR_MODES.includes(mode)) {
+          errors.push(`"autoPage": unknown mode "${mode}" (allowed: ${OPERATOR_MODES.join(", ")}).`);
+        } else if (!pageIds.has(id)) {
+          errors.push(`"autoPage.${mode}": ${JSON.stringify(id)} is not a page id.`);
+        }
+      }
     }
   }
 

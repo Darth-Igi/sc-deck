@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Box } from "@mui/material";
 import { useDeckStore } from "./../store";
 import { useShipTheme } from "../themes/ShipThemeProvider";
@@ -24,6 +24,11 @@ export default function BoostWidget({ widget }) {
   const critical = useDeckStore((s) => Boolean(boostOf(s.telemetry)?.critical));
   const boost = reserves === null ? null : { reserves, engaged, critical };
   const pointer = useRef(null);
+  // The page can change under the finger (second finger, autoPage): then no
+  // pointerup arrives here. holdKeysUp does nothing unless this widget holds.
+  const latest = useRef(widget);
+  latest.current = widget;
+  useEffect(() => () => up(latest.current), [up]);
   const t = useShipTheme();
   const c = (v) => themeColor(t, v);
   const b = t.button;

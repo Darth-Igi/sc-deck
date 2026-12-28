@@ -1,4 +1,5 @@
-// Mini test suite without a framework: node test/themes.test.mjs
+// Unit tests: node --test test/themes.test.mjs
+import { test } from "node:test";
 import assert from "assert";
 import { readFileSync } from "fs";
 import { createRequire } from "module";
@@ -13,12 +14,8 @@ import {
 } from "../src/themes/resolve.js";
 import defaultTheme from "../src/themes/default.js";
 import { SHIP_THEMES } from "../src/themes/registry.js";
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
+// Loaded per test, so the ship view tests are red on their own while the module is missing
+const loadSilhouettes = () => import("../src/themes/silhouettes.js");
 
 const base = {
   colors: { line: "cyan", danger: "red" },
@@ -85,6 +82,11 @@ const COLOR_SLOTS = {
   button: ["border", "background", "text", "accent", "pressedText"],
   nav: ["color", "border", "titleBackground", "titleColor", "counterColor"],
   toggle: ["accent", "onTrack", "offThumb", "trackBorder"],
+  gauge: ["fill", "track", "border", "low", "critical"],
+  quantum: ["idle", "busy", "ready", "readyText", "travel"],
+  segment: ["accent", "text", "idleText"],
+  shield: ["off", "hit", "track"],
+  silhouette: ["fill", "stroke", "detail", "damaged", "critical", "hit", "lost", "light", "gear"],
 };
 // optional slots: null = "not used / fall back"
 const NULLABLE_SLOTS = {
@@ -226,4 +228,55 @@ test("font scale is a positive number in every theme", () => {
   }
 });
 
-console.log(`\n${passed} tests passed`);
+// ---- ship view (docs/adr/0018, docs/ship-themes.md) ----
+
+test("default theme: shield and silhouette slots of the ship view", () => {
+  assert.deepStrictEqual(
+    { off: defaultTheme.shield?.off, hit: defaultTheme.shield?.hit, track: defaultTheme.shield?.track },
+    { off: "textDim", hit: "text", track: "line" }
+  );
+  assert.deepStrictEqual(defaultTheme.silhouette, {
+    shape: null, outline: null, fill: "surface", stroke: "line", detail: "line", damaged: "warn",
+    critical: "danger", hit: "danger", lost: "text", light: "rgba(255, 244, 214, 0.35)", gear: "text",
+  });
+});
+
+test("ship themes: every outline is valid or null", async () => {
+  const { isOutline } = await loadSilhouettes();
+  for (const key of [null, ...Object.keys(SHIP_THEMES)]) {
+    const o = resolveTheme(key, SHIP_THEMES, defaultTheme).silhouette.outline;
+    assert.ok(o === null || isOutline(o), `${key}: silhouette.outline is neither null nor a valid outline`);
+  }
+});
+
+test("ship themes: M80 and Constellation bring their own outline", async () => {
+  const { isOutline } = await loadSilhouettes();
+  for (const key of ["ORIG_M80", "RSI_Constellation"])
+    assert.ok(isOutline(SHIP_THEMES[key].silhouette?.outline), key);
+});
+
+test("ship themes: the bow of an outline touches the middle of the top edge", () => {
+  // own rough polygons (absolute M/L/Z): a point at (x + width / 2, y) of the viewBox
+  for (const key of ["ORIG_M80", "RSI_Constellation"]) {
+    const { viewBox, hull } = SHIP_THEMES[key].silhouette.outline;
+    const [x, y, w] = viewBox.trim().split(/[\s,]+/).map(Number);
+    const points = hull.flatMap((d) => {
+      const n = (d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi) || []).map(Number);
+      return n.flatMap((v, i) => (i % 2 ? [] : [[v, n[i + 1]]]));
+    });
+    assert.ok(
+      points.some(([px, py]) => Math.abs(px - (x + w / 2)) <= 0.5 && Math.abs(py - y) <= 0.5),
+      `${key}: no hull point at the middle of the top edge (${x + w / 2}, ${y})`
+    );
+  }
+});
+
+test("manufacturer themes set neither silhouette.shape nor outline", () => {
+  const makers = Object.keys(SHIP_THEMES).filter((k) => !k.includes("_"));
+  assert.ok(makers.length >= 8, makers.join());
+  for (const key of makers) {
+    const s = SHIP_THEMES[key].silhouette ?? {};
+    assert.ok(s.shape === undefined || s.shape === null, `${key}: silhouette.shape`);
+    assert.ok(s.outline === undefined || s.outline === null, `${key}: silhouette.outline`);
+  }
+});

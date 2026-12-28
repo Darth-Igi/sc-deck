@@ -36,57 +36,14 @@ function DevThemePicker() {
   );
 }
 
-// Debug line (config.input.debug): hook/device/bindings status + the last
-// physical inputs with the SC action they matched, to verify on the target
-// machine that keys and joystick buttons arrive and map correctly.
-function describeInput(ev) {
-  const arrow = ev.down ? "↓" : "↑";
-  const action = ev.actions?.length ? ` → ${ev.actions.join("+")}` : "";
-  if (ev.source === "keyboard") {
-    return `KB ${ev.key}${arrow}${ev.injected ? " (INJ)" : ""}${action}`;
-  }
-  return `JS${ev.slot} ${ev.name} B${ev.button}${arrow}${action}`;
-}
-
-function InputDebug() {
-  const cfg = useDeckStore((s) => s.inputConfig);
-  const hookState = useDeckStore((s) => s.keyboardHookState);
-  const devices = useDeckStore((s) => s.joystickDevices);
-  const lastInputs = useDeckStore((s) => s.lastInputs);
-  const bindings = useDeckStore((s) => s.inputBindings);
-  const hud = useShipTheme().colors;
-  const parts = [];
-  if (cfg.keyboard) parts.push(`KB: ${(hookState ?? "starting").toUpperCase()}`);
-  if (cfg.joystick) {
-    parts.push(
-      devices.length
-        ? `JS: ${devices.map((d) => `${d.slot}=${d.name} [${d.buttons}]`).join(", ")}`
-        : "JS: NONE (PRESS A BUTTON)"
-    );
-  }
-  // "loaded" = actionmaps.xml read, "missing" = SC keyboard defaults only
-  if (bindings) parts.push(`MAP: ${bindings.state.toUpperCase()}`);
-  parts.push(lastInputs.length ? lastInputs.map(describeInput).join(" · ") : "NO INPUT YET");
-  return (
-    <Typography
-      data-input-debug
-      sx={{ fontSize: "0.6rem", letterSpacing: "0.1em", color: hud.warn, whiteSpace: "nowrap" }}
-    >
-      INPUT · {parts.join(" | ")}
-    </Typography>
-  );
-}
-
 // Slim status bar: makes the last error visible - there is no console
 // on the Edge while running fullscreen.
 export default function StatusBar() {
   const lastError = useDeckStore((s) => s.lastError);
   const gameStatus = useDeckStore((s) => s.gameStatus);
-  const currentVehicleName = useDeckStore((s) => s.currentVehicleName);
-  // seated (telemetry): "SHIP: RSI Aurora Mk2 · PILOT" beats the Game.log ship
+  // only the seat names the ship: "SHIP: RSI Aurora Mk2 · PILOT" (docs/adr/0022)
   const seatInfo = useDeckStore((s) => seatInfoOf(s.telemetry));
   const gamelogState = useDeckStore((s) => s.gamelogState);
-  const inputDebug = useDeckStore((s) => Boolean(s.inputConfig.debug));
   const telemetryState = useDeckStore((s) => s.telemetryState);
   const liveCount = useDeckStore((s) => Object.keys(s.liveToggles).length);
   const hud = useShipTheme().colors;
@@ -99,17 +56,16 @@ export default function StatusBar() {
     waiting: "TELEMETRY: WAITING",
     live: `TELEMETRY: LIVE${liveCount ? ` (${liveCount})` : ""}`,
     "schema-failed": "TELEMETRY: NO SCHEMA",
+    unauthorized: "TELEMETRY: PASSPHRASE NEEDED (HOLD ⚙)",
   }[telemetryState] ?? null;
 
-  // Game.log info: current ship if known, otherwise the last event;
+  // Game.log info: ship of the seat if known, otherwise the last event;
   // "missing" warns that the log file was not found (wrong path / game off).
   let gameInfo = null;
   if (gamelogState === "missing") {
-    gameInfo = "GAME.LOG NOT FOUND";
+    gameInfo = "GAME.LOG NOT FOUND (HOLD ⚙)";
   } else if (seatInfo) {
     gameInfo = seatInfo;
-  } else if (currentVehicleName) {
-    gameInfo = `SHIP: ${currentVehicleName}`;
   } else if (gameStatus) {
     gameInfo = gameStatus.message;
   }
@@ -129,7 +85,6 @@ export default function StatusBar() {
         {gameInfo ? ` · ${gameInfo}` : ""}
         {telemetryInfo ? ` · ${telemetryInfo}` : ""}
       </Typography>
-      {inputDebug && <InputDebug />}
       {import.meta.env.DEV && <DevThemePicker />}
       {lastError && (
         <Typography sx={{ fontSize: "0.6rem", letterSpacing: "0.1em", color: hud.danger }}>

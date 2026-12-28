@@ -17,7 +17,7 @@
 //
 // Without a target option both targets from electron-builder.yml are built.
 
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,24 +36,6 @@ if (has("--help") || has("-h")) {
     .join("\n"));
   process.exit(0);
 }
-
-// Unit tests only - the Python UI tests need a display and are not part of
-// the build pipeline (npm run test:ui runs those).
-const UNIT_TESTS = [
-  "test/configValidation.test.js",
-  "test/gamelog.test.js",
-  "test/gameEvents.test.mjs",
-  "test/themes.test.mjs",
-  "test/scancode.test.js",
-  "test/input.test.mjs",
-  "test/actionmaps.test.js",
-  "test/inputActions.test.mjs",
-  "test/telemetrySchema.test.js",
-  "test/telemetry.test.js",
-  "test/telemetryBinding.test.mjs",
-  "test/telemetryShip.test.mjs",
-  "test/annunciators.test.mjs",
-];
 
 let step = 0;
 const started = Date.now();
@@ -95,17 +77,29 @@ if (!has("--skip-clean")) {
 // ---- 2. Tests -------------------------------------------------------------
 if (!has("--skip-tests")) {
   heading("Running unit tests");
-  for (const file of UNIT_TESTS) {
-    try {
-      execFileSync(process.execPath, [file], { cwd: root, stdio: "inherit" });
-    } catch (err) {
-      fail(`${file} failed`, err);
-    }
+  // Unit tests only - the Python UI tests are run by npm run test:ui.
+  try {
+    execSync("npm test", { cwd: root, stdio: "inherit" });
+  } catch (err) {
+    fail("unit tests failed", err);
   }
 }
 
 // ---- 3. Renderer ----------------------------------------------------------
 heading("Building the renderer (Vite)");
+// Local logos and ship outlines (gitignored) are bundled into the renderer:
+// a package built here is for this user only, never to be passed on
+// (docs/known-limitations.md, docs/adr/0018).
+const localAssets = ["src/themes/assets", "src/ships/assets"].flatMap((dir) => {
+  const abs = path.join(root, dir);
+  return fs.existsSync(abs) ? fs.readdirSync(abs).filter((f) => f.endsWith(".svg")).map((f) => `${dir}/${f}`) : [];
+});
+if (localAssets.length) {
+  console.warn(
+    `    WARNING: ${localAssets.length} local logo/outline file(s) go into this package ` +
+      `(${localAssets.slice(0, 3).join(", ")}${localAssets.length > 3 ? ", ..." : ""}). Do not pass it on.`,
+  );
+}
 try {
   const { build: viteBuild } = await import("vite");
   await viteBuild({ configFile: path.join(root, "vite.config.js"), logLevel: "info" });
@@ -166,7 +160,7 @@ if (fs.existsSync(unpackedRoot)) {
   );
   const required = [
     "main.js", "preload.js", "configValidation.js", "gamelog.js", "scancodeSender.js",
-    "inputHook.js", "inputHookWorker.js", "actionmaps.js", "telemetry.js", "telemetrySchema.js",
+    "comboPolicy.js", "settings.js", "settingsPreload.js", "actionmaps.js", "telemetry.js", "telemetrySchema.js",
     "node_modules/@grpc/grpc-js/package.json",
     "node_modules/@js-sdsl/ordered-map/package.json",
     "node_modules/protobufjs/package.json",

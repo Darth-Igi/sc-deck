@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import {
   applyGameEvent,
+  applySeatChange,
   cursorAfter,
   describeGameEvent,
+  endsSeatShip,
   initialToggleStates,
   isAlreadyApplied,
   mergeRemembered,
@@ -14,7 +16,6 @@ import {
   applyActions,
   createActionMatcher,
   describeChanges,
-  isToggleOn,
 } from "./inputActions";
 import {
   confirmPending,
@@ -23,19 +24,110 @@ import {
   liveTogglesOf,
   mergeTelemetry,
   PENDING_MS,
+  resetIndicators,
   sameStates,
   syncToggleStates,
 } from "./telemetryBinding";
-import { inputsBlockedBySeat, isLockedOnFoot, vehicleOf } from "./telemetryShip";
+import { isIndicator, triggerFor } from "./gameActions";
+import { autoPageStep } from "./autoPage";
+import { canEngage, quantumOf } from "./quantum";
+import { inputsBlockedBySeat, isLockedOnFoot, nextSeatState, seatShipOf } from "./telemetryShip";
+import { noticeDelayOf, telemetryProblemOf } from "./telemetryNotice";
+import { FLASH_MS, HULL_LOSS_MS, flashesOf, initialHitTrack, trackHits } from "./shipStatus";
 
 // Default key hold for a button's "hold" action. SC's hold threshold is not
 // documented; per widget overridable via "hold.holdMs" (config.json).
 export const DEFAULT_BUTTON_HOLD_MS = 800;
 
-// Physical input events kept for the debug display
-const INPUT_HISTORY = 4;
+// After an automatic page change taps are ignored this long: the finger was
+// aiming at the old page
+const AUTO_PAGE_GUARD_MS = 400;
+const OPERATOR_MODE = "actor.state.operator_mode";
 
+let autoPageGuardTimer = null;
+
+// Ship view: hits flash for FLASH_MS, the lost hull part stays HULL_LOSS_MS
+// (docs/adr/0019). One timer recomputes the flashes when the next one ends.
+const NO_FLASHES = flashesOf(initialHitTrack(), 0);
+let flashTimer = null;
+
+function scheduleFlashes(get, set, track, now) {
+  clearTimeout(flashTimer);
+  const ends = [track.shieldHitAt, track.hullHitAt, ...track.faceHitAt]
+    .filter((at) => at !== null)
+    .map((at) => at + FLASH_MS);
+  if (track.hullHitAt !== null) ends.push(track.hullHitAt + HULL_LOSS_MS);
+  const next = Math.min(...ends.filter((end) => end > now));
+  if (!Number.isFinite(next)) return;
+  flashTimer = setTimeout(() => {
+    const t = Date.now();
+    set({ flashes: flashesOf(get().hitTrack, t) });
+    scheduleFlashes(get, set, get().hitTrack, t);
+  }, next - now + 20);
+}
+
+function hitUpdate(get, set, full, telemetry) {
+  const prev = full ? initialHitTrack() : get().hitTrack;
+  const now = Date.now();
+  const track = trackHits(prev, telemetry, now);
+  if (track === get().hitTrack) return {};
+  scheduleFlashes(get, set, track, now);
+  return { hitTrack: track, flashes: flashesOf(track, now) };
+}
 let initStarted = false;
+
+// With telemetry the seat decides the ship (docs/adr/0021): sitting down in a
+// ship swaps the toggles to that ship, standing up remembers them and shows
+// "initial". The key is fixed when the ship is entered.
+function seatUpdate(state, telemetry, events) {
+  const seatState = nextSeatState(state.seatState, telemetry, events);
+  const update = seatState === state.seatState ? {} : { seatState };
+  const cur = state.seatVehicle;
+  let target = cur;
+  if (seatState.phase === "seated") {
+    const ship = seatShipOf(telemetry, { vehicleId: state.currentVehicleId, shipName: state.currentVehicleName });
+    if (ship && (!cur || (cur.vehicleClass !== null && cur.vehicleClass !== ship.vehicleClass))) target = ship;
+    // restored from a snapshot (class unknown): the same key keeps its toggles
+    else if (ship && cur.vehicleClass === null) target = cur.key === ship.key ? { ...ship } : ship;
+  } else if (seatState.phase === "leaving" || seatState.phase === "none") {
+    target = null;
+  }
+  if (target === cur) return update;
+  update.seatVehicle = target;
+  const change = applySeatChange(
+    { toggleStates: state.toggleStates, seatVehicleKey: cur?.key ?? null, vehicleMemory: state.vehicleMemory },
+    target?.key ?? null,
+    state.pages,
+  );
+  if (change) {
+    update.toggleStates = change.toggleStates;
+    update.vehicleMemory = change.vehicleMemory;
+    const message = target ? `SEATED: ${target.name ?? target.vehicleClass.replace(/_/g, " ")}` : "LEFT SEAT";
+    update.gameStatus = { message, time: new Date().toLocaleTimeString() };
+  }
+  return update;
+}
+
+// Snapshot restored after the telemetry already knew the seat: the restored
+// toggles belong to the snapshot's seat ship, move them to the current one.
+function restoredWithSeat(state, restored) {
+  const { seatVehicleKey, ...rest } = restored;
+  const cur = state.seatVehicle;
+  if (!seatModeOf(state)) {
+    // seat not known yet: the snapshot's ship stays the seat ship
+    return seatVehicleKey && !cur
+      ? { ...rest, seatVehicle: { key: seatVehicleKey, vehicleClass: null, name: null } }
+      : rest;
+  }
+  const change = applySeatChange(
+    { toggleStates: rest.toggleStates, seatVehicleKey, vehicleMemory: rest.vehicleMemory },
+    cur?.key ?? null,
+    state.pages,
+  );
+  return change ? { ...rest, toggleStates: change.toggleStates, vehicleMemory: change.vehicleMemory } : rest;
+}
+
+const seatModeOf = (state) => Boolean(state.seatState && state.seatState.phase !== "unknown");
 
 // Physical input -> SC actions; rebuilt whenever new bindings arrive
 let matchActions = createActionMatcher({});
@@ -49,6 +141,10 @@ export const useDeckStore = create((set, get) => ({
 
   // ---- Navigation ----
   currentPageIndex: 0,
+  autoPage: null,      // config.autoPage: { [operator mode]: page id } (src/autoPage.js)
+  operatorMode: null,  // last known operator mode of the seat
+  autoPageGuard: false, // true right after an automatic change (App.jsx)
+  autoReturnPage: null, // page before the automatic change; null after manual paging
 
   // ---- Widget state ----
   pressedId: null,     // which button is visually pressed right now
@@ -58,7 +154,7 @@ export const useDeckStore = create((set, get) => ({
 
   // ---- Game.log tracking (see src/gameEvents.js) ----
   currentVehicleId: null,    // ship key "<class>:<owner>" we are (assumed to be) in
-  currentVehicleClass: null, // e.g. "MISC_Starlancer_TAC" - selects the ship theme
+  currentVehicleClass: null, // e.g. "MISC_Starlancer_TAC" (Game.log, only kept in the snapshot)
   currentVehicleName: null,  // e.g. "MISC Starlancer TAC" - shown in the status bar
   vehicleMemory: {},         // { [vehicleId]: toggleStates } per-ship memory
   gameStatus: null,          // { message, time } last game event, status bar
@@ -75,30 +171,45 @@ export const useDeckStore = create((set, get) => ({
 
   // ---- Telemetry (see src/telemetryBinding.js) ----
   telemetryState: "off",     // "off" | "schema" | "connecting" | "waiting" | "live" | "schema-failed"
+  telemetryNotice: null,     // problem code of the warning bar (src/telemetryNotice.js, docs/adr/0022)
   telemetryDetail: null,     // reason text of the last state (error, decode problem)
   telemetry: {},             // { [path]: value } known values, flat paths
   telemetryEvents: [],       // newest first, last few game events (ENTER_SEAT, ...)
   liveToggles: {},           // { [toggleId]: boolean } bound toggles with a known value
   pendingToggles: {},        // { [toggleId]: boolean } deck tap waiting for confirmation
-  lastSeatedClass: null,
-  annunciatorConfig: null,   // config.annunciators (warning lamp row, src/annunciators.js)     // ship of the last seat (theme without Game.log, src/telemetryShip.js)
+  seatState: null,           // { phase, seatName, blockGone } (src/telemetryShip.js, docs/adr/0021)
+  seatVehicle: null,         // { key, vehicleClass, name } ship of the seat, owns the toggles
+  hitTrack: initialHitTrack(), // hit detection of the ship view (src/shipStatus.js, docs/adr/0019)
+  flashes: NO_FLASHES,       // { shield, faces: [bool x4], hull, hullLossFrom } right now
+  annunciatorConfig: null,   // config.annunciators (warning lamp row, src/annunciators.js)
 
   // Status + changed values from the main process. Bound toggles follow
   // the live values; the assumed state is synced along (store subscription
-  // below), so the Game.log/input fallback continues from the real state.
+  // below), so the last real state stays (dimmed) when the telemetry drops.
   handleTelemetryEvent: (event) => {
     if (event.type === "telemetry-status") {
       const update = { telemetryState: event.state, telemetryDetail: event.detail ?? null };
-      // game gone: the last seat no longer says anything about the ship
-      if (["off", "connecting", "schema-failed"].includes(event.state)) update.lastSeatedClass = null;
+      // not live: no old value may keep the deck unlocked. The seat ship stays
+      // until the telemetry is back, it owns the toggles.
+      if (event.state !== "live") {
+        clearTimeout(flashTimer);
+        Object.assign(update, {
+          telemetry: {},
+          liveToggles: {},
+          pendingToggles: {},
+          toggleStates: resetIndicators(get().toggleStates, get().pages),
+          seatState: null,
+          hitTrack: initialHitTrack(),
+          flashes: NO_FLASHES,
+        });
+      }
       set(update);
       return;
     }
     if (event.type !== "telemetry") return;
     const telemetry = mergeTelemetry(get().telemetry, event);
-    const update = { telemetry };
-    const seated = vehicleOf(telemetry);
-    if (seated && seated.vehicleClass !== get().lastSeatedClass) update.lastSeatedClass = seated.vehicleClass;
+    const update = { telemetry, ...hitUpdate(get, set, event.full, telemetry) };
+    Object.assign(update, seatUpdate(get(), telemetry, event.events));
     const live = liveTogglesOf(get().pages, telemetry);
     if (!sameStates(live, get().liveToggles)) update.liveToggles = live;
     const pending = confirmPending(get().pendingToggles, live);
@@ -106,40 +217,44 @@ export const useDeckStore = create((set, get) => ({
     if (event.events?.length) {
       update.telemetryEvents = [...[...event.events].reverse(), ...get().telemetryEvents].slice(0, 4);
     }
+    const mode = telemetry[OPERATOR_MODE];
+    if (mode !== undefined && mode !== get().operatorMode) {
+      const step = autoPageStep({
+        map: get().autoPage,
+        pages: get().pages,
+        prevMode: get().operatorMode,
+        mode,
+        current: get().currentPageIndex,
+        returnTo: get().autoReturnPage,
+      });
+      if (step.index !== get().currentPageIndex) {
+        update.autoPageGuard = true;
+        clearTimeout(autoPageGuardTimer);
+        autoPageGuardTimer = setTimeout(() => set({ autoPageGuard: false }), AUTO_PAGE_GUARD_MS);
+      }
+      Object.assign(update, { operatorMode: mode, currentPageIndex: step.index, autoReturnPage: step.returnTo });
+    }
     set(update);
   },
 
   // ---- Physical input (see src/inputActions.js) ----
-  inputConfig: {},           // config.input: { keyboard, joystick, debug, actionmaps }
+  inputConfig: {},           // config.input: { joystick, actionmaps }
   effects: {},               // config.effects: { [action]: { [toggleId]: boolean } }
   inputBindings: null,       // { path, state, bindings, warnings } from actionmaps.js
-  keyboardHookState: null,   // "running" | "failed" | "stopped" | "off"
   joystickDevices: [],       // [{ slot, name, vendor, product, buttons }]
-  lastInputs: [],            // newest first, max INPUT_HISTORY entries
 
-  // Key transitions from the main process hook, button transitions from
-  // the joystick poller. A press bound to an SC action the deck tracks
-  // updates the toggles - only while in a ship (Game.log), otherwise e.g.
-  // P on foot would flip WPN. Without Game.log tracking there is no way to
-  // tell, so inputs always count.
+  // Button transitions from the joystick poller. A press bound to an SC action the deck tracks
+  // updates the toggles - only while seated (telemetry), otherwise e.g.
+  // P on foot would flip WPN.
   handleInputEvent: (event) => {
-    if (event.type === "input-status") {
-      set({ keyboardHookState: event.state });
-      return;
-    }
     if (event.type === "input-bindings") {
       matchActions = createActionMatcher(event.bindings);
       set({ inputBindings: event });
       return;
     }
     const actions = matchActions(event);
-    set((state) => ({
-      lastInputs: [{ ...event, actions, time: Date.now() }, ...state.lastInputs].slice(0, INPUT_HISTORY),
-    }));
-    const { gamelogState, currentVehicleId, toggleStates, pages, effects, telemetry } = get();
-    if (!actions.length || (gamelogState && !currentVehicleId)) return;
-    // telemetry knows we are not in a seat: no key can reach a ship (Phase 2)
-    if (inputsBlockedBySeat(telemetry)) return;
+    const { toggleStates, pages, effects, telemetry, seatState } = get();
+    if (!actions.length || inputsBlockedBySeat(telemetry, seatState?.phase)) return;
     const result = applyActions(toggleStates, actions, pages, effects);
     if (!result) return;
     set({ toggleStates: result.toggleStates });
@@ -154,10 +269,9 @@ export const useDeckStore = create((set, get) => ({
   themePreview: null,
   setThemePreview: (vehicleClass) => set({ themePreview: vehicleClass }),
 
-  // Semantic events from the main process (Game.log watcher). Toggle
-  // states are remembered per ship and restored on re-boarding; a freshly
-  // retrieved instance, destruction, death or a game restart resets them
-  // to the config's "initial" values.
+  // Semantic events from the main process (Game.log watcher). A freshly
+  // retrieved instance of the seat ship, destruction, death or a game restart
+  // resets the toggles to "initial"; which ship we are in decides the seat.
   handleGameEvent: (event) => {
     if (event.type === "gamelog-status") {
       set({ gamelogState: event.state });
@@ -172,16 +286,18 @@ export const useDeckStore = create((set, get) => ({
     if (snapshot) {
       // First event after startup: restore if same session, else drop it
       const restored = restoreSnapshot(snapshot, event, get().pages);
-      set({ pendingSnapshot: null, ...(restored || {}) });
+      set({ pendingSnapshot: null, ...(restored ? restoredWithSeat(get(), restored) : {}) });
     }
     if (isAlreadyApplied(get().gamelogCursor, event)) return;
 
-    const { toggleStates, currentVehicleId, vehicleMemory, pages } = get();
+    const { toggleStates, currentVehicleId, vehicleMemory, pages, seatVehicle } = get();
+    const seatVehicleKey = seatVehicle?.key ?? null;
     const update = applyGameEvent(
-      { toggleStates, currentVehicleId, vehicleMemory },
+      { toggleStates, currentVehicleId, vehicleMemory, seatVehicleKey },
       event,
       pages
     );
+    if (update && endsSeatShip(event, seatVehicleKey)) update.seatVehicle = null;
     const gamelogCursor = cursorAfter(event);
     if (!update) {
       set({ gamelogCursor });
@@ -269,6 +385,8 @@ export const useDeckStore = create((set, get) => ({
       inputConfig: result.config.input ?? {},
       annunciatorConfig: result.config.annunciators ?? null,
       effects: result.config.effects ?? {},
+      autoPage: result.config.autoPage ?? null,
+      autoReturnPage: null, // page numbers may have changed
       toggleStates,
       loaded: true,
       configError: null,
@@ -280,7 +398,7 @@ export const useDeckStore = create((set, get) => ({
   nextPage: () => {
     const { pages, currentPageIndex } = get();
     if (pages.length === 0) return;
-    set({ currentPageIndex: (currentPageIndex + 1) % pages.length });
+    set({ currentPageIndex: (currentPageIndex + 1) % pages.length, autoReturnPage: null });
   },
 
   prevPage: () => {
@@ -288,10 +406,14 @@ export const useDeckStore = create((set, get) => ({
     if (pages.length === 0) return;
     set({
       currentPageIndex: (currentPageIndex - 1 + pages.length) % pages.length,
+      autoReturnPage: null,
     });
   },
 
-  goToPage: (index) => set({ currentPageIndex: index }),
+  goToPage: (index) => set({ currentPageIndex: index, autoReturnPage: null }),
+
+  // Game.log path, player name, telemetry passphrase (own window)
+  openSettings: () => window.scDeck.openSettings?.(),
 
   quit: () => {
     flushDeckState(); // IPC is ordered: saved before the quit is handled
@@ -300,12 +422,13 @@ export const useDeckStore = create((set, get) => ({
 
   // ---- Shared trigger logic: send keys + pressed/error feedback ----
   // `keys`/`holdMs` override the widget's combo (button long press)
-  _sendKeys: async (widget, keys = widget.keys, holdMs) => {
-    // on foot (telemetry): ship controls send nothing, see isLockedOnFoot
+  // `target`: the state a toggle should get, picks its on/off trigger
+  _sendKeys: async (widget, keys = widget.keys, holdMs, target) => {
+    // on foot or no telemetry: ship controls send nothing, see isLockedOnFoot
     if (isLockedOnFoot(get(), widget)) {
       set({
         errorId: widget.id,
-        gameStatus: { message: "ON FOOT - SHIP CONTROLS LOCKED", time: new Date().toLocaleTimeString() },
+        gameStatus: { message: `${telemetryProblemOf(get()) ? "NO TELEMETRY" : "ON FOOT"} - SHIP CONTROLS LOCKED`, time: new Date().toLocaleTimeString() },
       });
       setTimeout(() => {
         if (get().errorId === widget.id) set({ errorId: null });
@@ -314,7 +437,11 @@ export const useDeckStore = create((set, get) => ({
     }
     set({ pressedId: widget.id, errorId: null });
 
-    const result = await window.scDeck.sendHotkey(keys, holdMs);
+    // a long press is a different function: always keys
+    const action = holdMs === undefined ? triggerFor(widget, target) : null;
+    const result = action
+      ? await window.scDeck.triggerAction(action, keys ?? null) // null: "actionOnly"
+      : await window.scDeck.sendHotkey(keys, holdMs);
 
     if (!result.ok) {
       console.error("Hotkey error:", result.error);
@@ -388,23 +515,43 @@ export const useDeckStore = create((set, get) => ({
     await get()._sendKeys(widget, keys, holdMs);
   },
 
+  // Quantum drive: only a tap that does something in the current phase goes
+  // to the game, a mistap just shows why nothing happens
+  triggerQuantum: async (widget) => {
+    const { phase } = quantumOf(get().telemetry);
+    if (canEngage(phase) || isLockedOnFoot(get(), widget)) {
+      await get()._sendKeys(widget);
+      return;
+    }
+    set({
+      errorId: widget.id,
+      gameStatus: {
+        message: `${widget.label}: ${phase === "unknown" ? "NO DATA FROM THE GAME" : `NOT READY (${phase.toUpperCase()})`}`,
+        time: new Date().toLocaleTimeString(),
+      },
+    });
+    setTimeout(() => {
+      if (get().errorId === widget.id) set({ errorId: null });
+    }, 500);
+  },
+
   // Toggle: state only flips on successful dispatch, so the UI and the
   // (assumed) game state don't drift apart when key dispatch fails.
   // With a live telemetry value the expected state shows at once (pending)
   // and is confirmed or reverted by the game, see src/telemetryBinding.js.
   triggerToggle: async (widget) => {
     // indicator (telemetry, no keys - v2.22): shows the game state only
-    if (!widget.keys) {
+    if (isIndicator(widget)) {
       set({ gameStatus: { message: `${widget.label}: DISPLAY ONLY (SET IN THE GAME)`, time: new Date().toLocaleTimeString() } });
       return;
     }
     const masterOn = !widget.requires || displayedValue(get(), widget.requires);
     const expected = !displayedValue(get(), widget.id);
-    const ok = await get()._sendKeys(widget);
+    const ok = await get()._sendKeys(widget, undefined, undefined, !isDisplayedOn(get(), widget));
     // an "onFoot" toggle bound to ship state: on foot the key does not reach
     // the ship, so its (assumed) ship state must not change either
-    if (ok && widget.telemetry && inputsBlockedBySeat(get().telemetry)) return;
-    if (ok && masterOn && widget.id in get().liveToggles) {
+    if (ok && widget.telemetry && inputsBlockedBySeat(get().telemetry, get().seatState?.phase)) return;
+    if (ok && masterOn && Object.hasOwn(get().liveToggles, widget.id)) {
       set((state) => ({ pendingToggles: { ...state.pendingToggles, [widget.id]: expected } }));
       setTimeout(() => {
         const { pendingToggles } = get();
@@ -486,8 +633,8 @@ export const useDeckStore = create((set, get) => ({
   // A live (telemetry) toggle needs no correction: only report its state.
   correctToggle: (widget) =>
     set((state) => {
-      if (!widget.keys) return {}; // indicator: nothing to correct
-      if (widget.id in state.liveToggles) {
+      if (isIndicator(widget)) return {}; // indicator: nothing to correct
+      if (Object.hasOwn(state.liveToggles, widget.id)) {
         return {
           gameStatus: {
             message: `LIVE: ${widget.label} IS ${isDisplayedOn(state, widget) ? "ON" : "OFF"} (TELEMETRY)`,
@@ -524,6 +671,30 @@ function flushDeckState() {
   );
 }
 
+// ---- Warning bar: telemetry missing (docs/adr/0022) ----
+// Locking and dimming act at once, the bar waits (noticeDelayOf) so a short
+// reconnect does not flash it. A changed reason does not restart the wait.
+let noticeTimer = null;
+
+function updateNotice(now = false) {
+  const state = useDeckStore.getState();
+  if (!state.ready) return; // app start: the real status is not known yet
+  const problem = telemetryProblemOf(state);
+  if (problem && !now && !state.telemetryNotice && noticeDelayOf(problem) > 0) {
+    noticeTimer ??= setTimeout(() => updateNotice(true), noticeDelayOf(problem));
+    return;
+  }
+  clearTimeout(noticeTimer);
+  noticeTimer = null;
+  if (problem !== state.telemetryNotice) useDeckStore.setState({ telemetryNotice: problem });
+}
+
+useDeckStore.subscribe((state, prev) => {
+  if (state.telemetryState !== prev.telemetryState || state.telemetry !== prev.telemetry || state.ready !== prev.ready) {
+    updateNotice();
+  }
+});
+
 // ---- Telemetry beats the assumed state ----
 // Whenever the assumed states change (Game.log reset, physical input, deck
 // tap, config reload) or new live values arrive, the live values are written
@@ -540,7 +711,8 @@ useDeckStore.subscribe((state, prev) => {
     state.gamelogCursor !== prev.gamelogCursor ||
     state.toggleStates !== prev.toggleStates ||
     state.vehicleMemory !== prev.vehicleMemory ||
-    state.currentVehicleId !== prev.currentVehicleId;
+    state.currentVehicleId !== prev.currentVehicleId ||
+    state.seatVehicle !== prev.seatVehicle;
   if (!changed || !state.ready || !state.gamelogCursor) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flushDeckState, SAVE_DEBOUNCE_MS);

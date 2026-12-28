@@ -1,9 +1,11 @@
 """Tests the config hot-reload path in the renderer:
 config-changed event -> UI loads the new config, keeps page + toggle state."""
-import json, http.server, threading, functools, os
+import json, http.server, threading, functools, os, sys
 
 os.chdir(os.path.join(os.path.dirname(__file__), ".."))
 from playwright.sync_api import sync_playwright
+sys.dont_write_bytecode = True
+from telemetry_bridge import telemetry_js
 
 handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory="dist")
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8125), handler)
@@ -29,6 +31,7 @@ with sync_playwright() as p:
         getConfig: async () => ({{ ok: true, path: "/mock", config: window.__configs[window.__configIdx], warnings: [] }}),
         sendHotkey: async (k) => ({{ ok: true }}),
         quitApp: async () => {{}},
+        {telemetry_js()},
         onConfigChanged: (cb) => {{ window.__listeners.push(cb); return () => {{}}; }}
       }};
     """)

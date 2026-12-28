@@ -1,14 +1,9 @@
-// Mini test suite without a framework: node test/configValidation.test.js
+// Unit tests: node --test test/configValidation.test.js
+const { test } = require("node:test");
 const assert = require("assert");
 const { validateConfig } = require("../configValidation");
 const { SCANCODE_KEY_NAMES: Key } = require("../scancodeSender");
 const fs = require("fs");
-
-let passed = 0;
-function test(name, fn) {
-  try { fn(); passed++; console.log("  ✓", name); }
-  catch (e) { console.error("  ✗", name, "\n   ", e.message); process.exitCode = 1; }
-}
 
 const widget = (over = {}) => ({ type: "button", id: "w1", label: "W", keys: ["N"], ...over });
 const wrap = (widgets) => ({ pages: [{ id: "p", title: "P", panels: [{ id: "pl", title: "PL", widgets }] }] });
@@ -126,8 +121,8 @@ test("hold: rejected on toggles, bad keys/holdMs/label detected", () => {
 
 test("input section: booleans only", () => {
   const cfg = (input) => ({ ...wrap([widget()]), input });
-  assert.deepStrictEqual(validateConfig(cfg({ keyboard: true, joystick: false, debug: true }), Key).errors, []);
-  assert.ok(validateConfig(cfg({ keyboard: "yes" }), Key).errors.some((e) => e.includes("input.keyboard")));
+  assert.deepStrictEqual(validateConfig(cfg({ joystick: false }), Key).errors, []);
+  assert.ok(validateConfig(cfg({ joystick: "yes" }), Key).errors.some((e) => e.includes("input.joystick")));
   assert.ok(validateConfig(cfg([]), Key).errors.some((e) => e.includes('"input" must be an object')));
 });
 
@@ -260,4 +255,38 @@ test("widget telemetry binding: toggles only, path or { path, on }", () => {
   assert.ok(errs(widget({ telemetry: "vehicle.state.power.weapons" })).some((e) => e.includes("only supported on toggles")));
 });
 
-console.log(`\n${passed} tests passed`);
+const namesPanel = (e) => e.includes("door-box") || e.includes("DOOR BOX");
+const spreadErrors = (over) => {
+  const cfg = wrap([widget()]);
+  Object.assign(cfg.pages[0].panels[0], { id: "door-box", title: "DOOR BOX" }, over);
+  return validateConfig(cfg, Key).errors;
+};
+
+test("panel spread: true and false are valid with columns, also with the default columns", () => {
+  assert.deepStrictEqual(spreadErrors({ spread: true, columns: 2 }), []);
+  assert.deepStrictEqual(spreadErrors({ spread: false, columns: 2 }), []);
+  assert.deepStrictEqual(spreadErrors({ spread: true }), []);
+  assert.deepStrictEqual(spreadErrors({ spread: true, columns: 2, gap: 4 }), []);
+});
+
+test("panel spread: anything but true/false is an error that names the panel", () => {
+  for (const spread of ["true", "yes", 1, 0, null, {}, []]) {
+    const errors = spreadErrors({ spread, columns: 2 });
+    assert.ok(
+      errors.some((e) => e.includes('"spread" must be true or false.') && namesPanel(e)),
+      `${JSON.stringify(spread)}: ${JSON.stringify(errors)}`,
+    );
+  }
+});
+
+test("panel spread: true together with rows is an error that names the panel", () => {
+  const errors = spreadErrors({ spread: true, rows: 3 });
+  assert.ok(
+    errors.some((e) => e.includes('"spread" only applies to panels with "columns".') && namesPanel(e)),
+    JSON.stringify(errors),
+  );
+});
+
+test("panel spread: false together with rows is valid", () => {
+  assert.deepStrictEqual(spreadErrors({ spread: false, rows: 3 }), []);
+});

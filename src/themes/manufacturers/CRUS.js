@@ -76,6 +76,10 @@ export default {
     glow: false,
   },
 
+  gauge: { radius: 10, height: 18, fill: "cyan", track: "surface", border: "blue" },
+  quantum: { ready: "yellow", travel: "cyan" },
+  segment: { accent: "yellow" },
+
   art: {
     background: "radial-gradient(ellipse at 80% 0%, rgba(74, 168, 255, 0.12), transparent 60%)",
   },

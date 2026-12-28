@@ -74,6 +74,11 @@ export default {
     glow: false,
   },
 
+  // power bars of the Gladius: teal blocks, yellow = selected
+  gauge: { style: "segments", segment: 10, gap: 3, radius: 2, fill: "paleBlue", track: "surfaceStrong" },
+  quantum: { travel: "paleBlue" },
+  segment: { accent: "yellow" },
+
   art: {
     background: "linear-gradient(180deg, rgba(95, 208, 220, 0.04), rgba(0, 0, 0, 0.2))",
   },

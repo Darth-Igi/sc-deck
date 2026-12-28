@@ -5,12 +5,19 @@ import ButtonWidget from "./ButtonWidget";
 import ToggleWidget from "./ToggleWidget";
 import CycleWidget from "./CycleWidget";
 import BoostWidget from "./BoostWidget";
+import GaugeWidget from "./GaugeWidget";
+import ShieldWidget from "./ShieldWidget";
+import QuantumWidget from "./QuantumWidget";
+import SegmentToggle from "./SegmentToggle";
 
 const WIDGETS = {
   button: ButtonWidget,
   toggle: ToggleWidget,
   cycle: CycleWidget,
   boost: BoostWidget,
+  gauge: GaugeWidget,
+  shield: ShieldWidget,
+  quantum: QuantumWidget,
 };
 
 // Grouped panel with cyan border and title, like SAFETIES /
@@ -168,12 +175,13 @@ export default function Panel({ panel }) {
                 gridTemplateColumns: `repeat(${panel.columns || 3}, 1fr)`,
                 // "gap" (v2.23): wider spacing against mistaps (countermeasures)
                 gap: panel.gap ?? 2,
-                alignContent: "start",
+                // "spread" (v2.24): rows share the free height, "gap" is the minimum
+                alignContent: panel.spread ? "space-between" : "start",
               }),
         }}
       >
         {panel.widgets.map((widget) => {
-          const Widget = WIDGETS[widget.type];
+          const Widget = widget.type === "toggle" && widget.segments ? SegmentToggle : WIDGETS[widget.type];
           if (!Widget) {
             console.warn(`Unknown widget type: ${widget.type}`);
             return null;

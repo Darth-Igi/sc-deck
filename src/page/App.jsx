@@ -6,6 +6,7 @@ import Panel from "./../component/Panel";
 import PageNav from "./../component/PageNav";
 import StatusBar from "./../component/StatusBar";
 import AnnunciatorBar from "./../component/AnnunciatorBar";
+import TelemetryNotice from "./../component/TelemetryNotice";
 import { startJoystickPolling } from "../joystick";
 
 // Columns a panel occupies: column-flow panels ("rows") get one column per
@@ -33,6 +34,9 @@ export default function App() {
   const loadConfig = useDeckStore((s) => s.loadConfig);
   const init = useDeckStore((s) => s.init);
   const quit = useDeckStore((s) => s.quit);
+  const openSettings = useDeckStore((s) => s.openSettings);
+  const autoPageGuard = useDeckStore((s) => s.autoPageGuard);
+  const noticeShown = useDeckStore((s) => s.telemetryNotice !== null);
   const ship = useShipTheme();
   const hud = ship.colors;
 
@@ -72,7 +76,7 @@ export default function App() {
   }, [handleTelemetryEvent]);
 
   useEffect(() => {
-    // Physical keyboard (main process hook, config.input.keyboard)
+    // SC bindings for the joystick buttons (actionmaps.xml, main process)
     if (window.scDeck.onInputEvent) {
       return window.scDeck.onInputEvent((event) => handleInputEvent(event));
     }
@@ -137,6 +141,16 @@ export default function App() {
             RELOAD
           </Box>
           <Box
+            onPointerDown={openSettings}
+            sx={{
+              border: `1px solid ${hud.line}`, borderRadius: "8px",
+              color: hud.line, px: 3, py: 1, cursor: "pointer",
+              fontWeight: 700, letterSpacing: "0.1em",
+            }}
+          >
+            SETTINGS
+          </Box>
+          <Box
             onPointerDown={quit}
             sx={{
               border: `1px solid ${hud.danger}`, borderRadius: "8px",
@@ -173,12 +187,14 @@ export default function App() {
       }}
     >
       <PageNav />
-      <AnnunciatorBar />
+      {/* one slot: the panels below must not remount (held BOOST) */}
+      {noticeShown ? <TelemetryNotice /> : <AnnunciatorBar />}
 
       {/* Weight column widths by column count (minimum 1) or "weight" */}
       <Box
         sx={{
           flex: 1,
+          pointerEvents: autoPageGuard ? "none" : "auto",
           display: "grid",
           gridTemplateColumns: columns
             .map((col) => `${Math.max(...col.map(panelColumns))}fr`)

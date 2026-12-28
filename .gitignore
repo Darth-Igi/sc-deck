@@ -1,9 +1,14 @@
 node_modules/
 dist/
-release/
-.idea/workspace.xml
+/release/
+/.idea/
 /design-examples/
 /Game.log
 /src/themes/assets/
+/src/ships/assets/
+*.glb
+/docs/input/
 /actionmaps.xml
 /recordings/
+/.claude/settings.local.json
+/config.json.backup-*
