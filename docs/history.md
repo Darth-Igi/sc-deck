@@ -158,6 +158,10 @@ Kurzfassung der Arbeitssitzungen, chronologisch. Versionen im Überblick: `CHANG
 33. **Sicherheit und SC 5.0** (2026-12-20): Funde der Baseline behoben, Tastatur-Hook entfernt,
     Einstellungsfenster, Passphrase und Aktionsliste der Telemetrie 5.0, persönliche Daten aus dem Repo.
 
+34. **v2.24.0** (2026-12-28): Schiffsansicht, Sperre ohne Telemetrie, Seite SHIP / FLIGHT, Panel-Option `spread`,
+    DOORS OPENED live. Nach Spieltests entfernt: ALARM, SIL, PROX, STABILITY, DOORS LOCKED.
+    669 Unit-Tests + 12 UI-Suiten grün.
+
 ## Praxistests ohne eigenen Eintrag
 
 - Praxistest v2.22 (Nutzer, 2026-12-03): F4 synchron ✓, Indikatoren ✓,

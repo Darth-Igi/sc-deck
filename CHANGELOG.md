@@ -4,6 +4,7 @@ Eine Zeile pro Version, neueste zuerst. Hintergründe: `docs/history.md`.
 
 | Version | Datum | Inhalt |
 | --- | --- | --- |
+| 2.24.0 | 2026-12-28 | SC 5.0: Telemetrie mit Passphrase, Spielaktionen statt Tasten, Sperre ohne Telemetrie; Schiffsansicht mit Schilden und Rumpf, Quantum-Ablauf, automatischer Seitenwechsel, Einstellungsfenster; SHIP und FLIGHT auf einer Seite, DOORS OPENED live; Electron 45, Sicherheitsfixes |
 | 2.23.0 | 2026-12-03 | Boost-Widget, Gegenmaßnahmen mit Bestand, Panel-Stapeln und Gewichte; HUD-Widget entfernt |
 | 2.22 | 2026-11-29 | Warnlampen-Reihe, Indikatoren RADAR/COOLER/LIFE SUP, HUD-Cycle synchron mit F4/Stick |
 | 2.21 | 2026-11-29 | Cycle-Widget, UI-Suiten auf feste Fixture-Config umgestellt (kein eigener Commit, in 2.22 enthalten) |

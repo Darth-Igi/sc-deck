@@ -5,8 +5,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 ## Stand (2026-12-28)
 
-- App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), alles lokal
-  committet, nicht gepusht. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
+- App: v2.24.0 auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), alles lokal, nicht gepusht.
 - **2026-12-23, im Spiel bestätigt:** Fallback ohne Telemetrie entfernt (docs/adr/0022): keine Ersatztasten, Schiff nur
   aus dem Sitz, ohne Telemetrie gesperrt, Warnbalken. Security-Review: drei niedrige Funde, als Grenzen in
   `docs/known-limitations.md`.
@@ -28,22 +27,19 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
     Schildanzeige bei Treffern, kein grundloser Warnbalken
   - entfernt: ALARM, SIL, PROX-Button, STABILITY (ohne Wirkung; die Warnlampe PROX bleibt)
 - 2026-12-28: 178 Schiffsumrisse aus vorhandenen GLB-Modellen erzeugt, nur lokal in `src/ships/assets/`. Alle Schiffe aus den
-  Spiel-Logs sind abgedeckt, in Übersichtsbildern geprüft, im Deck noch nicht. Der Renderer wächst damit von 0,4 auf 5,5 MB.
+  Spiel-Logs sind abgedeckt. Der Renderer wächst damit von 0,4 auf 5,5 MB.
 - 2026-12-28: SHIP und FLIGHT / IFCS zu einer Seite SHIP / FLIGHT vereint, doppelte Headlights (LIGHTS) entfernt, SELF DESTRUCT
-  auf COMMS / SYSTEM. Passt in allen Looks der Suite `status`, im Drake-Look mit 3 px Luft; auf dem Deck ungetestet.
+  auf COMMS / SYSTEM. Größe, Startzeit und die getesteten Schiffsumrisse auf dem Deck vom Nutzer bestätigt.
 - 2026-12-28: Panel-Option `spread` (mehr Abstand bei COUNTERMEASURES und LANDING), DOORS OPENED an die Telemetrie
-  gebunden, im Spiel bestätigt. DOORS LOCKED bleibt vermutet, das Feld ändert sich nicht (`docs/telemetry.md`, Türen).
-- Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
-  Definition of Done). Seitdem nur Config-Tests und die UI-Suiten `status`, `shipOutline`, `combat` (grün, 2026-12-28).
+  gebunden, im Spiel bestätigt. DOORS LOCKED entfernt: ohne Wirkung, wartet auf einen SC-Patch (`docs/backlog.md`).
+- Zuletzt grün: volle Prüfung am 2026-12-28 mit 669 Unit-Tests und 12 UI-Suiten; Security-Review ohne Release-Blocker.
+  Danach nur DOORS LOCKED entfernt, betroffene Tests wiederholt.
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. ToDos des Nutzers
 
-- [ ] `npm run dev` neu starten und die Seite SHIP / FLIGHT ausprobieren: Alles gut zu treffen?
-- [ ] Schiffsumrisse im Schild-Widget (M80 bisher sehr gut, 2026-12-28), weitere Schiffe: Linien lesbar oder zu
-  unruhig? Startet das Deck langsamer?
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
-- [ ] DOORS LOCKED bei geschlossenen Türen antippen: Lassen sie sich danach von Hand noch öffnen? Wenn ja, wirkt die Aktion nicht.
+- [ ] v2.24.0 veröffentlichen, Schritt für Schritt nach der Anleitung außerhalb des Repos (`sc-deck-github/ANLEITUNG.md`).
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
 Später:
@@ -51,22 +47,18 @@ Später:
   „erste Seite = vorne“ sind belegt (`docs/telemetry.md`), die Reihenfolge der übrigen drei nicht.
 - [ ] `npm run dist` und die gepackte App: Die alte Config wird als `config.json.backup-…` gesichert.
 
-Offene Fragen:
-- [ ] Version 2.24.0 freigeben (Skill `release`, `CHANGELOG.md` hat noch keinen Eintrag).
-
 ## 2. Nächste Aufgaben für den Agenten
 
 - [ ] **Einstieg:** Nutzer nach den Ergebnissen aus Abschnitt 1 fragen, dann:
   - Precision Mode: nur bauen, wenn die neue Aktionsliste in `recordings/` eine Aktion enthält (`docs/telemetry.md`).
-  - Umrisse zu unruhig oder Start zu langsam → alle mit weniger Linien neu erzeugen (`--lines`, `docs/ship-themes.md`).
-- [ ] Danach Version 2.24.0 vorbereiten, sobald der Nutzer sie freigibt.
 - [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
-- [ ] Bereinigung der Git-History vorbereiten: Spielername, Installationspfad und „client node“-ID stehen in
-  alten, öffentlichen Commits. Vorher ein Backup anlegen; die Ersetzungsliste bleibt außerhalb des Repos.
+- [ ] Dev-Pakete aktualisieren: Vite (Major-Sprung, Dev-Server-Lücken), dazu `shell-quote` und `cross-spawn`; Stand S13 in
+  `docs/security-review-2026-12.md`.
 
 ## 3. Veröffentlichen, in dieser Reihenfolge
 
-1. Bereinigte History per Force-Push (nur der Nutzer), **bevor** der neue Stand gepusht wird.
+1. History bereinigen, GitHub-Repo löschen und neu anlegen (nur der Nutzer, Anleitung siehe Abschnitt 1), **bevor** der neue
+   Stand gepusht wird. Ein Force-Push reicht nicht, weil Pull Request #1 die alten Commits festhält.
 2. Neuen Stand pushen (Nutzer), dann alle vier CI-Jobs prüfen (Agent). Der Job `audit` lief noch nie in der CI.
 3. Pull Request nach `main`, Merge nur nach ausdrücklichem OK.
 4. Branch-Schutz für `main` mit den Pflicht-Checks `unit`, `ui`, `windows-build` (Nutzer).

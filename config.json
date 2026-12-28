@@ -339,6 +339,24 @@
             },
             {
               "type": "toggle",
+              "id": "vtol",
+              "label": "VTOL",
+              "actionOnly": true,
+              "trigger": {
+                "on": "v_vtol_on",
+                "off": "v_vtol_off"
+              },
+              "initial": false,
+              "telemetry": {
+                "path": "vehicle.state.flight.state.vtol",
+                "on": [
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED",
+                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"
+                ]
+              }
+            },
+            {
+              "type": "toggle",
               "id": "dr-open",
               "label": "DOORS OPENED",
               "keys": [
@@ -368,38 +386,6 @@
               },
               "initial": false,
               "telemetry": "vehicle.state.lights_enabled"
-            },
-            {
-              "type": "toggle",
-              "id": "vtol",
-              "label": "VTOL",
-              "actionOnly": true,
-              "trigger": {
-                "on": "v_vtol_on",
-                "off": "v_vtol_off"
-              },
-              "initial": false,
-              "telemetry": {
-                "path": "vehicle.state.flight.state.vtol",
-                "on": [
-                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYED",
-                  "VEHICLE_COMPONENT_DEPLOYMENT_STATE_DEPLOYING"
-                ]
-              }
-            },
-            {
-              "type": "toggle",
-              "id": "dr-lock",
-              "label": "DOORS LOCKED",
-              "keys": [
-                "RightControl",
-                "D"
-              ],
-              "trigger": {
-                "on": "v_lock_all_doors",
-                "off": "v_unlock_all_doors"
-              },
-              "initial": true
             },
             {
               "type": "toggle",

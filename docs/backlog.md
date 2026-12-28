@@ -5,6 +5,9 @@ Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handove
 ## Warten auf einen SC-Patch
 
 - **Raketen:** sobald ein Patch Modus oder Bestand liefert. Bei jedem Patch `schema.txt` prüfen.
+- **DOORS LOCKED:** Button am 2026-12-28 entfernt. `v_lock_all_doors`/`v_unlock_all_doors` wirken im Spiel nicht, auch nicht
+  über das Stream Deck, und `doors.lock_state` ändert sich nicht. Bei jedem Patch neu prüfen; wirkt die Aktion, den
+  Toggle wieder ins Panel SHIP aufnehmen (Aktion je Zustand, Bindung an `doors.lock_state`, siehe `docs/telemetry.md`).
 - **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007).
 
 ## Sicherheit

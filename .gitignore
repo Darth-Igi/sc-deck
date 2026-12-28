@@ -11,3 +11,4 @@ dist/
 /actionmaps.xml
 /recordings/
 /.claude/settings.local.json
+/config.json.backup-*

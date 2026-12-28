@@ -294,7 +294,7 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 
 | Widgets | Weg |
 | --- | --- |
-| POWER, WPN, THR, SHLD, DOORS ×2, HEADLIGHTS, LIGHT AMP, G-SF, GEAR | Aktion je Zustand (an/aus) |
+| POWER, WPN, THR, SHLD, DOORS OPENED, HEADLIGHTS, LIGHT AMP, G-SF, GEAR | Aktion je Zustand (an/aus) |
 | CPL | Umschalt-Aktion `v_ifcs_vector_decoupling_toggle` (wie das StarDeck-Plugin von CIG), im Spiel ungetestet |
 | ESP | wieder Taste: `v_ifcs_toggle_esp` meldet OK, schaltet aber nicht. Die Taste wirkt nur, wenn sie im Spiel belegt ist |
 | VTOL, GRAV COMP, WIND COMP, SPD LIMIT, GIMBAL LOCK, MASTER MODE, QUANTUM, REQUEST LANDING, REQUEST CARGO LANDING, Seite MINING / SALVAGE / SCAN | nur Aktion, ohne `keys` (docs/adr/0017) |
@@ -345,9 +345,9 @@ In allen 5.0-Mitschnitten sind beide im Sitz gesetzt und flackern nicht. Fehlt d
 - Belegt: `open_state` wechselt (Wolf, A1 Spirit, Constellation, M80, Sabre), oft OPENED→CLOSED kurz nach dem Hinsetzen.
 - DOORS OPENED ist gebunden. Spieltest 2026-12-28 (Starlancer TAC, Mitschnitt `2026-12-28-19-51-36`, ab 23:05): Das Feld
   wechselte dreimal und hielt den Wert.
-- DOORS LOCKED bleibt vermutet: Im selben Test änderte sich `lock_state` nicht (UNLOCKED), der gebundene Schalter sprang
-  zurück und hätte nur noch verriegeln können. Ob die Türen trotzdem verriegelten, ist offen; eine Tür war dabei als
-  OPENED gemeldet. LOCKED kam bisher nur einmal vor (Sabre, beim Hinsetzen).
+- DOORS LOCKED ist entfernt (2026-12-28): `lock_state` blieb auch bei geschlossenen Türen auf UNLOCKED (Mitschnitt
+  `2026-12-28-22-10-20`), die Türen gingen trotz `v_lock_all_doors` auf, auch über das Stream Deck. LOCKED kam bisher
+  nur einmal vor (Sabre, beim Hinsetzen). Wiederaufnahme: `docs/backlog.md`.
 - Offen: ob OPENED eine, alle oder eine bestimmte Tür meint.
 
 ## Schiffsstatus und Quantum (2026-12-20)
