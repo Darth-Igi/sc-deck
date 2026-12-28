@@ -399,11 +399,7 @@
                 "on": "v_lock_all_doors",
                 "off": "v_unlock_all_doors"
               },
-              "initial": true,
-              "telemetry": {
-                "path": "vehicle.state.doors.lock_state",
-                "on": "DOOR_LOCK_STATE_LOCKED"
-              }
+              "initial": true
             },
             {
               "type": "toggle",

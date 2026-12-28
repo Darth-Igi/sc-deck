@@ -31,8 +31,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   Spiel-Logs sind abgedeckt, in Übersichtsbildern geprüft, im Deck noch nicht. Der Renderer wächst damit von 0,4 auf 5,5 MB.
 - 2026-12-28: SHIP und FLIGHT / IFCS zu einer Seite SHIP / FLIGHT vereint, doppelte Headlights (LIGHTS) entfernt, SELF DESTRUCT
   auf COMMS / SYSTEM. Passt in allen Looks der Suite `status`, im Drake-Look mit 3 px Luft; auf dem Deck ungetestet.
-- 2026-12-28: Panel-Option `spread` (mehr Abstand bei COUNTERMEASURES und LANDING), beide DOORS-Toggles an die Telemetrie
-  gebunden (`docs/telemetry.md`, Türen). Geprüft: Tests der geänderten Module, im Spiel ungetestet.
+- 2026-12-28: Panel-Option `spread` (mehr Abstand bei COUNTERMEASURES und LANDING), DOORS OPENED an die Telemetrie
+  gebunden, im Spiel bestätigt. DOORS LOCKED bleibt vermutet, das Feld ändert sich nicht (`docs/telemetry.md`, Türen).
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
   Definition of Done). Seitdem nur Config-Tests und die UI-Suiten `status`, `shipOutline`, `combat` (grün, 2026-12-28).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
@@ -43,8 +43,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - [ ] Schiffsumrisse im Schild-Widget (M80 bisher sehr gut, 2026-12-28), weitere Schiffe: Linien lesbar oder zu
   unruhig? Startet das Deck langsamer?
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
-- [ ] DOORS OPENED und DOORS LOCKED im Sitz je zweimal schalten, Mitschnitt mit den Marken `doors open` und `doors lock`:
-  Bleiben die Schalter umgeschaltet? Springt LOCKED zurück → Bindung von LOCKED wieder entfernen.
+- [ ] DOORS LOCKED bei geschlossenen Türen antippen: Lassen sie sich danach von Hand noch öffnen? Wenn ja, wirkt die Aktion nicht.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
 Später:
