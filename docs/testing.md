@@ -49,10 +49,10 @@ test/
 │   │                         Theme-Hersteller
 │   └── actionmaps-2026-10.xml  NEU v2.16: echte actionmaps.xml des
 │                             Nutzers (3 VKB-Geräte, keine Personendaten)
-├── actionmaps.test.js        8 Unit-Tests (v2.16): Parser, Geräte-GUID,
-│                             Defaults/Rebind/Unbind, Tastennamen
-├── inputActions.test.mjs     11 Unit-Tests (v2.16): Matcher (exakte
-│                             Modifier, Joystick per GUID), Flight Ready,
+├── actionmaps.test.js        6 Unit-Tests (v2.16): Parser, Geräte-GUID,
+│                             Joystick-Buttons, Tastatur ignoriert
+├── inputActions.test.mjs     9 Unit-Tests (v2.16): Matcher
+│                             (Joystick per GUID), Flight Ready,
 │                             Master-Power
 ├── input.test.mjs            3 Unit-Tests: Gamepad-ID, Button-Diff
 ├── telemetryAuth.test.js     20 Unit-Tests: Passphrase, Aktionsliste, Proxy,

@@ -512,7 +512,7 @@ function sendInputEvent(payload) {
 // ---- SC bindings (actionmaps.xml) for the actions the config tracks ----
 // The game rewrites actionmaps.xml when keybindings change (menu, exit), so
 // the file is polled: fs.watchFile also copes with a file that does not
-// exist yet. Missing file = SC keyboard defaults only (actionmaps.js).
+// exist yet. Missing file = no bindings.
 let inputBindings = null;  // last payload, for get-input-bindings
 let watchedActionmaps = null;
 

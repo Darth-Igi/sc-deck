@@ -1,60 +1,28 @@
-// Pure logic (Phase C): physical inputs -> SC actions -> toggle states.
+// Pure logic (Phase C): joystick buttons -> SC actions -> toggle states.
 // Kept free of Zustand/React so it can be unit-tested with plain Node
 // (test/inputActions.test.mjs).
 //
 // Bindings come from the main process (actionmaps.js):
-//   { [action]: [{ kind: "kb", keys }, { kind: "js", product, vendor, button }] }
+//   { [action]: [{ product, vendor, button }] }
 // An action affects the deck in two ways:
 // - toggle widgets with that "action" flip (the game toggles too)
 // - config "effects" set toggles to fixed values (v_flightready -> power on)
 // Toggles with "requires" only count while their master toggle is on.
 // Both apply to physical input AND to deck taps of a widget with "action".
 
-const MODIFIERS = new Set([
-  "LeftAlt", "RightAlt", "LeftControl", "RightControl", "LeftShift", "RightShift",
-]);
-
 /**
- * Stateful matcher, one per bindings set. Fires on the press (down) of an
- * input; keyboard combos match only with EXACTLY their modifiers held, so
- * LeftAlt+P does not count as P (SC does not fire the plain bind either).
+ * Matcher for one bindings set. Fires on the press (down) of a button.
  * @returns {(event) => string[]} actions triggered by the event
  */
 export function createActionMatcher(bindings) {
-  const held = new Set();
   const entries = Object.entries(bindings || {});
   return function match(event) {
-    if (event.source === "keyboard") {
-      if (!event.down) {
-        held.delete(event.key);
-        return [];
-      }
-      held.add(event.key);
-      const mods = [...held].filter((k) => MODIFIERS.has(k) && k !== event.key);
-      return entries
-        .filter(([, list]) =>
-          list.some((b) => {
-            if (b.kind !== "kb" || b.keys[b.keys.length - 1] !== event.key) return false;
-            const need = b.keys.slice(0, -1);
-            return need.length === mods.length && need.every((k) => mods.includes(k));
-          })
-        )
-        .map(([action]) => action);
-    }
-    if (event.source === "joystick" && event.down && event.product) {
-      return entries
-        .filter(([, list]) =>
-          list.some(
-            (b) =>
-              b.kind === "js" &&
-              b.button === event.button &&
-              b.product === event.product &&
-              b.vendor === event.vendor
-          )
-        )
-        .map(([action]) => action);
-    }
-    return [];
+    if (event.source !== "joystick" || !event.down || !event.product) return [];
+    return entries
+      .filter(([, list]) =>
+        list.some((b) => b.button === event.button && b.product === event.product && b.vendor === event.vendor)
+      )
+      .map(([action]) => action);
   };
 }
 

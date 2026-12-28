@@ -17,10 +17,9 @@
   zu Fuß ist das Deck gesperrt, also `["1ST", "3RD"]`. Das Spiel behält
   die Ansicht beim Aufstehen → kein Reset beim Hinsetzen.
   **Nach dem Praxistest (v2.22):**
-  - `"action": "v_view_cycle_fwd"` – F4 auf der Tastatur **und**
-    Stick-Button 16 (laut `actionmaps.xml` des Nutzers) schalten das Deck
-    mit (`applyActions` steppt Cycles; Tastatur-Default F4 in
-    `DEFAULT_KEYBOARD_BINDINGS`). Deck-Tap steppt genau einmal.
+  - `"action": "v_view_cycle_fwd"` – Stick-Button 16 (laut
+    `actionmaps.xml` des Nutzers) schaltet das Deck mit (`applyActions`
+    steppt Cycles). Deck-Tap steppt genau einmal.
   - `"global": true` (Toggles/Cycles): Zustand gehört dem Spieler, nicht
     dem Schiff – Schiffswechsel/Aussteigen/Zerstörung lassen ihn stehen
     (`keepGlobal` in `applyGameEvent`); Tod und Spielneustart setzen ihn

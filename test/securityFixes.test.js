@@ -38,12 +38,12 @@ test("actionmaps.xml with unfinished tags is parsed in linear time", () => {
   assert.ok(timed(() => parseActionMaps(one)) < 1000, "many rebinds in one action");
 });
 
-test("a key token named like a prototype member is not trackable", () => {
-  const parsed = parseActionMaps('<action name="v_power_toggle"><rebind input="kb1_constructor"/></action>');
-  const { bindings, warnings } = resolveBindings(parsed, ["v_power_toggle"]);
+test("an action named like a prototype member has only its own bindings", () => {
+  const parsed = parseActionMaps('<action name="v_power_toggle"><rebind input="js1_constructor"/></action>');
+  const { bindings, warnings } = resolveBindings(parsed, ["v_power_toggle", "constructor", "toString"]);
   structuredClone(bindings);
-  assert.deepStrictEqual(bindings.v_power_toggle, []);
-  assert.strictEqual(warnings.length, 1);
+  assert.deepStrictEqual(bindings, { v_power_toggle: [], constructor: [], toString: [] });
+  assert.deepStrictEqual(warnings, []);
 });
 
 test("a pattern that is slow on every line is switched off as a whole", () => {

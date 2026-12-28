@@ -43,7 +43,7 @@ _Avoid_: Fehlerleiste, Notice
 Halten eines Toggles oder Cycles, das den vermuteten Zustand ändert, ohne eine Taste zu senden.
 
 **Aktion**:
-Name einer Spielfunktion in Star Citizen, etwa `v_power_toggle`. Verbindet Widgets mit den Belegungen von Tastatur und Joystick.
+Name einer Spielfunktion in Star Citizen, etwa `v_power_toggle`. Verbindet Widgets mit den Joystick-Belegungen.
 
 **Auslöser**:
 Aktion, die ein Widget im Spiel direkt startet statt über eine Taste (Feld `trigger`). Ein Toggle kann je einen für an und aus haben.

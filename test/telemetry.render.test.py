@@ -165,16 +165,16 @@ with sync_playwright() as p:
     fire("__gl", {"type": "vehicle-changed", "vehicleId": "RSI_Aurora_Mk_II:P", "vehicleClass": "RSI_Aurora_Mk_II", "shipName": "RSI Aurora Mk II"})
     assert bg() == aurora_bg
 
-    # inputs: seated -> P counts (guessed WPN flips)
-    fire("__in", {"type": "input-bindings", "bindings": {"v_power_toggle_weapons": [{"kind": "kb", "keys": ["P"]}]}})
+    # inputs: seated -> the stick counts (guessed WPN flips)
+    fire("__in", {"type": "input-bindings", "bindings": {"v_power_toggle_weapons": [{"product": "3201", "vendor": "231d", "button": 14}]}})
     fire("__tm", {"type": "telemetry", "changes": {P + "powerplants": True}})
     before = is_on("WPN")
-    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": True})
-    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
-    assert is_on("WPN") != before, "P counts while seated"
+    fire("__in", {"type": "input", "source": "joystick", "product": "3201", "vendor": "231d", "button": 14, "down": True})
+    fire("__in", {"type": "input", "source": "joystick", "product": "3201", "vendor": "231d", "button": 14, "down": False})
+    assert is_on("WPN") != before, "the stick counts while seated"
 
     # stood up: default theme at once, although the Game.log still names the
-    # ship (docs/adr/0021); P no longer reaches a ship
+    # ship (docs/adr/0021); the stick no longer reaches a ship
     fire("__tm", {"type": "telemetry", "changes": {
         A + "locomotion": "ACTOR_LOCOMOTION_STATE_ON_FOOT", A + "crew_role": None,
         V + "name": None, V + "class_name": None, P + "powerplants": None}})
@@ -182,9 +182,9 @@ with sync_playwright() as p:
     # not seated: no ship name, not even the Game.log one (5.0 logs no exit)
     assert "SHIP:" not in bar(), ("stood up: no ship name", bar())
     before = is_on("WPN")
-    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": True})
-    fire("__in", {"type": "input", "source": "keyboard", "key": "P", "down": False})
-    assert is_on("WPN") == before, "P on foot is ignored"
+    fire("__in", {"type": "input", "source": "joystick", "product": "3201", "vendor": "231d", "button": 14, "down": True})
+    fire("__in", {"type": "input", "source": "joystick", "product": "3201", "vendor": "231d", "button": 14, "down": False})
+    assert is_on("WPN") == before, "the stick on foot is ignored"
     assert pg.get_by_text("INPUT: WPN").count() == 0
 
     assert not errors, errors

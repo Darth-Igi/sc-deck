@@ -44,7 +44,7 @@ Config:
 - **`requires`** (v2.17, Praxistest 2026-10-10): WPN/THR/SHLD haben
   `"requires": "pwr-all"`. Gespeichert wird ihr eigener Zustand, **angezeigt**
   `eigener && POWER` (`isToggleOn`, `inputActions.js`). Bei POWER aus tut
-  ihre Aktion nichts (SC ignoriert P/I/O dann – Nutzer), weder per Taste noch
+  ihre Aktion nichts (SC ignoriert P/I/O dann – Nutzer), weder am Stick noch
   per Deck-Tap; die Long-Press-Korrektur ändert den gespeicherten Zustand und
   meldet `(MASTER OFF)`. Frisch ausgeparkt: POWER aus, gespeichert WPN/SHLD
   an, THR aus → alles aus angezeigt, U bringt WPN + SHLD (laut Nutzer).
@@ -61,29 +61,25 @@ Config:
 - **Aufstehen vom Pilotensitz** sperrt Eingaben sofort: Sie zählen nur sitzend
   (docs/adr/0021, 0022).
 - **Belegungen** (`actionmaps.js`, Main): `actionmaps.xml` enthält nur
-  **geänderte** Belegungen. Tastatur-Defaults stehen deshalb in
-  `DEFAULT_KEYBOARD_BINDINGS` (U/P/I/O, `RightAlt+R`). Ein `kb1_`-Rebind
-  ersetzt den Default, ein leerer (`kb1_ `) entfernt ihn. Joystick nur aus
-  der Datei: `jsN_buttonM` → Gerät über `<options instance="N" Product="…
-  {PPPPVVVV-…}">` → Product/Vendor, gegen die Gamepad-ID gematcht (robust
-  gegen SC-Umnummerierung). Achsen, Hats, Maus und Gamepad werden ignoriert.
+  **geänderte** Belegungen. `jsN_buttonM` → Gerät über `<options instance="N"
+  Product="… {PPPPVVVV-…}">` → Product/Vendor, gegen die Gamepad-ID gematcht
+  (robust gegen SC-Umnummerierung). Tastatur, Achsen, Hats, Maus und Gamepad
+  werden ignoriert.
   Eine Aktion kann in mehreren Actionmaps stehen (`v_flightready`) → alle
   Belegungen zählen.
 - **Pfad**: `input.actionmaps` oder automatisch neben Game.log
   (`LIVE\user\client\0\Profiles\default\actionmaps.xml`, beim Nutzer
   vorhanden). `fs.watchFile` (2 s) lädt bei Änderungen neu – SC schreibt die
   Datei beim Verlassen der Keybindings bzw. Spielende. Fehlt die Datei,
-  gelten nur die Defaults.
-- **Matching** (`inputActions.js`, Renderer): feuert beim **Drücken**.
-  Der Matcher kann auch Tastatur-Events (Combos nur mit **genau** ihren Modifiern), bekommt seit
-  docs/adr/0013 aber keine mehr; nur die UI-Suiten nutzen ihn noch so. IPC: Bindings kommen als `input-event` vom Typ
+  ist nichts belegt.
+- **Matching** (`inputActions.js`, Renderer): feuert beim **Drücken**
+  eines Joystick-Buttons. IPC: Bindings kommen als `input-event` vom Typ
   `input-bindings` (Push bei Start/Config-/Dateiänderung) plus
   `getInputBindings()` beim Init, weil der Push vor dem Listener kommen kann.
 - **Nur im Sitz:** Eingaben zählen nur, wenn die Telemetrie einen Sitz meldet –
-  sonst würde P zu Fuß WPN flippen. Status: `INPUT: WPN → ON`.
+  sonst würde ein Druck zu Fuß WPN flippen. Status: `INPUT: WPN → ON`.
 - **Bekannte Grenzen:** Liegen auf einem Button eine Tap- und eine
   Hold-Aktion, löst SC die Tap-Aktion erst beim Loslassen aus – für die
   Toggle-Aktionen beim Nutzer nicht der Fall. +1/−1/RESET bleiben ohne
   Zustand. Andere Toggles (Licht, Türen …) sind nicht verdrahtet: `action`
-  ergänzen und, falls die Tastatur-Belegung nicht umgelegt ist, den Default
-  in `DEFAULT_KEYBOARD_BINDINGS` nachtragen (+ Test).
+  ergänzen.
