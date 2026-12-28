@@ -15,7 +15,8 @@ Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handove
 Stand je Fund: `docs/security-review-2026-12.md`.
 
 - **S10:** Git-Historie von Spielername, Installationspfad und „client node“-ID bereinigen (Nutzer, Force-Push).
-- **S13:** Funde in Dev-Paketen: Vite, electron-builder und `concurrently` aktualisieren.
+- **S13, Rest:** `tar`, `minimatch` und `semver` unter `electron-builder` (1 hoch, 7 mittel). Nur beim Paketbau aktiv, ein Fix kommt
+  erst mit einer neuen Version von electron-builder. Kein `npm audit fix --force`: Das stuft electron-builder auf 24 zurück.
 - **`safeStorage`:** Die synchronen Funktionen sind in Electron 45 veraltet, auf die `…Async`-Varianten umstellen.
 
 ## Features
