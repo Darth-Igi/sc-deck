@@ -3,7 +3,7 @@
 Hier stehen der aktuelle Stand, offene Punkte und die nächsten Aufgaben, höchstens 80 Zeilen.
 Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
-## Stand (2026-12-27)
+## Stand (2026-12-28)
 
 - App: v2.23.0 plus Umbau auf Branch `feat/sc5-hardening` (Basis `chore/agent-setup`), alles lokal
   committet, nicht gepusht. Version 2.24.0 ist vorgeschlagen, noch nicht angehoben.
@@ -23,31 +23,29 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   `config.json.backup-2026-12-20` (nie committen).
 - 2026-12-25: HAIL LS, ITCOM und PTT aus Config und Vorlage entfernt, REQUEST CARGO LANDING ergänzt. Geprüft: Config-Tests,
   die zwei UI-Suiten mit dieser Vorlage und das Layout im Bild.
-- 2026-12-27, im Spiel bestätigt: REQUEST LANDING, SPD LIMIT, SCM/NAV, ESP, Schildanzeige bei Treffern,
-  kein grundloser Warnbalken. Mitschnitt `recordings/2026-12-27-16-51-43` ausgewertet (`docs/telemetry.md`).
-- 2026-12-27: ALARM und SIL aus Config und Vorlage entfernt, PROX an die Telemetrie gebunden (`1924f16`).
-- 2026-12-27, zweiter Mitschnitt `recordings/2026-12-27-17-43-31` (Deck nur per Hot-Reload aktualisiert): GIMBAL LOCK
-  schaltet messbar. PROX änderte kein Feld. Zu REQUEST CARGO LANDING hat die Telemetrie kein Feld.
-- 2026-12-27, dritter Mitschnitt `recordings/2026-12-27-22-11-18`: REQUEST CARGO LANDING und ESP (Taste) vom Nutzer
-  bestätigt. PROX sprang zurück, Feld unverändert; Umschalt-Aktion ebenso wirkungslos (vierter
-  Mitschnitt `2026-12-27-22-50-24`: kein Feld ändert sich zwischen den Marken).
-- 2026-12-28: PROX-Button entfernt, auch `Ctrl+P` im Spiel wirkte nicht messbar. Die Warnlampe PROX bleibt.
-  WIND COMP und STABILITY ergänzt: WIND COMP im Spiel bestätigt, STABILITY sprang zurück, jetzt Umschalt-Aktion.
+- 2026-12-27/28, Buttons im Spiel getestet (Details und Mitschnitte: `docs/telemetry.md`):
+  - bestätigt: REQUEST LANDING, REQUEST CARGO LANDING, SPD LIMIT, SCM/NAV, ESP (Taste `Ctrl+E`), GIMBAL LOCK, WIND COMP,
+    Schildanzeige bei Treffern, kein grundloser Warnbalken
+  - entfernt: ALARM, SIL, PROX-Button (ohne Wirkung; die Warnlampe PROX bleibt)
+  - offen: STABILITY sprang mit `_on`/`_off` zurück, nutzt jetzt `v_ifcs_stability_toggle` (`98b3ed2`), ungetestet
+- 2026-12-28: 178 Schiffsumrisse aus vorhandenen GLB-Modellen erzeugt, nur lokal in `src/ships/assets/`. Alle Schiffe aus den
+  Spiel-Logs sind abgedeckt, in Übersichtsbildern geprüft, im Deck noch nicht. Der Renderer wächst damit von 0,4 auf 5,5 MB.
 - Zuletzt grün: 664 Unit-Tests, 11 UI-Suiten (2026-12-23). Volle Prüfung ab jetzt nur vor Releases (`CLAUDE.md`,
-  Definition of Done).
+  Definition of Done). Seitdem nur Config-Tests und die UI-Suiten `status`, `shipOutline`, `combat` (grün, 2026-12-28).
 - Gepusht ist nur `chore/agent-setup` bis Phase 8 (`6c9595f`). Das Repo bleibt vorerst öffentlich.
 
 ## 1. ToDos des Nutzers
 
 - [ ] Vor dem nächsten Test `npm run dev` neu starten.
-- [ ] STABILITY im Flug tippen (jetzt `v_ifcs_stability_toggle`), Mitschnitt mit Marke: Bleibt der Button umgeschaltet?
+- [ ] STABILITY im Flug aus- und einschalten, Mitschnitt mit Marke `stability`: Bleibt der Button umgeschaltet? Wenn nicht,
+  Stability im Spiel auf eine freie Taste legen und direkt drücken, Marke `stability taste`.
+- [ ] Schiffsumrisse im Schild-Widget: Linien lesbar oder zu unruhig? Startet das Deck langsamer?
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
 Später:
 - [ ] Mitschnitt mit der Constellation: Treffer von hinten, links und rechts, je eine Marke (Notiz + Enter). Vier Seiten und
   „erste Seite = vorne“ sind belegt (`docs/telemetry.md`), die Reihenfolge der übrigen drei nicht.
-- [ ] Schiffsumrisse im Deck ansehen: 178 lokale SVGs (gitignoriert, Renderer 5,5 MB). Startet es langsamer?
 - [ ] `npm run dist` und die gepackte App: Die alte Config wird als `config.json.backup-…` gesichert.
 
 Offene Fragen:
@@ -55,8 +53,10 @@ Offene Fragen:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** Mitschnitt zu STABILITY auswerten. Springt der Button wieder zurück: Taste direkt im Spiel testen,
-  sonst entfernen (wie PROX). Precision Mode nur bauen, wenn die neue Aktionsliste eine Aktion enthält.
+- [ ] **Einstieg:** Nutzer nach den Ergebnissen aus Abschnitt 1 fragen, dann:
+  - STABILITY: neuen Mitschnitt auswerten. Wirkt nur die Taste → auf Taste umstellen; wirkt nichts → entfernen (wie PROX).
+  - Precision Mode: nur bauen, wenn die neue Aktionsliste in `recordings/` eine Aktion enthält (`docs/telemetry.md`).
+  - Umrisse zu unruhig oder Start zu langsam → alle mit weniger Linien neu erzeugen (`--lines`, `docs/ship-themes.md`).
 - [ ] Türen: Im Mitschnitt `2026-12-27-22-11-18` meldet die Telemetrie erstmals OPENED→CLOSED (23:34:24). Prüfen, ob
   sich DOORS binden lässt (`docs/telemetry.md` sagt noch „nie gesetzt“).
 - [ ] Vorschlag für die Seite COMMS / SENSORS: Sie hat nur noch HAIL und SEN. Verschieben und Seite streichen?
