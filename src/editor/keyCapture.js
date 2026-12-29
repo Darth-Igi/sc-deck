@@ -37,6 +37,13 @@ export const orderCombo = (keys) => [
   ...keys.filter((k) => !MODIFIERS.includes(k)),
 ];
 
+/** Adds a key by its config name, same result as addKey. */
+export function withKey(keys, name) {
+  if (keys.includes(name)) return { keys, problem: null };
+  if (keys.length >= MAX_KEYS) return { keys, problem: "too-many" };
+  return { keys: orderCombo([...keys, name]), problem: null };
+}
+
 /**
  * Adds a pressed key to the combo captured so far. Skip repeated events.
  * @param {string[]} keys
@@ -49,7 +56,6 @@ export function addKey(keys, { code, key }) {
   if (!name) return { keys, problem: "unsupported" };
   // Windows reports AltGr as LeftControl followed by RightAlt
   const base = name === "RightAlt" && key === "AltGraph" ? keys.filter((k) => k !== "LeftControl") : keys;
-  if (base.includes(name)) return { keys: base, problem: null };
-  if (base.length >= MAX_KEYS) return { keys, problem: "too-many" };
-  return { keys: orderCombo([...base, name]), problem: null };
+  const result = withKey(base, name);
+  return result.problem ? { keys, problem: result.problem } : result;
 }

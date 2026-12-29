@@ -1,0 +1,45 @@
+// Pure: unsaved input of the editor. A draft only holds the fields the player
+// touched ({ label?, accent?, send? }), the others follow the saved widget.
+
+const sendOf = ({ trigger, fields }) => {
+  const perState = typeof trigger === "object" && trigger !== null;
+  return {
+    mode: fields.includes("trigger") && (trigger || !fields.includes("keys")) ? "action" : "keys",
+    perState,
+    trigger: perState ? "" : trigger ?? "",
+    on: perState ? trigger.on : "",
+    off: perState ? trigger.off : "",
+  };
+};
+
+/** Everything the form shows: the saved widget with the draft on top. */
+export const formValues = (widget, draft) => ({
+  label: widget.label ?? "",
+  accent: widget.accent,
+  send: { ...sendOf(widget), keys: widget.keys ?? [] },
+  ...draft,
+});
+
+/** What the main process gets for the send setting (configEdit.js: setSend). */
+function sendValue({ mode, keys, perState, trigger, on, off }) {
+  if (mode === "keys") return { keys };
+  return { trigger: perState ? { on: on.trim(), off: off.trim() } : trigger.trim() };
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** True if the draft sends something else than the saved widget. */
+export const sendChanged = (widget, draft) =>
+  Boolean(draft?.send) && !same(sendValue(draft.send), sendValue(formValues(widget).send));
+
+/** Operations that save the draft, empty = nothing changed. */
+export function opsFor(widget, draft) {
+  if (!draft) return [];
+  const { id } = widget;
+  const saved = formValues(widget);
+  const ops = [];
+  if (draft.label !== undefined && draft.label.trim() !== saved.label) ops.push({ op: "setLabel", id, label: draft.label });
+  if (draft.accent !== undefined && draft.accent !== saved.accent) ops.push({ op: "setAccent", id, accent: draft.accent });
+  if (sendChanged(widget, draft)) ops.push({ op: "setSend", id, send: sendValue(draft.send) });
+  return ops;
+}
