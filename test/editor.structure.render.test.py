@@ -54,9 +54,9 @@ CONFIG = {
 SINGLE = {"pages": [{"id": "p", "title": "ONLY PAGE", "panels": [
     {"id": "a", "title": "ALONE", "widgets": [key("last", "LAST")]}]}]}
 LONG = "A VERY LONG TITLE WITH 40 CHARACTERS XYZ"  # the longest one allowed
-PANELS = {"power": "SHIP PAGE / SYSTEMS", "untitled": "SHIP PAGE / untitled", "doors": "SHIP PAGE / DOORS",
-          "misc": "SHIP PAGE / MISC", "flight": "STATUS PAGE / FLYING", "jump": "STATUS PAGE / JUMPING",
-          "beam": "MINING OPS / BEAMS"}
+PANELS = {"power": "SHIP PAGE → SYSTEMS", "untitled": "SHIP PAGE → untitled", "doors": "SHIP PAGE → DOORS",
+          "misc": "SHIP PAGE → MISC", "flight": "STATUS PAGE → FLYING", "jump": "STATUS PAGE → JUMPING",
+          "beam": "MINING OPS → BEAMS"}
 NODE = """
 const { editorView } = require("./configEdit");
 console.log(JSON.stringify(JSON.parse(process.argv[1]).map((c) => editorView(c))));
@@ -460,7 +460,7 @@ def widget_moves_up():
 @check
 def widget_panel_choice_offers_all_other_panels():
     page = open_page("EJECT")
-    found = [o for o in options(page, "Move to panel") if " / " in o]
+    found = [o for o in options(page, "Move to panel") if " → " in o]
     same(sorted(found), sorted(t for p, t in PANELS.items() if p != "untitled"), "options")
 
 

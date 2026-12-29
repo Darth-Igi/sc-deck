@@ -97,7 +97,7 @@ export default function WidgetForm({ pages, panel, widget, draft, keyNames, onCh
   const has = (field) => widget.fields.includes(field);
   const moves = widgetMoves(pages, widget.id);
   const otherPanels = pages.flatMap((page) =>
-    page.panels.filter((p) => p.id !== panel.id).map((p) => [p.id, `${page.title ?? page.id} / ${p.title ?? p.id}`]));
+    page.panels.filter((p) => p.id !== panel.id).map((p) => [p.id, `${page.title ?? page.id} → ${p.title ?? p.id}`]));
   return (
     <FormFrame unsaved={opsFor(widget, draft).length > 0} canDelete={widget.impact.allowed} {...actions}>
       {has("label") && (
