@@ -4,6 +4,7 @@ Eine Zeile pro Version, neueste zuerst. Hintergründe: `docs/history.md`.
 
 | Version | Datum | Inhalt |
 | --- | --- | --- |
+| 2.25.0 | 2026-12-29 | Editor fürs Deck: Widgets, Panels und Seiten anlegen, ändern, verschieben (auch mit der Maus) und löschen, mit Undo, Backup und Zurücksetzen; abhängige Toggles sind gesperrt, solange der Master aus ist; hängender BOOST behoben; Panel-Linien der Schiffsansicht bei Rumpfschaden; Main-Prozess und Store in Module geteilt, Vite 8 |
 | 2.24.0 | 2026-12-28 | SC 5.0: Telemetrie mit Passphrase, Spielaktionen statt Tasten, Sperre ohne Telemetrie; Schiffsansicht mit Schilden und Rumpf, Quantum-Ablauf, automatischer Seitenwechsel, Einstellungsfenster; SHIP und FLIGHT auf einer Seite, DOORS OPENED live; Electron 45, Sicherheitsfixes |
 | 2.23.0 | 2026-12-03 | Boost-Widget, Gegenmaßnahmen mit Bestand, Panel-Stapeln und Gewichte; HUD-Widget entfernt |
 | 2.22 | 2026-11-29 | Warnlampen-Reihe, Indikatoren RADAR/COOLER/LIFE SUP, HUD-Cycle synchron mit F4/Stick |

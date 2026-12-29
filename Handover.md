@@ -39,24 +39,19 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   gleich, `npm run dev` (Nutzer). Ungeprüft: die gepackte App.
 - 2026-12-29, Pull Request #4 gemergt: ungenutzter Tastatur-Zweig entfernt, das Deck wertet nur Joystick-Buttons aus.
   Geprüft: 665 Unit-Tests, alle UI-Suiten (CI), POWER, WPN und Flight Ready am Stick (Nutzer).
-- 2026-12-29, Branch `refactor/store-slices`, gepusht, noch kein Pull Request: `main.js` und `store.js` in Module geteilt
-  (docs/adr/0023, 0024), hängender BOOST behoben, Panel-Linien der Schiffsansicht unter 90 % Rumpf lückenhaft. Vom Nutzer
-  bestätigt: BOOST, Spielaktionen, Einstellungsfenster, Neustart. Ungeprüft: Panel-Linien im Spiel.
-- 2026-12-29, Branch `feat/deck-editor` (baut darauf auf, lokal): Editor Stufe 1 (docs/adr/0025), vom Nutzer mit
-  `npm run dev` bestätigt. Ungeprüft: gepackte App mit „Reset to default…“.
-- 2026-12-29, Branch `feat/deck-editor-layout` (baut darauf auf, lokal): Editor Stufe 2 (docs/adr/0026), verschieben,
-  bearbeiten, löschen, anlegen, weitere Felder und Ziehen mit der Maus, alles vom Nutzer bestätigt. Neu: Toggles mit
-  `requires` sind gesperrt, solange der Master aus ist (noch zu testen). Geprüft: Unit-Tests und UI-Suiten der geänderten
-  Module. Ungeprüft: volle Testläufe, gepackte App.
-- Zuletzt vollständig grün: 736 Unit-Tests und 12 UI-Suiten am 2026-12-29, vor dem Editor. Letztes Security-Review am
-  2026-12-28, vor dem nächsten Release wieder nötig (Main-Module, neue Fenster-Bridge und IPC-Kanäle, Abhängigkeiten).
+- 2026-12-29, **v2.25.0 vorbereitet** auf `feat/deck-editor-layout` (lokal). Der Branch enthält auch `refactor/store-slices`,
+  `feat/deck-editor` und die Doku aus Pull Request #5. Inhalt: `main.js` und `store.js` in Module geteilt (docs/adr/0023,
+  0024), Editor fürs Deck (docs/adr/0025, 0026), Toggles mit `requires` gesperrt, solange der Master aus ist. Alles vom Nutzer
+  mit `npm run dev` bestätigt, außer den Panel-Linien bei Rumpfschaden im Spiel.
+- Geprüft für v2.25.0: 1133 Unit-Tests und 18 UI-Suiten, Pixelvergleich (nur die gesperrten Toggles anders), Security-Review
+  ohne hohe oder mittlere Funde; die drei niedrigen sind behoben bzw. in `docs/known-limitations.md`. Danach nur noch
+  `main/configEditor.js` und `configValidation.js` geändert, Unit-Tests erneut grün. **Ungeprüft: die gepackte App.**
 
 ## 1. ToDos des Nutzers
 
-- [ ] Pull Request für `refactor/store-slices` anlegen und mit Merge-Commit mergen (kein Squash, der Editor baut darauf auf).
-  Er enthält auch die Doku aus dem offenen Pull Request #5, der muss nicht einzeln gemergt werden.
-- [ ] Mit `npm run dev` testen: Toggle mit „Only on together with“ ist gesperrt, solange der andere aus ist.
-- [ ] Gepackte App: Editor speichern, Neustart, „Reset to default…“.
+- [ ] `npm run dist`, App aus `release/` starten: Start, Tasten, Editor speichern, Neustart, „Reset to default…“.
+- [ ] `feat/deck-editor-layout` pushen, einen Pull Request nach `main` anlegen und mergen. Pull Request #5 danach schließen.
+- [ ] Panel-Linien der Schiffsansicht unter 90 % Rumpf im Spiel ansehen.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -66,8 +61,7 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** nach dem Test der gesperrten Toggles fragen, danach Release vorbereiten. Merge-Reihenfolge: `refactor/store-slices`, `feat/deck-editor`,
-  `feat/deck-editor-layout`.
+- [ ] **Einstieg:** nach dem Test der gepackten App und dem Merge von v2.25.0 fragen, danach `docs/backlog.md`.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht
