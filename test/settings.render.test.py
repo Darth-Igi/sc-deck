@@ -17,6 +17,7 @@ MOCK = """
   window.scSettings = {
     get: async () => ({ ...window.__stored, defaultGamelogPath: "C:\\\\default\\\\Game.log" }),
     browse: async () => window.__browse,
+    openEditor: async () => { window.__editor = true; },
     close: async () => { window.__closed = true; },
     save: async (s) => {
       window.__saved.push(s);
@@ -86,6 +87,8 @@ with sync_playwright() as p:
     assert last()["passphrase"] == "", last()
     assert not remove.is_visible()
 
+    page.get_by_role("button", name="Edit deck").click()
+    assert page.evaluate("window.__editor") is True
     page.get_by_role("button", name="Close").click()
     assert page.evaluate("window.__closed") is True
     assert not errors, errors

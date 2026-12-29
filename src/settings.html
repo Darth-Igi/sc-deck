@@ -16,6 +16,7 @@
     input:focus-visible, button:focus-visible { outline: 2px solid #58c4e8; outline-offset: 2px; }
     .hint { margin: 4px 0 0; color: #93aab6; font-size: 13px; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    #edit { margin-right: auto; }
     #message { min-height: 22px; margin: 0 0 12px; white-space: pre-line; }
     #message.error { color: #ff9d8a; }
     #message.ok { color: #8fe0a8; }
@@ -47,6 +48,7 @@
     </div>
     <p id="message" role="status"></p>
     <div class="actions">
+      <button type="button" id="edit">Edit deck…</button>
       <button type="button" id="close">Close</button>
       <button type="submit" class="primary">Save</button>
     </div>

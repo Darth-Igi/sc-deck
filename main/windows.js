@@ -1,4 +1,4 @@
-// The two windows (deck and settings), monitor choice, page lockdown and the
+// The windows (deck, settings, editor), monitor choice, page lockdown and the
 // IPC guard that ties every handler to one window.
 "use strict";
 
@@ -10,18 +10,24 @@ const path = require("path");
  * @param {string} o.appDir               folder with preload.js and dist/
  * @param {() => void} o.onDeckLoaded     deck page (re)loaded, it starts empty
  * @param {() => void} o.onDeckGone       deck page reloads or crashed
+ * @param {() => void} o.onEditorClosed
  */
-function createWindows({ appDir, onDeckLoaded, onDeckGone }) {
+function createWindows({ appDir, onDeckLoaded, onDeckGone, onEditorClosed }) {
   let mainWindow;
   let settingsWindow = null;
+  let editorWindow = null;
 
   function sendToDeck(channel, payload) {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
   }
 
+  function sendToEditor(channel) {
+    if (editorWindow && !editorWindow.isDestroyed()) editorWindow.webContents.send(channel);
+  }
+
   // ---- IPC guard ----
   // Every handler belongs to exactly one window: the deck page cannot reach the
-  // settings handlers and vice versa, and a frame embedded in either gets
+  // settings or editor handlers and vice versa, and an embedded frame gets
   // nothing at all.
   function handleFrom(getWindow, channel, fn) {
     ipcMain.handle(channel, (event, ...args) => {
@@ -36,6 +42,7 @@ function createWindows({ appDir, onDeckLoaded, onDeckGone }) {
   }
   const handleDeck = (channel, fn) => handleFrom(() => mainWindow, channel, fn);
   const handleSettings = (channel, fn) => handleFrom(() => settingsWindow, channel, fn);
+  const handleEditor = (channel, fn) => handleFrom(() => editorWindow, channel, fn);
 
   // ---- Detect the Xeneon Edge (2560x720, fallback: any secondary display) ----
   function findTargetDisplay() {
@@ -95,40 +102,63 @@ function createWindows({ appDir, onDeckLoaded, onDeckGone }) {
     mainWindow.webContents.on("did-finish-load", onDeckLoaded);
   }
 
-  // ---- Settings window ----
-  // A window of its own: the deck window never takes the focus (ADR 0001), so
-  // nobody could type into it. Opens on the primary display.
-  function openSettings() {
-    if (settingsWindow && !settingsWindow.isDestroyed()) {
-      settingsWindow.focus();
-      return;
-    }
+  // ---- Settings and editor window ----
+  // Windows of their own: the deck window never takes the focus (ADR 0001), so
+  // nobody could type into it. They open on the primary display.
+  function createDialogWindow({ width: wantedWidth, height: wantedHeight, title, preload, page }) {
     const { workArea } = screen.getPrimaryDisplay();
-    const width = 640;
-    const height = 600;
-    settingsWindow = new BrowserWindow({
+    const width = Math.min(wantedWidth, workArea.width);
+    const height = Math.min(wantedHeight, workArea.height);
+    const win = new BrowserWindow({
       x: Math.round(workArea.x + (workArea.width - width) / 2),
       y: Math.round(workArea.y + (workArea.height - height) / 2),
       width,
       height,
-      title: "SC Deck Settings",
+      title,
       backgroundColor: "#0b1218",
       autoHideMenuBar: true,
       webPreferences: {
-        preload: path.join(appDir, "settingsPreload.js"),
+        preload: path.join(appDir, preload),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
       },
     });
-    settingsWindow.on("closed", () => { settingsWindow = null; });
     const devServerUrl = app.isPackaged ? null : process.env.ELECTRON_START_URL;
-    if (devServerUrl) settingsWindow.loadURL(new URL("settings.html", devServerUrl).href);
-    else settingsWindow.loadFile(path.join(appDir, "dist", "settings.html"));
+    if (devServerUrl) win.loadURL(new URL(page, devServerUrl).href);
+    else win.loadFile(path.join(appDir, "dist", page));
+    return win;
+  }
+
+  function openSettings() {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+      settingsWindow.focus();
+      return;
+    }
+    settingsWindow = createDialogWindow({
+      width: 640, height: 600, title: "SC Deck Settings", preload: "settingsPreload.js", page: "settings.html",
+    });
+    settingsWindow.on("closed", () => { settingsWindow = null; });
+  }
+
+  function openEditor() {
+    if (editorWindow && !editorWindow.isDestroyed()) {
+      editorWindow.focus();
+      return;
+    }
+    editorWindow = createDialogWindow({
+      width: 1100, height: 800, title: "SC Deck Editor", preload: "editorPreload.js", page: "editor.html",
+    });
+    // its shortcuts (Ctrl+R, Ctrl+W) would get in the way of capturing keys
+    editorWindow.removeMenu();
+    editorWindow.on("closed", () => {
+      editorWindow = null;
+      onEditorClosed();
+    });
   }
 
   // ---- Page lockdown ----
-  // Both windows only ever show their own bundled page. Dev server: reloads of
+  // All windows only ever show their own bundled page. Dev server: reloads of
   // the same origin must keep working (Vite).
   function lockDown(_event, contents) {
     const guard = (event, url) => {
@@ -160,10 +190,13 @@ function createWindows({ appDir, onDeckLoaded, onDeckGone }) {
     moveToTargetDisplay,
     openSettings,
     closeSettings: () => settingsWindow?.close(),
+    openEditor,
+    sendToEditor,
     browseGameLog,
     sendToDeck,
     handleDeck,
     handleSettings,
+    handleEditor,
   };
 }
 

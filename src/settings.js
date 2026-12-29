@@ -35,6 +35,8 @@ $("clear").addEventListener("click", () => {
   show("The passphrase is removed when you save.", "ok");
 });
 
+$("edit").addEventListener("click", () => api.openEditor());
+
 $("close").addEventListener("click", () => api.close());
 
 $("form").addEventListener("submit", async (event) => {

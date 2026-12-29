@@ -26,6 +26,7 @@ files:
   - comboPolicy.js
   - settings.js
   - settingsPreload.js
+  - editorPreload.js
   - actionmaps.js
   - telemetry.js
   - telemetrySchema.js

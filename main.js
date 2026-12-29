@@ -12,6 +12,7 @@ const { createSources } = require("./main/sources");
 const { createKeyDispatch } = require("./main/keyDispatch");
 const { createWindows } = require("./main/windows");
 const { DEFAULT_LOG_PATH } = require("./gamelog");
+const { isWindowsKey } = require("./configValidation");
 
 // Key dispatch: SendInput with KEYEVENTF_SCANCODE (see scancodeSender.js).
 // Replaces the former nut.js path entirely - nut.js sent virtual keys
@@ -21,7 +22,7 @@ const { DEFAULT_LOG_PATH } = require("./gamelog");
 // and surface it in the UI instead of dying on the first key press.
 // On non-Windows dev machines the sender stays null - the UI runs, key
 // dispatch errors into the status bar.
-const { createScancodeSender } = require("./scancodeSender");
+const { SCANCODE_KEY_NAMES, createScancodeSender } = require("./scancodeSender");
 
 let scancodeSender = null;
 let scancodeLoadError = null;
@@ -60,13 +61,14 @@ const keyDispatch = createKeyDispatch({
   runGameAction: (action) => sources.runGameAction(action),
 });
 
-// Both windows and the IPC guard (main/windows.js)
+// All windows and the IPC guard (main/windows.js)
 const windows = createWindows({
   appDir: __dirname,
   onDeckLoaded: () => sources.replay(),
   onDeckGone: () => keyDispatch.dropKeys(),
+  onEditorClosed: () => configStore.endEditSession(),
 });
-const { handleDeck, handleSettings } = windows;
+const { handleDeck, handleSettings, handleEditor } = windows;
 
 // ---- Settings window ----
 
@@ -91,6 +93,17 @@ handleSettings("settings-save", (input) => {
 });
 
 handleSettings("settings-close", () => windows.closeSettings());
+
+// ---- Editor window (docs/adr/0025) ----
+// Saving only writes the file, the config watcher below tells both windows.
+
+handleSettings("open-editor", () => windows.openEditor());
+
+const KEY_NAMES = Object.keys(SCANCODE_KEY_NAMES).filter((name) => !isWindowsKey(name));
+handleEditor("editor-get", () => ({ ...configStore.editorState(), keyNames: KEY_NAMES }));
+handleEditor("editor-apply", (input) => configStore.applyConfigEdits(input));
+handleEditor("editor-undo", (input) => configStore.undoConfigEdit(input));
+handleEditor("editor-reset", (input) => configStore.resetConfig(input));
 
 app.whenReady().then(() => {
   // camera, microphone, notifications ...: the deck needs none of them
@@ -120,6 +133,7 @@ app.whenReady().then(() => {
 // config.json or the personal settings changed: page and all sources follow
 function applyConfigChange() {
   windows.sendToDeck("config-changed");
+  windows.sendToEditor("editor-config-changed");
   sources.update();
 }
 

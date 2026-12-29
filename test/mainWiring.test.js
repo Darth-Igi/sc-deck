@@ -66,6 +66,7 @@ class BrowserWindow extends EventEmitter {
   loadURL(url) { this.url = url; }
   setBounds(b) { this.bounds = b; }
   setFullScreen() {}
+  removeMenu() { this.menuRemoved = true; }
   focus() { this.focused = true; }
   close() { this.emit("closed"); }
 }
@@ -157,7 +158,8 @@ test("start: deck window on the Edge, locked down, emergency exit", async () => 
 
 test("IPC: exactly these channels, each only for its own window and main frame", () => {
   assert.deepStrictEqual([...handlers.keys()].sort(), [
-    "get-config", "get-deck-state", "get-input-bindings", "get-telemetry", "hold-keys", "open-settings", "quit-app",
+    "editor-apply", "editor-get", "editor-reset", "editor-undo",
+    "get-config", "get-deck-state", "get-input-bindings", "get-telemetry", "hold-keys", "open-editor", "open-settings", "quit-app",
     "release-keys", "save-deck-state", "send-hotkey", "settings-browse", "settings-close", "settings-get",
     "settings-save", "trigger-action",
   ]);
@@ -247,6 +249,53 @@ test("settings window: own bridge, passphrase stored encrypted and never handed 
   assert.strictEqual(call(win, "settings-save", { ...input, gamelogPath: "\\\\server\\x\\Game.log" }).ok, false);
   call(win, "settings-close");
   assert.throws(() => call(win, "settings-get"), /Blocked/);
+});
+
+test("editor window: opened from the settings, saves single changes, no other rights", async () => {
+  assert.throws(() => call(deck(), "open-editor"), /Blocked/);
+  call(deck(), "open-settings");
+  const settings = windows.at(-1);
+  call(settings, "open-editor");
+  const win = windows.at(-1);
+  call(settings, "open-editor");
+  assert.strictEqual(windows.at(-1), win, "one editor window only");
+  assert.strictEqual(win.focused, true);
+  assert.strictEqual(win.menuRemoved, true);
+  assert.ok(win.options.webPreferences.preload.endsWith("editorPreload.js") && fs.existsSync(win.options.webPreferences.preload));
+  for (const [k, v] of Object.entries({ contextIsolation: true, nodeIntegration: false, sandbox: true })) assert.strictEqual(win.options.webPreferences[k], v, k);
+  assert.strictEqual(win.file, path.join(__dirname, "..", "dist", "editor.html"));
+  assert.throws(() => call(win, "send-hotkey", ["U"]), /Blocked/);
+  assert.throws(() => call(win, "settings-get"), /Blocked/);
+  for (const c of ["editor-get", "editor-apply", "editor-undo", "editor-reset"]) {
+    assert.throws(() => call(deck(), c), /Blocked/, c);
+    assert.throws(() => call(settings, c), /Blocked/, c);
+  }
+
+  const state = call(win, "editor-get");
+  assert.strictEqual(state.ok, true);
+  assert.ok(state.keyNames.includes("F5") && !state.keyNames.some((k) => /Win|Super|Meta|Cmd/.test(k)));
+  assert.ok(!JSON.stringify(state).includes("TestPilot"), "no personal settings");
+
+  const before = fs.readFileSync(configPath, "utf-8");
+  const n = sent("config-changed").length;
+  const saved = call(win, "editor-apply", { revision: state.revision, ops: [{ op: "setLabel", id: "pwr", label: "MAIN" }] });
+  assert.strictEqual(saved.ok, true, JSON.stringify(saved));
+  await until(() => sent("config-changed").length > n, "config-changed");
+  assert.ok(win.webContents.sent.some(([c]) => c === "editor-config-changed"));
+  assert.strictEqual(call(deck(), "get-config").config.pages[0].panels[0].widgets[0].label, "MAIN");
+  assert.strictEqual(call(win, "editor-undo", { revision: saved.revision }).ok, true);
+  assert.strictEqual(fs.readFileSync(configPath, "utf-8"), before);
+
+  call(win, "editor-apply", { revision: state.revision, ops: [{ op: "setLabel", id: "pwr", label: "MAIN" }] });
+  win.close();
+  assert.throws(() => call(win, "editor-get"), /Blocked/);
+  call(settings, "open-editor");
+  assert.strictEqual(call(windows.at(-1), "editor-get").canUndo, false, "undo ends with the window");
+  windows.at(-1).close();
+  call(settings, "settings-close");
+  const m = sent("config-changed").length;
+  fs.writeFileSync(configPath, before);
+  await until(() => sent("config-changed").length > m, "config-changed");
 });
 
 test("hot reload: a saved config.json reaches the page, a broken one keeps the old combos", async () => {
