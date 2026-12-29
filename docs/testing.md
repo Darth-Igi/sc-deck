@@ -74,6 +74,10 @@ test/
 ├── configEditDelete.test.js  27 Unit-Tests: Löschen mit Verweisen, leeren Panels und Seiten
 ├── configStoreEditor.test.js 50 Unit-Tests: Speichern, Konflikt, Backup, Undo, Zurücksetzen
 ├── keyCapture.test.mjs       26 Unit-Tests: Tastendruck → Key-Name; gameActionList.test.mjs: 2
+├── configEditStructure.test.js 68 Unit-Tests: Widgets, Panels und Seiten verschieben und löschen, IDs, Folgen
+├── deckPages.test.mjs        10 Unit-Tests: Spalten, Seite nach dem Neuladen; editorStructure.test.mjs: 14 zu
+│                             Klick → Änderung
+├── editor.structure.render.test.py  Umbau im Editorfenster mit gemockter Bridge, 59 Prüfungen
 ├── editor.render.test.py     Editorfenster mit gemockter Bridge, 74 Prüfungen;
 │                             einzeln: python test/editor.render.test.py <prüfung ...>
 ├── scancode.test.js          10 Unit-Tests (Mapping, Flags,

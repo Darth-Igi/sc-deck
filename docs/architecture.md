@@ -67,6 +67,7 @@ sc-deck/
 │                          legen; Update der deployten Config (docs/adr/0014)
 ├── settingsPreload.js     Bridge des Einstellungsfensters
 ├── configEdit.js          Änderungen des Editors an der Config (docs/adr/0025)
+├── configLayout.js        davon der Aufbau: verschieben, löschen, IDs (docs/adr/0026)
 ├── editorPreload.js       Bridge des Editorfensters
 ├── actionmaps.js          NEU v2.16: actionmaps.xml parsen, Joystick-Buttons
 │                          je Aktion (Electron-frei, getestet; docs/inputs.md)
@@ -84,9 +85,11 @@ sc-deck/
 │                          (Namensschema <Klasse>_NN.jpg, vom Nutzer)
 ├── src/
 │   ├── main.jsx           React-Entry, ShipThemeProvider
+│   ├── deckPages.js       pure: Spalten einer Seite, Seite nach dem Neuladen
 │   ├── editor/            Editorfenster (editor.html): Editor, WidgetList,
-│   │                      WidgetForm, KeysField, ActionField, ConfirmDialog;
-│   │                      pure: draft, keyCapture, gameActionList
+│   │                      Widget-/Panel-/PageForm, FormParts, KeysField,
+│   │                      ActionField, ConfirmDialog; pure: draft, structure,
+│   │                      consequences, keyCapture, gameActionList
 │   ├── store.js           der eine Zustand-Store, setzt store/ zusammen
 │   ├── store/             Teile des Stores (docs/adr/0024): config, gamelog,
 │   │                      telemetry, input, widgets, persistence, notice
@@ -177,18 +180,20 @@ sc-deck/
 - **Editorfenster** (docs/adr/0025): geöffnet mit „Edit deck…“ im Einstellungsfenster. `editor-apply` nimmt
   einzelne Änderungen an, `main/configEditor.js` vergleicht die Revision (Hash der Datei), prüft das Ergebnis und
   schreibt. Neu geladen wird allein über den Config-Hot-Reload, der auch dem Editor Bescheid gibt. Vor der ersten
-  Änderung je Fenster entsteht `config.json.backup-<Zeit>`, Undo reicht 20 Schritte zurück und endet mit dem Fenster.
+  Änderung je Fenster entsteht `config.json.backup-<Zeit>`, Undo reicht 50 Schritte zurück und endet mit dem Fenster.
+  Klicks laufen im Fenster nacheinander, jeder rechnet mit dem dann aktuellen Stand. Mit `editor-show-page` blättert
+  das Deck zur Seite des gewählten Elements.
   Das Fenster hat kein Menü, sonst fingen dessen Kürzel die Tastenaufnahme ab.
 - **Config-Hot-Reload**: `fs.watch` auf dem **Verzeichnis** (nicht der
   Datei – Editoren wie Notepad++ speichern per Rename-Replace, ein
   Datei-Watcher hinge sonst an einem toten Handle), debounced →
   `config-changed` an den Renderer; behält Seite + Toggle-Zustände.
-  Derselbe Debounce startet auch den **Game.log-Watcher neu**.
+  Derselbe Debounce startet den **Game.log-Watcher neu**, wenn sich `gamelog` geändert hat.
 - **Config-Validierung**: Key-Namen werden gegen `SCANCODE_KEY_NAMES`
   geprüft – plattformunabhängig, Config-Editieren auf einer Dev-Maschine
   validiert identisch zum Zielsystem.
 - **Game.log-Watcher-Lifecycle**: Start bei **jedem** `did-finish-load`
-  (auch Reload) und bei jedem Config-Hot-Reload – jedes Mal **Replay ab
+  (auch Reload) und bei jeder Änderung des Abschnitts `gamelog` – jedes Mal **Replay ab
   Zeile 1**; der Renderer überspringt bereits Verarbeitetes per Cursor
   (docs/gamelog.md). Events als `game-event` per IPC an den Renderer,
   Konsolen-Log `[gamelog] …` fürs Debugging von Pattern-Drift. Stop in

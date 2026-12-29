@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Box, List, ListItemButton, TextField, Typography } from "@mui/material";
 
 const nameOf = (item, key) => item[key] || item.id;
@@ -45,6 +45,11 @@ function Entry({ kind, item, text, hint = "", selected, unsaved, onSelect, sx })
 export default function WidgetList({ pages, selected, isUnsaved, onSelect }) {
   const [search, setSearch] = useState("");
   const shown = filterPages(pages, search);
+  // keeps the selected item in sight while it moves through the deck
+  const listRef = useRef(null);
+  useEffect(() => {
+    listRef.current.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [pages, selected]);
   const entry = (kind, item) => ({ kind, item, selected, onSelect, unsaved: isUnsaved(kind, item) });
   return (
     <Box
@@ -55,7 +60,7 @@ export default function WidgetList({ pages, selected, isUnsaved, onSelect }) {
       <Box sx={{ p: 2, pb: 1 }}>
         <TextField label="Search" size="small" fullWidth value={search} onChange={(e) => setSearch(e.target.value)} />
       </Box>
-      <Box sx={{ flex: 1, overflowY: "auto", pb: 2 }}>
+      <Box ref={listRef} sx={{ flex: 1, overflowY: "auto", pb: 2 }}>
         {shown.length === 0 && <Typography sx={{ px: 2, py: 1 }} color="text.secondary">No matches</Typography>}
         {shown.map((page) => (
           <Box key={page.id} sx={{ mt: 1 }}>

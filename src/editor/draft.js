@@ -54,12 +54,19 @@ export const panelValues = (panel, draft) => ({
 
 export const pageValues = (page, draft) => ({ title: page.title ?? "", ...draft });
 
+/** Empty = null (automatic). No number: the text itself, so that the main
+ * process refuses it (NaN could turn into null on the way). */
+function weightOf(text) {
+  if (!text) return null;
+  const number = Number(text.replace(",", "."));
+  return Number.isFinite(number) ? number : text;
+}
+
 export function panelOps(panel, draft) {
   const { title, weight } = panelValues(panel, draft);
   const values = {};
   const newTitle = title.trim() || null;
-  // not a number: the main process names the problem
-  const newWeight = weight.trim() === "" ? null : Number(weight.trim().replace(",", "."));
+  const newWeight = weightOf(weight.trim());
   if (newTitle !== panel.title) values.title = newTitle;
   if (newWeight !== panel.weight) values.weight = newWeight;
   return Object.keys(values).length ? [{ op: "setPanel", id: panel.id, values }] : [];

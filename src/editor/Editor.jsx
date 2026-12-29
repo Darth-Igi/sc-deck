@@ -111,7 +111,8 @@ export default function Editor() {
   // The deck is the preview: it pages to where the selected item is
   const pageId = current?.page.id;
   useEffect(() => {
-    if (pageId !== undefined) Promise.resolve(api.showPage?.(pageId)).catch(() => {});
+    const show = async () => api.showPage?.(pageId);
+    if (pageId !== undefined) show().catch(() => {}); // only a convenience
   }, [pageId]);
 
   const save = () => {
@@ -135,7 +136,7 @@ export default function Editor() {
   const askDelete = () => ask(deletionDialog(pages, current), "Delete", () =>
     change((latest) => find(latest, selected) && { op: DELETE_OP[selected.kind], id: selected.id }, "Deleted.", () => {
       setDrafts((all) => without(all, key));
-      setSelected(null);
+      setSelected((now) => (now === selected ? null : now));
     }));
 
   /** Moves at once, or asks first if that leaves something empty. */

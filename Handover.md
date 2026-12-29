@@ -43,9 +43,11 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-29, Branch `refactor/store-slices`, gepusht, noch kein Pull Request: `main.js` und `store.js` in Module geteilt
   (docs/adr/0023, 0024), hängender BOOST behoben, Panel-Linien der Schiffsansicht unter 90 % Rumpf lückenhaft. Vom Nutzer
   bestätigt: BOOST, Spielaktionen, Einstellungsfenster, Neustart. Ungeprüft: Panel-Linien im Spiel.
-- 2026-12-29, Branch `feat/deck-editor` (baut darauf auf, lokal): Editor Stufe 1 (docs/adr/0025). Vorhandene Widgets
-  bearbeiten und löschen, Undo, Backup, Zurücksetzen. Geprüft: Unit-Tests der geänderten Module, Suiten `editor` und
-  `settings`, Bilder. Ungeprüft: echtes Electron, Tastenaufnahme unter Windows, gepackte App, volle Testläufe.
+- 2026-12-29, Branch `feat/deck-editor` (baut darauf auf, lokal): Editor Stufe 1 (docs/adr/0025), vom Nutzer mit
+  `npm run dev` bestätigt. Ungeprüft: gepackte App mit „Reset to default…“.
+- 2026-12-29, Branch `feat/deck-editor-layout` (baut darauf auf, lokal): Editor Stufe 2 (docs/adr/0026), Schritte 1 bis 4:
+  verschieben, Panels und Seiten bearbeiten und löschen, das Deck blättert mit. Geprüft: Unit-Tests der geänderten
+  Module, Suiten `editor`, `editor.structure` und `hotreload`. Ungeprüft: echtes Electron, volle Testläufe.
 - Zuletzt vollständig grün: 736 Unit-Tests und 12 UI-Suiten am 2026-12-29, vor dem Editor. Letztes Security-Review am
   2026-12-28, vor dem nächsten Release wieder nötig (Main-Module, neue Fenster-Bridge und IPC-Kanäle, Abhängigkeiten).
 
@@ -53,13 +55,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 - [ ] Pull Request für `refactor/store-slices` anlegen und mit Merge-Commit mergen (kein Squash, der Editor baut darauf auf).
   Er enthält auch die Doku aus dem offenen Pull Request #5, der muss nicht einzeln gemergt werden.
-- [ ] Editor mit `npm run dev` testen (⚙ halten, „Edit deck…“). Er ändert die `config.json` im Projekt, Undo und Backup
-  gibt es auch dort.
-  - Beschriftung und Farbe ändern: Das Deck folgt sofort. Undo.
-  - Tasten aufnehmen: AltGr, Numpad, Ctrl+R, Ctrl+W. Danach im Spiel oder in Notepad++ auslösen.
-  - Spielaktion eines Buttons ändern und im Spiel auslösen.
-  - `config.json` in Notepad++ ändern, während im Editor etwas ungespeichert ist.
-  - Später in der gepackten App: Speichern, Neustart, „Reset to default…“.
+- [ ] Umbau im Editor mit `npm run dev` testen: Widgets, Panels und Seiten verschieben, schnell klicken, Undo, das Deck
+  blättert mit; BOOST halten und dabei etwas verschieben.
+- [ ] Gepackte App: Editor speichern, Neustart, „Reset to default…“.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -69,8 +67,11 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** nach dem Test des Editors und dem Merge von `refactor/store-slices` fragen.
-- [ ] Editor Stufe 2 (`docs/backlog.md`), erst nach der Rückmeldung zu Stufe 1.
+- [ ] **Einstieg:** nach dem Test des Umbaus fragen. Merge-Reihenfolge: `refactor/store-slices`, `feat/deck-editor`,
+  `feat/deck-editor-layout`.
+- [ ] Editor Stufe 2, Rest: 5. einfache weitere Felder (`span`, `spaceBefore` auch bei Toggle und Cycle, `onFoot`, `global`,
+  `initial`, `action`, `hold`), 6. Live-Werte aus geprüfter Liste, `count`, `segments`, `states`, `requires`, 7. Widgets,
+  Panels und Seiten anlegen, 8. Ziehen mit der Maus.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht

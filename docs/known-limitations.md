@@ -8,8 +8,9 @@
   sendbar – für SC-Binds irrelevant; bei Bedarf Scancode in `SCANCODES`
   nachtragen (+ Test).
 - Kein Power-Dreieck: Das Spiel liefert keine Pip-Verteilung (`docs/backlog.md`).
-- Der Editor ändert und löscht nur vorhandene Widgets. Anlegen, Verschieben und Felder wie `segments`, `states`
-  oder `hold` gehen weiter nur per Hand in der `config.json`.
+- Der Editor ändert, verschiebt und löscht vorhandene Widgets, Panels und Seiten. Anlegen und Felder wie `segments`,
+  `states` oder `hold` gehen weiter nur per Hand in der `config.json`. Ganze Stapel verschiebt man Panel für Panel.
+- Der Editor prüft nicht, ob alle Widgets auf die 720 px Höhe passen. Das zeigt nur das Deck.
 - Ein Tipp auf dem Deck, während der Editor den Fokus hat, sendet die Tasten in dessen Felder.
 - Von Hand kompakt gesetzte Listen in der `config.json` werden beim Speichern im Editor umbrochen.
 - Die Aktionsliste des Editors stammt aus einem festen Build (`src/editor/gameActionList.js`), andere Namen lassen
