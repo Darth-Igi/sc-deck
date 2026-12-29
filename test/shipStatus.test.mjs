@@ -573,3 +573,64 @@ test("arcPath: numbers with at most one decimal", async () => {
     for (const n of nums) assert.match(n, /^-?\d+(\.\d)?$/, `${side}: ${n} in ${d}`);
   }
 });
+
+// ---- hullDash: panel lines break up with a falling hull ---------------------
+
+// "<dash> <gap>" as numbers; at most one decimal each, no trailing ".0"
+function parseDash(value, label) {
+  assert.match(String(value), /^\d+(\.[1-9])? \d+(\.[1-9])?$/, `${label}: ${value}`);
+  return value.split(" ").map(Number);
+}
+
+test("hullDash constants: start, period and smallest share", async () => {
+  const m = await load();
+  assert.strictEqual(m.HULL_DASH_FROM, 0.9);
+  assert.strictEqual(m.HULL_DASH_PERIOD, 6);
+  assert.strictEqual(m.HULL_DASH_MIN, 0.2);
+});
+
+test("hullDash: solid lines from 0.9 up, limit inclusive", async () => {
+  const { hullDash } = await load();
+  for (const r of [0.9, 0.901, 0.95, 1, 1.2]) assert.strictEqual(hullDash(r), null, `ratio ${r}`);
+});
+
+test("hullDash: dashed right below 0.9", async () => {
+  const { hullDash } = await load();
+  assert.strictEqual(hullDash(0.899), "5.4 0.6");
+});
+
+test("hullDash: the dash is the hull share of the period, one decimal at most", async () => {
+  const { hullDash } = await load();
+  const cases = [[0.75, "4.5 1.5"], [0.7, "4.2 1.8"], [0.6, "3.6 2.4"], [0.5, "3 3"], [0.4, "2.4 3.6"],
+    [0.333, "2 4"], [0.3, "1.8 4.2"]];
+  for (const [r, want] of cases) assert.strictEqual(hullDash(r), want, `ratio ${r}`);
+});
+
+test("hullDash: the dash never falls below the smallest share", async () => {
+  const { hullDash } = await load();
+  for (const r of [0.2, 0.199, 0.1, 0, -0.5, -10]) assert.strictEqual(hullDash(r), "1.2 4.8", `ratio ${r}`);
+});
+
+test("hullDash: dash and gap always add up to the period", async () => {
+  const { hullDash } = await load();
+  for (let i = 0; i < 900; i++) {
+    const [dash, gap] = parseDash(hullDash(i / 1000), `ratio ${i / 1000}`);
+    assert.ok(Math.abs(dash + gap - 6) < 1e-9, `ratio ${i / 1000}: ${dash} + ${gap}`);
+  }
+});
+
+test("hullDash: a falling hull never makes the dash longer", async () => {
+  const { hullDash } = await load();
+  let last = Infinity;
+  for (let i = 899; i >= -100; i--) {
+    const [dash] = parseDash(hullDash(i / 1000), `ratio ${i / 1000}`);
+    assert.ok(dash <= last, `ratio ${i / 1000}: ${dash} after ${last}`);
+    last = dash;
+  }
+});
+
+test("hullDash: anything but a finite number means solid lines", async () => {
+  const { hullDash } = await load();
+  for (const v of [null, undefined, NaN, Infinity, -Infinity, "0.5", "", true, false])
+    assert.strictEqual(hullDash(v), null, `${typeof v} ${String(v)}`);
+});

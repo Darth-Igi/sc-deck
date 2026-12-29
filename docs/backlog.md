@@ -10,7 +10,8 @@ Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handove
   Toggle wieder ins Panel SHIP aufnehmen (Aktion je Zustand, Bindung an `doors.lock_state`, siehe `docs/telemetry.md`).
 - **Precision Mode:** keine Aktion in der Liste, auch nicht im Build 5.0.205.51942 (2026-12-29). Bei jedem Patch
   `npm run telemetry:actions` laufen lassen und nach `precision` suchen (`docs/telemetry.md`).
-- **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007).
+- **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007). Erst dann das Power Management ausbauen;
+  ein Power-Dreieck mit geschätzten Werten kommt nicht (Nutzer, 2026-12-29).
 
 ## Sicherheit
 
@@ -22,10 +23,9 @@ Stand je Fund: `docs/security-review-2026-12.md`.
 
 ## Features
 
-- Formular-basierter Editier-Modus in der App (schreibt `config.json`).
+- Formular-basierter Editier-Modus in der App (schreibt `config.json`). Ziel: andere Spieler sollen das Deck ohne
+  JSON anpassen können (Nutzer, 2026-12-29). Erst nach der Aufteilung von `main.js` und `store.js`, Beginn mit Fragen und Plan.
 - Waffen-Preset anzeigen (Felder `preset_name`/`preset_index` gibt es schon in 4.10). Vorschlag vom 2026-11-26, nicht abgenommen.
-- Power-Dreieck/Slider-Widget („Could have“).
-- Schiffsdarstellung: Panel-Linien werden mit sinkendem Rumpfwert lückenhaft (`stroke-dasharray`).
 - Schiffsdarstellung: Trefferrichtung als Näherung (Seite auf 0, kurz danach fällt `health` → Rumpfkante
   dieser Seite leuchtet kurz). Erst wenn die Reihenfolge der Schildseiten gemessen ist.
 - Passphrase aus `GameTelemetryPassphrase` in `attributes.xml` (neben `actionmaps.xml`) übernehmen, per

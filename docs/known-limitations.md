@@ -7,7 +7,7 @@
 - Exoten-Keys ohne Scancode-Mapping (Pause, Fn, …) sind nicht mehr
   sendbar – für SC-Binds irrelevant; bei Bedarf Scancode in `SCANCODES`
   nachtragen (+ Test).
-- Kein Power-Dreieck/Slider-Widget (weiterhin "Could have").
+- Kein Power-Dreieck: Das Spiel liefert keine Pip-Verteilung (`docs/backlog.md`).
 - Kein visueller Editor – Config per Hand, Hot-Reload macht das komfortabel.
 - Per-Schiff-Zustände überleben App-Neustarts nur **innerhalb derselben
   Spielsession** (docs/gamelog.md); Ctrl+Alt+Q kann die letzten ≤ 400 ms

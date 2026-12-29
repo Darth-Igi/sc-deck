@@ -364,7 +364,7 @@ In allen 5.0-Mitschnitten sind beide im Sitz gesetzt und flackern nicht. Fehlt d
     (`shieldTierOf`); eine solche Seite behält ihre ganze Spanne als dünne Linie. Generatoren aus → Kreis
     gestrichelt, „OFF“. Schild- und Rumpfwert stehen unten links und rechts.
   - Rumpf: Die Silhouette füllt sich vom Heck aus mit `health`; unter 50 % `warn`, unter 25 % `danger`
-    mit pulsierender Kontur. Kein Zustand „zerstört“, keine Färbung einzelner Teile.
+    mit pulsierender Kontur. Unter 90 % werden die Panel-Linien lückenhaft (`hullDash`). Kein Zustand „zerstört“, keine Färbung einzelner Teile.
   - Treffer erkennt der Store (`trackHits`, Schwellen in docs/adr/0019): Seite bzw. Silhouette blitzen
     600 ms, der verlorene Rumpfanteil bleibt 1 s hell stehen und läuft dann in 0,5 s ab. Ein Timer plant das
     jeweils nächste Ende. Zurückgesetzt bei `full: true` und bei Status off, connecting, schema-failed.

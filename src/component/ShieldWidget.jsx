@@ -5,7 +5,7 @@ import { isDimmed } from "../telemetryShip";
 import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
 import { percent, shieldsOf } from "../gauges";
-import { arcPath, gearOf, hullOf, lightsOf, shieldStateOf, shieldTierOf } from "../shipStatus";
+import { arcPath, gearOf, hullDash, hullOf, lightsOf, shieldStateOf, shieldTierOf } from "../shipStatus";
 import { silhouetteOf } from "../themes/silhouettes";
 import { LOCAL_OUTLINES } from "../ships";
 
@@ -119,6 +119,7 @@ function ShipView({ widget, view, theme: t }) {
   const level = hull?.level ?? null;
   const hullColor = level === "critical" ? c(sil.critical) : level === "damaged" ? c(sil.damaged) : null;
   const stroke = flashes.hull ? c(sil.hit) : hullColor ?? c(sil.stroke);
+  const detailDash = hullDash(hull?.ratio) ?? undefined;
   // hull level: filled from the stern, the part lost by the last hit above it
   const fillTop = hull ? vb.y + vb.h * (1 - hull.ratio) : vb.y + vb.h;
   const lossTop = hull && flashes.hullLossFrom !== null ? vb.y + vb.h * (1 - flashes.hullLossFrom) : fillTop;
@@ -221,11 +222,22 @@ function ShipView({ widget, view, theme: t }) {
             {flashes.hull && <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} fill={c(sil.hit)} fillOpacity={0.45} />}
           </g>
           {outline.details.map((d, i) => (
-            <path key={i} d={d} fill="none" stroke={c(sil.detail)} strokeOpacity={0.55} strokeWidth={0.75} vectorEffect="non-scaling-stroke" />
+            <path
+              key={i}
+              data-detail
+              d={d}
+              fill="none"
+              stroke={c(sil.detail)}
+              strokeOpacity={0.55}
+              strokeWidth={0.75}
+              strokeDasharray={detailDash}
+              vectorEffect="non-scaling-stroke"
+            />
           ))}
           {outline.hull.map((d, i) => (
             <path
               key={i}
+              data-contour
               d={d}
               fill="none"
               stroke={stroke}
