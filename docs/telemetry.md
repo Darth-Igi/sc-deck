@@ -321,7 +321,7 @@ Abheben, Manövrieren und Landen, im letzten Mitschnitt zweimal genau beim Sinke
 
 Weitere IFCS-Funktionen (2026-12-28): WIND COMP ist gebaut, STABILITY wieder entfernt, Precision Mode ist zurückgestellt.
 
-| Funktion | Aktion (Liste 5.0.205.33738) | Feld (`flight.settings.…`) |
+| Funktion | Aktion (Listen 5.0.205.33738 und .51942, gleicher Inhalt) | Feld (`flight.settings.…`) |
 | --- | --- | --- |
 | Wind Compensation | `v_ifcs_wind_compensation_on`/`_off`/`_toggle` | `ifcs_wind_compensation.enabled` |
 | Stability | `v_ifcs_stability_on`/`_off`/`_toggle` | `ifcs_stability.enabled` |
