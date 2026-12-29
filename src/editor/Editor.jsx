@@ -7,6 +7,7 @@ import PanelForm from "./PanelForm";
 import WidgetForm from "./WidgetForm";
 import WidgetList from "./WidgetList";
 import { deletionDialog, moveDialog } from "./consequences";
+import { dropAt } from "./drag";
 import { opsFor, pageOps, panelOps } from "./draft";
 import { newWidgetOp, newWidgetValues } from "./newWidget";
 import { pageMoves, panelMoves, panelToNewPage, panelToPage, placeOf, widgetMoves, widgetToPlace } from "./structure";
@@ -147,6 +148,7 @@ export default function Editor() {
     }, ({ created }) => {
       setDrafts((all) => (all[NEW_KEY] === draft ? without(all, NEW_KEY) : all));
       setSelected((now) => (now === NEW ? { kind: "widget", id: created.widget } : now));
+      setMoreOpen(true); // the form for a new widget has none of these
       setStatus("Added.");
     });
   };
@@ -172,9 +174,9 @@ export default function Editor() {
     }));
 
   /** Moves at once, or asks first if that leaves something empty. */
-  const moveAway = (opFrom) => {
-    const move = () => change(opFrom, "Moved.");
-    const content = moveDialog(current);
+  const moveAway = (opFrom, item = current, onSuccess = undefined) => {
+    const move = () => change(opFrom, "Moved.", onSuccess);
+    const content = moveDialog(item);
     if (content) ask(content, "Move", move);
     else move();
   };
@@ -192,6 +194,9 @@ export default function Editor() {
     setErrors([]);
     setSelected(next);
   };
+
+  const drop = (item, target, after) =>
+    moveAway((latest) => dropAt(latest, item, target, after)?.op, find(pages, item), () => setSelected(item));
 
   const changeColumns = (by) => change((latest) => {
     const { panel } = find(latest, selected) ?? {};
@@ -250,6 +255,7 @@ export default function Editor() {
                 return Boolean(draft) && SAVE_OPS[kind](item, draft).length > 0;
               }}
               onSelect={select}
+              onDrop={drop}
             />
             {!current && !isNew && <Typography color="text.secondary" sx={{ p: 3 }}>Select a widget on the left</Typography>}
             {isNew && (

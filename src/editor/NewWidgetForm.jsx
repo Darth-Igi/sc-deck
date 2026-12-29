@@ -53,6 +53,9 @@ export default function NewWidgetForm({ pages, draft, keyNames, onChange, ...act
       {type === "gauge" && (
         <RadioField id="value-label" label="Shows" value={values.value} options={GAUGE_VALUES} onChange={(value) => onChange({ value })} />
       )}
+      <Typography variant="body2" color="text.secondary">
+        More options, like a long press or a dependency, appear after you create the widget.
+      </Typography>
     </FormFrame>
   );
 }

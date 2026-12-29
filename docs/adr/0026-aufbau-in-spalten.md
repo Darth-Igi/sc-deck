@@ -10,6 +10,9 @@ Editor gewählt ist. Texte und Felder brauchen weiter „Save“.
   `stack`-Werten würde ein verschobenes Panel seine Nachbarn unter eine fremde Spalte ziehen.
 - **IDs vergibt der Main-Prozess**, fortlaufend je Art. Doppelte Panel- und Seiten-IDs waren bisher erlaubt; sie werden
   nur gemeldet und beim nächsten Speichern umbenannt. Ein Fehler hätte alte Configs unbrauchbar gemacht.
+- **Ziehen stapelt nicht.** Ein gezogenes Panel wird eine eigene Spalte neben der des Ziels, in seiner eigenen Spalte
+  wechselt es den Platz. Stapeln bleibt beim Knopf: Eine dritte Zone am schmalen Eintrag wäre kaum zu treffen.
+  Gezogen wird mit HTML5 ohne zusätzliche Abhängigkeit, die Knöpfe bleiben für Touch und Tastatur.
 - **Nicht dabei:** `annunciators`, `autoPage` und `effects` bleiben JSON. Der Editor entfernt dort nur Verweise auf
   Gelöschtes.
 

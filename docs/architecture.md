@@ -89,7 +89,7 @@ sc-deck/
 │   ├── deckPages.js       pure: Spalten einer Seite, Seite nach dem Neuladen
 │   ├── editor/            Editorfenster (editor.html): Editor, WidgetList,
 │   │                      Widget-/NewWidget-/Panel-/PageForm, FormParts, OptionFields, KeysField,
-│   │                      ActionField, ConfirmDialog; pure: draft, structure, newWidget, options, telemetryList,
+│   │                      ActionField, ConfirmDialog; pure: draft, structure, drag, newWidget, options, telemetryList,
 │   │                      consequences, keyCapture, gameActionList
 │   ├── store.js           der eine Zustand-Store, setzt store/ zusammen
 │   ├── store/             Teile des Stores (docs/adr/0024): config, gamelog,

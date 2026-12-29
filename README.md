@@ -76,8 +76,10 @@ game action of a widget, or delete it - no JSON needed, the deck follows as
 soon as you save. The editor keeps a backup next to `config.json`, can undo
 your changes and reset the deck to the default of the app version (packaged app
 only). Select a panel or page by its title to rename, move or delete it; the
-deck pages along. "Add widget" and "Add page" create new ones, a panel or page
+deck pages along. Or drag widgets, panels and pages in the list with the mouse
+(not while searching). "Add widget" and "Add page" create new ones, a panel or page
 starts with its first widget. "More options" holds the further widget fields below.
+"Only on together with" (`requires`) exists for toggles only.
 Only `gap`, `spread`, `rows` and the sections `annunciators`, `autoPage` and
 `effects` still need the file itself.
 

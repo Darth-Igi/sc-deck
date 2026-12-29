@@ -2,7 +2,7 @@
 // what the main process sent (configEdit.js: editorView). null = not possible.
 import { pageColumns } from "../deckPages.js";
 
-function findWidget(view, id) {
+export function findWidget(view, id) {
   for (const panel of view.flatMap((page) => page.panels)) {
     const index = panel.widgets.findIndex((w) => w.id === id);
     if (index >= 0) return { panel, index };
@@ -11,7 +11,7 @@ function findWidget(view, id) {
 }
 
 /** Page, column and row of a panel; `alone` = nothing else in its column. */
-function findPanel(view, id) {
+export function findPanel(view, id) {
   for (const page of view) {
     const columns = pageColumns(page.panels);
     const column = columns.findIndex((panels) => panels.some((p) => p.id === id));

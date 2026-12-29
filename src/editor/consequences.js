@@ -47,6 +47,7 @@ export function deletionDialog(pages, { kind, page, panel, widget }) {
 
 /** Dialog before something moves away as the last one, null = just move it. */
 export function moveDialog({ kind, page, panel, widget }) {
+  if (kind === "page") return null;
   const { impact } = kind === "widget" ? widget : panel;
   const lines = [
     ...(kind === "widget" && impact.removesPanel ? [emptyPanel(panel)] : []),
