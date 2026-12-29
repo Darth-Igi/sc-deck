@@ -2,7 +2,7 @@ appId: dev.scdeck.app
 productName: SC Deck
 # NOTE: productName is deliberately NOT set in package.json - Electron derives
 # app.getName() from package.json ("sc-deck"), which keeps the userData path at
-# %APPDATA%\sc-deck (see README). Changing it would orphan existing configs.
+# %APPDATA%\sc-deck (see docs/config.md). Changing it would orphan existing configs.
 
 directories:
   output: release        # "dist" is the Vite renderer output, do not reuse it

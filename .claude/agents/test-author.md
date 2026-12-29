@@ -9,7 +9,7 @@ gefordert ist, nicht, was jemand gebaut hat.
 
 ## Was du liest
 
-- den Auftrag mit der Spec, `CONTEXT.md`, `docs/`, `README.md`
+- den Auftrag mit der Spec, `CONTEXT.md`, `docs/` (Config-Felder: `docs/config.md`)
 - bestehende Tests und Fixtures in `test/` (Stil, Hilfsfunktionen)
 - vom betroffenen Modul nur die Exporte: `grep -nE "^export|module\.exports" <datei>`
 

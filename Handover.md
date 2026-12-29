@@ -43,6 +43,8 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   `main.js` und `store.js` in Module geteilt (docs/adr/0023, 0024), Toggles mit `requires` gesperrt, solange der Master aus
   ist. Security-Review ohne hohe oder mittlere Funde. Vom Nutzer bestätigt, auch die gepackte App mit „Reset to default…“.
   Ungeprüft: Panel-Linien bei Rumpfschaden im Spiel.
+- 2026-12-29, Branch `chore/readme-and-tar` (lokal): README nur noch für Spieler (App, Editor, eigene SVGs), der Rest liegt in
+  `docs/config.md` und `docs/development.md`. `tar` per `overrides` auf Version 8 (nur Paketbau).
 
 ## 1. ToDos des Nutzers
 

@@ -47,7 +47,7 @@ Nachgeprüft vom `security-reviewer`; was er an den Korrekturen bemängelte, ist
 | S10 | behoben, Git-Historie am 2026-12-28 bereinigt und das GitHub-Repo neu angelegt |
 | S11 | behoben: Prüfung im Client und im Skript, Proxy abgeschaltet |
 | S12 | behoben: Mitschnitte werden vor dem Schreiben bereinigt |
-| S13 | Actions und `playwright` auf feste Versionen. Dev-Pakete am 2026-12-29 aktualisiert (Vite 8), von 23 Funden bleiben 8 unter `electron-builder`, siehe `docs/backlog.md` |
+| S13 | Actions und `playwright` auf feste Versionen. Dev-Pakete am 2026-12-29 aktualisiert (Vite 8), von 23 Funden bleiben 7 (mittel) unter `electron-builder`, siehe `docs/backlog.md` |
 
 Neu und bewusst hingenommen: Die Telemetrie-Passphrase geht an jedes Programm auf dem lokalen Port
 (`docs/known-limitations.md`).
