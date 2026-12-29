@@ -39,7 +39,6 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   gleich, `npm run dev` (Nutzer). Ungeprüft: die gepackte App.
 - 2026-12-29, Pull Request #4 gemergt: ungenutzter Tastatur-Zweig entfernt, das Deck wertet nur Joystick-Buttons aus.
   Geprüft: 665 Unit-Tests, alle UI-Suiten (CI), POWER, WPN und Flight Ready am Stick (Nutzer).
-- 2026-12-29: neue Aktionsliste (Build 5.0.205.51942) gleicht der alten, Precision Mode wartet auf einen SC-Patch (`docs/backlog.md`).
 - 2026-12-29, Branch `refactor/store-slices`, gepusht, noch kein Pull Request: `main.js` und `store.js` in Module geteilt
   (docs/adr/0023, 0024), hängender BOOST behoben, Panel-Linien der Schiffsansicht unter 90 % Rumpf lückenhaft. Vom Nutzer
   bestätigt: BOOST, Spielaktionen, Einstellungsfenster, Neustart. Ungeprüft: Panel-Linien im Spiel.
