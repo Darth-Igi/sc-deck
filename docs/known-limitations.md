@@ -13,6 +13,7 @@
 - Ein gehaltener BOOST wird losgelassen, sobald sein Panel im Editor umgebaut wird oder das Deck blättert.
 - Der Editor prüft nicht, ob alle Widgets auf die 720 px Höhe passen. Das zeigt nur das Deck.
 - Ein Tipp auf dem Deck, während der Editor den Fokus hat, sendet die Tasten in dessen Felder.
+- Eine Config mit Tausenden Widgets macht den Editor träge: Er berechnet für jedes die Folgen des Löschens (`editorView`).
 - Von Hand kompakt gesetzte Listen in der `config.json` werden beim Speichern im Editor umbrochen.
 - Die Aktionsliste des Editors stammt aus einem festen Build (`src/editor/gameActionList.js`), andere Namen lassen
   sich eintippen.

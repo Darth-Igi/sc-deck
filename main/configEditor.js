@@ -9,7 +9,7 @@ const { applyEdits, editorView, stringifyLike } = require("../configEdit");
 const { validateConfig } = require("../configValidation");
 const { SCANCODE_KEY_NAMES } = require("../scancodeSender");
 const { configHash } = require("../settings");
-const { readTextFile, writeFileAtomic } = require("./files");
+const { MAX_TEXT_BYTES, readTextFile, writeFileAtomic } = require("./files");
 
 const MAX_UNDO = 50; // every click on "Move up" is a step
 
@@ -110,10 +110,12 @@ function createConfigEditor({ file, bundledConfigPath, isPackaged, onBeforeReset
     // compared without formatting: no change must not reformat the file
     if (JSON.stringify(result.config) === JSON.stringify(current.config)) return { ok: true, revision };
     const created = result.created ? { created: result.created } : {};
-    const { errors } = validateConfig(result.config, SCANCODE_KEY_NAMES);
+    // Checked as it will be read again: JSON turns gaps in lists into null
+    const text = stringifyLike(result.config, current.text);
+    if (Buffer.byteLength(text) > MAX_TEXT_BYTES) return failed("The config would be too large to be read again.");
+    const { errors } = validateConfig(JSON.parse(text), SCANCODE_KEY_NAMES);
     if (errors.length) return failed(...errors);
     return guarded(() => {
-      const text = stringifyLike(result.config, current.text);
       if (!hasBackup) backup(current.text);
       writeFileAtomic(file, text);
       const next = configHash(text);

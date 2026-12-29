@@ -17,8 +17,9 @@ Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handove
 
 Stand je Fund: `docs/security-review-2026-12.md`.
 
-- **S13, Rest:** `tar`, `minimatch` und `semver` unter `electron-builder` (1 hoch, 7 mittel). Nur beim Paketbau aktiv, ein Fix kommt
-  erst mit einer neuen Version von electron-builder. Kein `npm audit fix --force`: Das stuft electron-builder auf 24 zurück.
+- **S13, Rest:** `tar`, `minimatch` und `semver` unter `electron-builder` (1 hoch, 7 mittel). Nur beim Paketbau aktiv. Für `tar`
+  meldet npm seit 2026-12-29 einen Fix ohne Major-Sprung: einzeln anheben, danach `npm run dist` prüfen. Die anderen beiden
+  brauchen eine neue Version von electron-builder. Kein `npm audit fix --force`: Das stuft electron-builder auf 24 zurück.
 - **`safeStorage`:** Die synchronen Funktionen sind in Electron 45 veraltet, auf die `…Async`-Varianten umstellen.
 
 ## Features

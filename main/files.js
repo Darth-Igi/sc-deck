@@ -20,4 +20,4 @@ function writeFileAtomic(file, text) {
   fs.renameSync(`${file}.tmp`, file);
 }
 
-module.exports = { readTextFile, writeFileAtomic };
+module.exports = { MAX_TEXT_BYTES, readTextFile, writeFileAtomic };

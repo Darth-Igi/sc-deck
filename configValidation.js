@@ -520,8 +520,12 @@ function validateConfig(config, keyEnum) {
   const pageList = config.pages.filter(Boolean);
   const panelList = pageList.flatMap((p) => (Array.isArray(p.panels) ? p.panels : [])).filter(Boolean);
   for (const [kind, items] of [["page", pageList], ["panel", panelList]]) {
-    const ids = items.map((item) => item.id).filter(Boolean);
-    const twice = new Set(ids.filter((id, i) => ids.indexOf(id) !== i));
+    const seen = new Set();
+    const twice = new Set();
+    for (const { id } of items) {
+      if (id && seen.has(id)) twice.add(id);
+      seen.add(id);
+    }
     for (const id of twice) warnings.push(`duplicate ${kind} id "${id}".`);
   }
 
