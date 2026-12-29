@@ -19,6 +19,7 @@ files:
   - main.js
   - main/*.js
   - preload.js
+  - configEdit.js
   - configValidation.js
   - gamelog.js
   - scancodeSender.js

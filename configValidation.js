@@ -570,4 +570,4 @@ function validateConfig(config, keyEnum) {
   return { errors, warnings };
 }
 
-module.exports = { validateConfig };
+module.exports = { isActionName, isWindowsKey, validateConfig };
