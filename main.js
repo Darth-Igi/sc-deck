@@ -9,26 +9,10 @@ const {
   session,
 } = require("electron");
 const path = require("path");
-const fs = require("fs");
 const { createConfigStore } = require("./main/configStore");
-const { readTextFile } = require("./main/files");
-const {
-  createGameLogPipeline,
-  createGameLogTailer,
-  DEFAULT_LOG_PATH,
-} = require("./gamelog");
-const {
-  actionProblem,
-  createTelemetryClient,
-  DEFAULT_ADDRESS: DEFAULT_TELEMETRY_ADDRESS,
-} = require("./telemetry");
-const { loadSchemaFromExeAsync, exePathFromGameLog } = require("./telemetrySchema");
-const {
-  parseActionMaps,
-  resolveBindings,
-  actionmapsPathFor,
-  actionsOfConfig,
-} = require("./actionmaps");
+const { createSources } = require("./main/sources");
+const { DEFAULT_LOG_PATH } = require("./gamelog");
+const { actionProblem } = require("./telemetry");
 
 // Key dispatch: SendInput with KEYEVENTF_SCANCODE (see scancodeSender.js).
 // Replaces the former nut.js path entirely - nut.js sent virtual keys
@@ -68,6 +52,17 @@ const configStore = createConfigStore({
 
 let mainWindow;
 let settingsWindow = null;
+
+function sendToDeck(channel, payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
+}
+
+// Game.log, joystick bindings, telemetry (main/sources.js)
+const sources = createSources({
+  loadConfig: () => configStore.loadConfigSafe(),
+  getPassphrase: () => configStore.telemetryPassphrase(),
+  send: sendToDeck,
+});
 
 // ---- IPC guard ----
 // Every handler belongs to exactly one window: the deck page cannot reach the
@@ -142,13 +137,7 @@ function createWindow() {
   // a reload drops the page that held a key (BOOST)
   mainWindow.webContents.on("did-start-loading", dropKeys);
   mainWindow.webContents.on("render-process-gone", dropKeys);
-  mainWindow.webContents.on("did-finish-load", () => {
-    restartGameLog();
-    updateInputBindings();
-    // a (re)loaded page starts empty: hand it everything known so far
-    sendTelemetryEvent({ type: "telemetry-status", ...telemetryStatus });
-    sendTelemetryEvent({ type: "telemetry", changes: { ...telemetryValues }, events: [], full: true });
-  });
+  mainWindow.webContents.on("did-finish-load", () => sources.replay());
 }
 
 // ---- Settings window ----
@@ -245,8 +234,8 @@ app.whenReady().then(() => {
   // Config hot reload: pick up changes to the active config.json
   // immediately (fs.watch may fire multiple times per save -> debounce).
   configStore.watchConfig(applyConfigChange);
-  updateInputBindings();
-  updateTelemetry();
+  sources.updateInputBindings();
+  sources.updateTelemetry();
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
@@ -255,209 +244,15 @@ app.whenReady().then(() => {
 
 // config.json or the personal settings changed: page and all sources follow
 function applyConfigChange() {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("config-changed");
-  }
-  restartGameLog();
-  updateInputBindings();
-  updateTelemetry();
+  sendToDeck("config-changed");
+  sources.update();
 }
-
-// ---- Game.log watcher ----
-// Feeds Game.log lines through the parser and forwards the resulting
-// semantic events to the renderer, which resets/restores toggle states.
-// On startup the existing log is replayed from the beginning so the parser
-// knows which ship the player is already sitting in - at that point the UI
-// is still at its initial state, so the replayed events are harmless.
-let gamelogTailer = null;
-
-function sendGameEvent(payload) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("game-event", payload);
-  }
-}
-
-function restartGameLog() {
-  if (gamelogTailer) {
-    gamelogTailer.stop();
-    gamelogTailer = null;
-  }
-
-  const result = configStore.loadConfigSafe();
-  const gamelog = result.ok ? result.config.gamelog : null;
-  if (!gamelog || !gamelog.enabled) return;
-
-  const logPath = gamelog.path || DEFAULT_LOG_PATH;
-  // Events carry { session, line }: the renderer skips what it already
-  // applied, so this replay is harmless for a live UI too (config reload).
-  const pipeline = createGameLogPipeline({
-    patterns: gamelog.patterns,
-    playerName: gamelog.playerName,
-    onEvent: (event) => {
-      // no details: ship owners are names of other players
-      console.log("[gamelog]", event.type);
-      sendGameEvent(event);
-    },
-  });
-
-  gamelogTailer = createGameLogTailer({
-    filePath: logPath,
-    pollMs: gamelog.pollMs || 750,
-    onLine: (line, lineNo) => pipeline.feedLine(line, lineNo),
-    onTruncate: () => pipeline.truncate(),
-    onStatus: (state) => sendGameEvent({ type: "gamelog-status", state, path: logPath }),
-  });
-}
-
-// ---- Physical input ----
-// Joystick buttons are read in the renderer (Gamepad API); the main process
-// only hands over the bindings. Keys pressed in other programs are never read
-// (docs/adr/0013).
-function sendInputEvent(payload) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("input-event", payload);
-  }
-}
-
-// ---- SC bindings (actionmaps.xml) for the actions the config tracks ----
-// The game rewrites actionmaps.xml when keybindings change (menu, exit), so
-// the file is polled: fs.watchFile also copes with a file that does not
-// exist yet. Missing file = no bindings.
-let inputBindings = null;  // last payload, for get-input-bindings
-let watchedActionmaps = null;
-
-function loadInputBindings(file, actions) {
-  let parsed = null;
-  let state = "default";
-  const warnings = [];
-  try {
-    parsed = parseActionMaps(readTextFile(file));
-    state = "loaded";
-  } catch (err) {
-    if (err.code !== "ENOENT") warnings.push(`actionmaps.xml not readable: ${err.message}`);
-    state = err.code === "ENOENT" ? "missing" : "failed";
-  }
-  const resolved = resolveBindings(parsed, actions);
-  return {
-    type: "input-bindings",
-    path: file,
-    state,
-    bindings: resolved.bindings,
-    warnings: [...warnings, ...resolved.warnings],
-  };
-}
-
-function updateInputBindings() {
-  const result = configStore.loadConfigSafe();
-  const input = result.ok ? result.config.input : null;
-  const tracking = Boolean(input && input.joystick);
-  const gamelogPath = (result.ok && result.config.gamelog?.path) || DEFAULT_LOG_PATH;
-  const file = tracking ? input.actionmaps || actionmapsPathFor(gamelogPath) : null;
-
-  if (watchedActionmaps !== file) {
-    if (watchedActionmaps) fs.unwatchFile(watchedActionmaps);
-    watchedActionmaps = file;
-    if (file) fs.watchFile(file, { interval: 2000 }, () => updateInputBindings());
-  }
-  inputBindings = file
-    ? loadInputBindings(file, actionsOfConfig(result.config))
-    : { type: "input-bindings", path: null, state: "off", bindings: {}, warnings: [] };
-  for (const w of inputBindings.warnings) console.warn("[input]", w);
-  sendInputEvent(inputBindings);
-}
-
-handleDeck("get-input-bindings", () => inputBindings);
-
-// ---- Telemetry (opt-in: config.telemetry.enabled) ----
-// Live ship state from the game's local gRPC API (telemetry.js). The main
-// process holds the current values and forwards only changes; widgets bound
-// via "telemetry" show the real state instead of the assumed one.
-// The schema is read from StarCitizen.exe (next to the Game.log) and cached
-// per exe size + mtime, so a game patch brings its new schema on reconnect.
-let telemetryClient = null;
-let telemetryKey = null;
-let telemetryValues = {};
-let telemetryStatus = { state: "off" };
-let schemaCache = null; // { key, root }
-
-function sendTelemetryEvent(payload) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("telemetry-event", payload);
-  }
-}
-
-function setTelemetryStatus(state, detail) {
-  telemetryStatus = detail ? { state, detail } : { state };
-  if (detail) console.log("[telemetry]", state, detail);
-  sendTelemetryEvent({ type: "telemetry-status", ...telemetryStatus });
-}
-
-async function loadTelemetrySchema(exePath) {
-  const st = await fs.promises.stat(exePath);
-  const key = `${exePath}|${st.size}|${st.mtimeMs}`;
-  if (schemaCache?.key !== key) {
-    const { version, root } = await loadSchemaFromExeAsync(exePath);
-    console.log("[telemetry] schema", version, "from", exePath);
-    schemaCache = { key, root };
-  }
-  return schemaCache.root;
-}
-
-function updateTelemetry() {
-  const result = configStore.loadConfigSafe();
-  const cfg = result.ok ? result.config.telemetry : null;
-  const wanted = Boolean(cfg && cfg.enabled);
-  const gamelogPath = (result.ok && result.config.gamelog?.path) || DEFAULT_LOG_PATH;
-  const settings = wanted
-    ? {
-        address: cfg.address || DEFAULT_TELEMETRY_ADDRESS,
-        exe: cfg.exe || exePathFromGameLog(gamelogPath),
-        passphrase: configStore.telemetryPassphrase(),
-      }
-    : null;
-  const key = JSON.stringify(settings);
-  if (key === telemetryKey) return; // unchanged: keep the stream running
-  telemetryKey = key;
-
-  if (telemetryClient) {
-    telemetryClient.stop();
-    telemetryClient = null;
-  }
-  if (Object.keys(telemetryValues).length) {
-    const unknown = Object.fromEntries(Object.keys(telemetryValues).map((p) => [p, null]));
-    telemetryValues = {};
-    sendTelemetryEvent({ type: "telemetry", changes: unknown, events: [] });
-  }
-  if (!settings) {
-    setTelemetryStatus("off");
-    return;
-  }
-  telemetryClient = createTelemetryClient({
-    address: settings.address,
-    passphrase: settings.passphrase,
-    loadSchema: () => loadTelemetrySchema(settings.exe),
-    onStatus: (state, detail) => {
-      if (state !== "stopped") setTelemetryStatus(state, detail);
-    },
-    onChange: ({ changes, events }) => {
-      for (const [p, v] of Object.entries(changes)) {
-        if (v === null) delete telemetryValues[p];
-        else telemetryValues[p] = v;
-      }
-      sendTelemetryEvent({ type: "telemetry", changes, events });
-    },
-  });
-}
-
-handleDeck("get-telemetry", () => ({ status: telemetryStatus, values: telemetryValues }));
 
 app.on("will-quit", () => {
   dropKeys();
-  if (telemetryClient) telemetryClient.stop();
+  sources.stop();
   globalShortcut.unregisterAll();
   configStore.stopWatching();
-  if (gamelogTailer) gamelogTailer.stop();
-  if (watchedActionmaps) fs.unwatchFile(watchedActionmaps);
 });
 
 app.on("window-all-closed", () => {
@@ -466,6 +261,8 @@ app.on("window-all-closed", () => {
 
 // ---- IPC ----
 
+handleDeck("get-input-bindings", () => sources.inputBindings());
+handleDeck("get-telemetry", () => sources.telemetry());
 handleDeck("get-deck-state", () => configStore.loadDeckState());
 handleDeck("save-deck-state", (snapshot) => configStore.saveDeckState(snapshot));
 
@@ -534,9 +331,7 @@ async function runAction(action, keys, epoch, queuedAt) {
   if (Date.now() - queuedAt > MAX_ACTION_WAIT_MS) throw new Error("Game does not answer");
   // checked when it runs: the config may have changed while it waited
   if (!configStore.policy().isTriggerAllowed(action, keys)) throw new Error("Action is not in config.json");
-  const answer = telemetryClient
-    ? await telemetryClient.triggerAction(action)
-    : { result: "not-run", detail: "telemetry is off" };
+  const answer = await sources.runGameAction(action);
   const problem = actionProblem(answer);
   if (problem) throw new Error(problem);
 }
