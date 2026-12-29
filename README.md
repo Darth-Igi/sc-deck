@@ -26,15 +26,13 @@ shields hold, reach important functions without remembering a key, and the look 
 You need Windows 11, Star Citizen 5.0 or newer with the English client, and a XENEON EDGE. Without one, the deck opens on
 your second monitor.
 
-There is no ready-made download yet, so you build the app yourself. Install [Node.js](https://nodejs.org) 22 or newer, get
-the code, and run in its folder:
+**[Download the latest version](https://github.com/Darth-Igi/sc-deck/releases/latest)** and choose one of the two files:
 
-```bash
-npm install
-npm run dist
-```
+- `…-portable.exe` runs without installation.
+- `…-setup.exe` installs the app with shortcuts and an uninstaller.
 
-The folder `release/` then holds an installer and a portable `.exe` that runs without installation.
+The app is not signed, so Windows SmartScreen warns you at the first start. Choose "More info", then "Run anyway". To update,
+download the new version; there is no automatic update.
 
 **Connect it to the game:**
 
@@ -49,6 +47,8 @@ The folder `release/` then holds an installer and a portable `.exe` that runs wi
 - Without telemetry the ship controls stay locked, and a warning bar tells you why.
 - If a switch without live data shows the wrong state, hold it to correct it. Nothing is sent to the game.
 - To quit, press **Ctrl+Alt+Q** or hold **⏻** on the deck.
+- A few buttons, such as boost, countermeasures and power levels, press the game's default keys. If you use other keys in the
+  game, change them in the editor. ESP needs a key in the game: bind it to `Ctrl+E` or enter yours in the editor.
 - If the game or its launcher runs as administrator, start SC Deck as administrator too. Otherwise its keys do not arrive.
 
 ## The editor
@@ -71,8 +71,13 @@ A few details are only available in the configuration file, see the [config.json
 
 ## Customizing the look
 
-You can add your own ship outlines and manufacturer logos as SVG files. They become part of the app when it is built, so run
-`npm run dist` again afterwards.
+You can add your own ship outlines and manufacturer logos as SVG files. They become part of the app when it is built, so for
+this you build it yourself:
+
+1. Install [Node.js](https://nodejs.org) 22 or newer and get the source code of SC Deck.
+2. Run `npm install` in its folder.
+3. Add your files as described below.
+4. Run `npm run dist`. The folder `release/` then holds your own version. Repeat this step after every change.
 
 ### File names
 
@@ -127,6 +132,7 @@ the app with such files, keep that build to yourself.
 
 ---
 
-SC Deck is an unofficial fan project and is not affiliated with Cloud Imperium Games or CORSAIR.
+SC Deck is an unofficial fan project and is not affiliated with Cloud Imperium Games or CORSAIR. The code is available under
+the [MIT License](LICENSE).
 
 More: [configuration reference](docs/config.md) · [changelog](CHANGELOG.md) and [developer notes](docs/development.md) (in German)

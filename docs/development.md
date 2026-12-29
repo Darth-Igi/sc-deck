@@ -37,6 +37,16 @@ Der Build löscht vorher `dist/` und `release/`. Das Ergebnis liegt in `release/
 - Aus `node_modules` kommt nur mit, was der Main-Prozess zur Laufzeit braucht (koffi, gRPC, protobufjs). Den Renderer bündelt Vite.
 - **Lokale Logos und Schiffsumrisse** landen im Paket. So ein Paket ist nur für den eigenen Gebrauch
   (`docs/known-limitations.md`, docs/adr/0018).
+- **`--public`** (`npm run dist -- --public`) bricht ab, wenn solche Dateien da sind. So baut der Release-Workflow.
+- **Lizenztexte** aller Laufzeit-Pakete sammelt der Build in `THIRD-PARTY-LICENSES.txt` neben der `.exe`.
 - **Icon:** `build/icon.ico` (256×256) ablegen, sonst gilt das Electron-Icon.
 - **`tar`** ist in `package.json` per `overrides` auf Version 8 gehoben, weil electron-builder noch 7 verlangt, die
   Lücken aber erst in 8 geschlossen sind. Der Eintrag kann weg, sobald electron-builder selbst `tar` ≥ 8 nutzt.
+
+## Download veröffentlichen (docs/adr/0027)
+
+1. Version auf `main`, CI grün. Dann `git tag vX.Y.Z` auf dem Merge-Commit und `git push origin vX.Y.Z` (macht der Nutzer).
+2. `.github/workflows/release.yml` prüft Tag, Version und Changelog, baut mit Unit-Tests und legt einen Entwurf an.
+3. Dateien aus dem Entwurf herunterladen und testen, dann auf GitHub „Publish release“.
+
+Stimmt etwas nicht: Entwurf und Tag löschen, korrigieren, neue Version. Einen veröffentlichten Tag nicht verschieben.

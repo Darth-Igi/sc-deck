@@ -43,11 +43,14 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   `main.js` und `store.js` in Module geteilt (docs/adr/0023, 0024), Toggles mit `requires` gesperrt, solange der Master aus
   ist. Security-Review ohne hohe oder mittlere Funde. Vom Nutzer bestätigt, auch die gepackte App mit „Reset to default…“.
   Ungeprüft: Panel-Linien bei Rumpfschaden im Spiel.
-- 2026-12-29, Branch `chore/readme-and-tar` (lokal): README nur noch für Spieler (App, Editor, eigene SVGs), der Rest liegt in
-  `docs/config.md` und `docs/development.md`. `tar` per `overrides` auf Version 8 (nur Paketbau).
+- 2026-12-29, **v2.25.1 vorbereitet** auf `feat/release-download` (lokal, enthält `chore/readme-and-tar`): Download über GitHub
+  Releases (docs/adr/0027), MIT-Lizenz, README nur noch für Spieler, der Rest in `docs/config.md` und `docs/development.md`,
+  `tar` 8 beim Paketbau. Ungeprüft: der Workflow `release.yml` auf GitHub, er läuft erst beim ersten Tag.
 
 ## 1. ToDos des Nutzers
 
+- [ ] `feat/release-download` pushen, Pull Request, mergen; danach Tag `v2.25.1` setzen und den Entwurf testen (`docs/development.md`).
+- [ ] Vor dem ersten „Publish“ die Fan-Regeln von Cloud Imperium Games lesen.
 - [ ] Panel-Linien der Schiffsansicht unter 90 % Rumpf im Spiel ansehen.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).

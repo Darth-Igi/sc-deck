@@ -1,0 +1,55 @@
+name: Release
+
+# A tag like v2.25.1 builds the app and creates a DRAFT release. Nobody sees it
+# until it is published by hand. The checkout has no local logos or ship
+# outlines, --public makes sure of it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - run: node scripts/release-notes.mjs --check "$TAG"
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+      - run: npm ci
+      - run: npm run dist -- --public
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: app
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only this job may write, and it runs no code from npm packages.
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: app
+          path: app
+      - run: node scripts/release-notes.mjs "$TAG" app > notes.md
+      - run: gh release create "$TAG" app/*.exe --draft --verify-tag --title "SC Deck $TAG" --notes-file notes.md

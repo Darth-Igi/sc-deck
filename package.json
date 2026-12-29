@@ -1,7 +1,8 @@
 {
   "name": "sc-deck",
-  "version": "2.25.0",
+  "version": "2.25.1",
   "description": "Custom touch control surface for the CORSAIR XENEON EDGE (React + Zustand + MUI); sends key combinations to the system (e.g. for Star Citizen)",
+  "license": "MIT",
   "main": "main.js",
   "engines": {
     "node": ">=22"
