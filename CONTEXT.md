@@ -78,6 +78,15 @@ Ein Schiff, das seit dem letzten Einstieg neu ausgeparkt wurde; seine Toggles st
 **Session**:
 Ein Lauf des Spiels, erkennbar an der ersten Zeile der Game.log.
 
+## Anpassen
+
+**Editor**:
+Eigenes Fenster, in dem der Spieler Widgets seines Decks ändert oder löscht, ohne JSON (docs/adr/0025).
+_Avoid_: Editier-Modus
+
+**Änderung**:
+Einzelner Schritt des Editors an einem Widget, etwa „Beschriftung setzen“. Sie gilt ganz oder gar nicht.
+
 ## Optik
 
 **Ship-Theme**:
