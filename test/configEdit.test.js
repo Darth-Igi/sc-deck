@@ -383,7 +383,7 @@ const viewWidget = (view, id) => view.flatMap((p) => p.panels.flatMap((pl) => pl
 test("editorView: pages, panels and widgets in config order, missing titles are null", () => {
   const view = mod().editorView(makeConfig());
   assert.deepStrictEqual(
-    view.map(({ panels, ...page }) => ({ ...page, panels: panels.map(({ widgets, ...panel }) => ({ ...panel, widgets: widgets.map((w) => w.id) })) })),
+    view.map(({ id, title, panels }) => ({ id, title, panels: panels.map((p) => ({ id: p.id, title: p.title, widgets: p.widgets.map((w) => w.id) })) })),
     [
       { id: "one", title: "ONE", panels: [
         { id: "a", title: "A", widgets: ["btn", "btnTrig", "btnOnly"] },

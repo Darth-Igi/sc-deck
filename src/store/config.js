@@ -1,4 +1,5 @@
 // Store slice: configuration, pages, app start and quit.
+import { pageIndexAfter } from "../deckPages";
 import { mergeRemembered } from "../gameEvents";
 import { liveTogglesOf } from "../telemetryBinding";
 import { flushDeckState } from "./persistence";
@@ -15,6 +16,7 @@ export const configSlice = (set, get) => ({
 
   // ---- Navigation ----
   currentPageIndex: 0,
+  wantedPage: null,    // page id the editor asked for before the config had it
   autoPage: null,      // config.autoPage: { [operator mode]: page id } (src/autoPage.js)
   operatorMode: null,  // last known operator mode of the seat
   autoPageGuard: false, // true right after an automatic change (App.jsx)
@@ -90,10 +92,9 @@ export const configSlice = (set, get) => ({
     // (type changed, fewer states) falls back to "initial".
     const toggleStates = mergeRemembered(result.config.pages, get().toggleStates);
 
-    // Keep the current page, but clamp to the valid range
-    // (in case the new config has fewer pages)
-    const pageCount = result.config.pages.length;
-    const currentPageIndex = Math.min(get().currentPageIndex, pageCount - 1);
+    // Keep the current page, also if the editor moved it
+    const { pages: oldPages, currentPageIndex: oldIndex, wantedPage } = get();
+    const currentPageIndex = pageIndexAfter(oldPages, oldIndex, result.config.pages, wantedPage);
 
     set({
       pages: result.config.pages,
@@ -109,6 +110,7 @@ export const configSlice = (set, get) => ({
       configError: null,
       configWarnings: result.warnings || [],
       currentPageIndex,
+      wantedPage: null,
     });
   },
 
@@ -128,6 +130,14 @@ export const configSlice = (set, get) => ({
   },
 
   goToPage: (index) => set({ currentPageIndex: index, autoReturnPage: null }),
+
+  // The editor window selected something on this page. A new page is not
+  // loaded yet: the config arrives shortly after it was written.
+  showPage: (id) => {
+    const index = get().pages.findIndex((page) => page.id === id);
+    if (index >= 0) get().goToPage(index);
+    else set({ wantedPage: id });
+  },
 
   // Game.log path, player name, telemetry passphrase (own window)
   openSettings: () => window.scDeck.openSettings?.(),

@@ -1,9 +1,11 @@
 import {
-  Box, Button, Checkbox, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, TextField, Typography,
+  Box, Checkbox, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, TextField, Typography,
 } from "@mui/material";
 import ActionField from "./ActionField";
+import { ButtonRow, FormFrame, MoveButton, MoveTo, Section } from "./FormParts";
 import KeysField from "./KeysField";
 import { formValues, opsFor, sendChanged } from "./draft";
+import { widgetMoves } from "./structure";
 
 const ROLES = ["line", "active", "warn", "danger"]; // configEdit.js: ACCENT_ROLES
 const CUSTOM_START = "#58c4e8";
@@ -90,42 +92,46 @@ function SendFields({ widget, send, changed, keyNames, onChange }) {
 }
 
 /** Form of one widget, only the fields its type allows. */
-export default function WidgetForm({ widget, draft, keyNames, onChange, onSave, onDiscard, onDelete }) {
+export default function WidgetForm({ pages, panel, widget, draft, keyNames, onChange, onMove, onMoveToPanel, ...actions }) {
   const values = formValues(widget, draft);
-  const unsaved = opsFor(widget, draft).length > 0;
   const has = (field) => widget.fields.includes(field);
-  const submit = (e) => {
-    e.preventDefault();
-    if (unsaved) onSave();
-  };
+  const moves = widgetMoves(pages, widget.id);
+  const otherPanels = pages.flatMap((page) =>
+    page.panels.filter((p) => p.id !== panel.id).map((p) => [p.id, `${page.title ?? page.id} / ${p.title ?? p.id}`]));
   return (
-    <Box component="form" onSubmit={submit} autoComplete="off" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-      <Box sx={{ flex: 1, overflowY: "auto", p: 3, display: "flex", flexDirection: "column", gap: 3 }}>
-        {has("label") && (
-          <TextField
-            label="Label"
-            size="small"
-            sx={{ maxWidth: "480px" }}
-            value={values.label}
-            onChange={(e) => onChange({ label: e.target.value })}
-          />
+    <FormFrame unsaved={opsFor(widget, draft).length > 0} canDelete={widget.impact.allowed} {...actions}>
+      {has("label") && (
+        <TextField
+          label="Label"
+          size="small"
+          sx={{ maxWidth: "480px" }}
+          value={values.label}
+          onChange={(e) => onChange({ label: e.target.value })}
+        />
+      )}
+      {has("accent") && <ColorField accent={values.accent} onChange={(accent) => onChange({ accent })} />}
+      {(has("keys") || has("trigger")) && (
+        <SendFields
+          widget={widget}
+          send={values.send}
+          changed={sendChanged(widget, draft)}
+          keyNames={keyNames}
+          onChange={(send) => onChange({ send })}
+        />
+      )}
+      <Section title="Position">
+        <ButtonRow>
+          {["up", "down"].map((way) => (
+            <MoveButton key={way} label={`Move ${way}`} possible={moves[way]} onClick={() => onMove(way)} />
+          ))}
+        </ButtonRow>
+        <MoveTo label="Move to panel" options={otherPanels} onMove={onMoveToPanel} />
+        {panel.rows !== null && (
+          <Typography variant="body2" color="text.secondary">
+            This panel fills column by column, {panel.rows} per column. The widgets after it shift.
+          </Typography>
         )}
-        {has("accent") && <ColorField accent={values.accent} onChange={(accent) => onChange({ accent })} />}
-        {(has("keys") || has("trigger")) && (
-          <SendFields
-            widget={widget}
-            send={values.send}
-            changed={sendChanged(widget, draft)}
-            keyNames={keyNames}
-            onChange={(send) => onChange({ send })}
-          />
-        )}
-      </Box>
-      <Box sx={{ display: "flex", gap: 1, px: 3, py: 2, borderTop: "1px solid", borderColor: "divider" }}>
-        <Button color="error" onClick={onDelete} disabled={!widget.impact.allowed} sx={{ mr: "auto" }}>Delete…</Button>
-        <Button onClick={onDiscard} disabled={!unsaved}>Discard</Button>
-        <Button type="submit" variant="contained" disabled={!unsaved}>Save</Button>
-      </Box>
-    </Box>
+      </Section>
+    </FormFrame>
   );
 }

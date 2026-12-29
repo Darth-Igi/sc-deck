@@ -158,7 +158,7 @@ test("start: deck window on the Edge, locked down, emergency exit", async () => 
 
 test("IPC: exactly these channels, each only for its own window and main frame", () => {
   assert.deepStrictEqual([...handlers.keys()].sort(), [
-    "editor-apply", "editor-get", "editor-reset", "editor-undo",
+    "editor-apply", "editor-get", "editor-reset", "editor-show-page", "editor-undo",
     "get-config", "get-deck-state", "get-input-bindings", "get-telemetry", "hold-keys", "open-editor", "open-settings", "quit-app",
     "release-keys", "save-deck-state", "send-hotkey", "settings-browse", "settings-close", "settings-get",
     "settings-save", "trigger-action",
@@ -266,7 +266,7 @@ test("editor window: opened from the settings, saves single changes, no other ri
   assert.strictEqual(win.file, path.join(__dirname, "..", "dist", "editor.html"));
   assert.throws(() => call(win, "send-hotkey", ["U"]), /Blocked/);
   assert.throws(() => call(win, "settings-get"), /Blocked/);
-  for (const c of ["editor-get", "editor-apply", "editor-undo", "editor-reset"]) {
+  for (const c of ["editor-get", "editor-apply", "editor-undo", "editor-reset", "editor-show-page"]) {
     assert.throws(() => call(deck(), c), /Blocked/, c);
     assert.throws(() => call(settings, c), /Blocked/, c);
   }
@@ -275,6 +275,10 @@ test("editor window: opened from the settings, saves single changes, no other ri
   assert.strictEqual(state.ok, true);
   assert.ok(state.keyNames.includes("F5") && !state.keyNames.some((k) => /Win|Super|Meta|Cmd/.test(k)));
   assert.ok(!JSON.stringify(state).includes("TestPilot"), "no personal settings");
+
+  call(win, "editor-show-page", "p");
+  call(win, "editor-show-page", { id: "p" });
+  assert.deepStrictEqual(sent("show-page"), ["p"], "only an id reaches the deck");
 
   const before = fs.readFileSync(configPath, "utf-8");
   const n = sent("config-changed").length;

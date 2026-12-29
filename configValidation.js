@@ -515,6 +515,16 @@ function validateConfig(config, keyEnum) {
     });
   });
 
+  // Only a warning: older versions accepted these configs, the editor renames
+  // them with the next change (configLayout.js: makeIdsUnique)
+  const pageList = config.pages.filter(Boolean);
+  const panelList = pageList.flatMap((p) => (Array.isArray(p.panels) ? p.panels : [])).filter(Boolean);
+  for (const [kind, items] of [["page", pageList], ["panel", panelList]]) {
+    const ids = items.map((item) => item.id).filter(Boolean);
+    const twice = new Set(ids.filter((id, i) => ids.indexOf(id) !== i));
+    for (const id of twice) warnings.push(`duplicate ${kind} id "${id}".`);
+  }
+
   // One level only: a master must not require another toggle itself
   const masters = new Map(requiring.map(([, w]) => [w.id, w.requires]));
   for (const [wRef, w] of requiring) {

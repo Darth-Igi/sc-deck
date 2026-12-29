@@ -43,3 +43,29 @@ export function opsFor(widget, draft) {
   if (sendChanged(widget, draft)) ops.push({ op: "setSend", id, send: sendValue(draft.send) });
   return ops;
 }
+
+// ---- Panels and pages ----
+
+export const panelValues = (panel, draft) => ({
+  title: panel.title ?? "",
+  weight: panel.weight === null ? "" : String(panel.weight),
+  ...draft,
+});
+
+export const pageValues = (page, draft) => ({ title: page.title ?? "", ...draft });
+
+export function panelOps(panel, draft) {
+  const { title, weight } = panelValues(panel, draft);
+  const values = {};
+  const newTitle = title.trim() || null;
+  // not a number: the main process names the problem
+  const newWeight = weight.trim() === "" ? null : Number(weight.trim().replace(",", "."));
+  if (newTitle !== panel.title) values.title = newTitle;
+  if (newWeight !== panel.weight) values.weight = newWeight;
+  return Object.keys(values).length ? [{ op: "setPanel", id: panel.id, values }] : [];
+}
+
+export function pageOps(page, draft) {
+  const { title } = pageValues(page, draft);
+  return title.trim() === (page.title ?? "") ? [] : [{ op: "setPageTitle", id: page.id, title }];
+}

@@ -109,6 +109,7 @@ function createConfigEditor({ file, bundledConfigPath, isPackaged, onBeforeReset
     if (!result.ok) return result;
     // compared without formatting: no change must not reformat the file
     if (JSON.stringify(result.config) === JSON.stringify(current.config)) return { ok: true, revision };
+    const created = result.created ? { created: result.created } : {};
     const { errors } = validateConfig(result.config, SCANCODE_KEY_NAMES);
     if (errors.length) return failed(...errors);
     return guarded(() => {
@@ -117,7 +118,7 @@ function createConfigEditor({ file, bundledConfigPath, isPackaged, onBeforeReset
       writeFileAtomic(file, text);
       const next = configHash(text);
       addStep(current.text, next);
-      return { ok: true, revision: next };
+      return { ok: true, revision: next, ...created };
     });
   }
 

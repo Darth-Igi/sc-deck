@@ -20,6 +20,7 @@ files:
   - main/*.js
   - preload.js
   - configEdit.js
+  - configLayout.js
   - configValidation.js
   - gamelog.js
   - scancodeSender.js

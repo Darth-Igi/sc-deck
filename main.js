@@ -104,6 +104,10 @@ handleEditor("editor-get", () => ({ ...configStore.editorState(), keyNames: KEY_
 handleEditor("editor-apply", (input) => configStore.applyConfigEdits(input));
 handleEditor("editor-undo", (input) => configStore.undoConfigEdit(input));
 handleEditor("editor-reset", (input) => configStore.resetConfig(input));
+// The deck is the preview: it pages to what is selected in the editor
+handleEditor("editor-show-page", (id) => {
+  if (typeof id === "string") windows.sendToDeck("show-page", id);
+});
 
 app.whenReady().then(() => {
   // camera, microphone, notifications ...: the deck needs none of them

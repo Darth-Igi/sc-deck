@@ -1,36 +1,62 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, CssBaseline, ThemeProvider, Typography } from "@mui/material";
-import ConfirmDialog, { deletionLines } from "./ConfirmDialog";
+import ConfirmDialog from "./ConfirmDialog";
+import PageForm from "./PageForm";
+import PanelForm from "./PanelForm";
 import WidgetForm from "./WidgetForm";
 import WidgetList from "./WidgetList";
-import { opsFor } from "./draft";
+import { deletionDialog, moveDialog } from "./consequences";
+import { opsFor, pageOps, panelOps } from "./draft";
+import { pageMoves, panelMoves, panelToPage, widgetMoves, widgetToPanel } from "./structure";
 import theme from "./theme";
 
 const api = window.scEditor;
 const CONFLICT = "config.json was changed outside the editor. Nothing was saved, your input is kept. Please check it and try again.";
 
-function find(pages, id) {
+// kind of the selected item -> operations that save its draft / delete it
+const SAVE_OPS = { widget: opsFor, panel: panelOps, page: pageOps };
+const DELETE_OP = { widget: "deleteWidget", panel: "deletePanel", page: "deletePage" };
+
+/** The selected item with what it is in: { kind, page, panel?, widget?, item }. */
+function find(pages, selected) {
+  if (!selected) return null;
+  const { kind, id } = selected;
   for (const page of pages) {
+    if (kind === "page" && page.id === id) return { kind, page, item: page };
     for (const panel of page.panels) {
-      const widget = panel.widgets.find((w) => w.id === id);
-      if (widget) return { page, panel, widget };
+      if (kind === "panel" && panel.id === id) return { kind, page, panel, item: panel };
+      const widget = kind === "widget" && panel.widgets.find((w) => w.id === id);
+      if (widget) return { kind, page, panel, widget, item: widget };
     }
   }
   return null;
 }
 
-const without = (drafts, id) => Object.fromEntries(Object.entries(drafts).filter(([key]) => key !== id));
+const draftKey = ({ kind, id }) => `${kind}:${id}`;
+const without = (drafts, key) => Object.fromEntries(Object.entries(drafts).filter(([k]) => k !== key));
+
+/** State whose latest value is also there between two renders. */
+function useLatest(initial) {
+  const [value, setValue] = useState(initial);
+  const ref = useRef(value);
+  const set = useCallback((next) => {
+    ref.current = typeof next === "function" ? next(ref.current) : next;
+    setValue(ref.current);
+  }, []);
+  return [value, set, ref];
+}
 
 export default function Editor() {
-  const [state, setState] = useState(null); // last answer of editor-get
-  const [selectedId, setSelectedId] = useState(null);
-  const [drafts, setDrafts] = useState({}); // widget id -> unsaved input
+  const [state, setState, stateRef] = useLatest(null); // last answer of editor-get
+  const [drafts, setDrafts, draftsRef] = useLatest({}); // draftKey -> unsaved input
+  const [selected, setSelected] = useState(null); // { kind, id }
   const [status, setStatus] = useState("");
   const [errors, setErrors] = useState([]);
-  const [dialog, setDialog] = useState(null); // "delete" | "reset"
+  const [dialog, setDialog] = useState(null); // { title, lines, action, onConfirm }
+  const queue = useRef([]);
   const busy = useRef(false);
 
-  const reload = useCallback(async () => setState(await api.get()), []);
+  const reload = useCallback(async () => setState(await api.get()), [setState]);
 
   useEffect(() => {
     const load = () => reload().catch((err) => setErrors([String(err)]));
@@ -38,60 +64,124 @@ export default function Editor() {
     return api.onConfigChanged(load);
   }, [reload]);
 
-  /** One call to the main process at a time, then read the file again. */
+  /**
+   * Calls the main process one after the other, so fast clicks neither get
+   * lost nor work on an old state. After an error the waiting ones are dropped.
+   * @param {(state: object) => Promise<object> | null} call  null = nothing to do (any more)
+   */
   async function run(call, onSuccess) {
+    queue.current.push({ call, onSuccess });
     if (busy.current) return;
     busy.current = true;
     setStatus("");
     setErrors([]);
     try {
-      const result = await call();
-      await reload();
-      if (result.ok) onSuccess(result);
-      else setErrors(result.conflict ? [CONFLICT] : result.errors);
+      while (queue.current.length) {
+        const task = queue.current.shift();
+        const answer = task.call(stateRef.current);
+        if (!answer) continue;
+        const result = await answer;
+        await reload();
+        if (!result.ok) {
+          queue.current = [];
+          setErrors(result.conflict ? [CONFLICT] : result.errors);
+          break;
+        }
+        task.onSuccess(result);
+      }
     } catch (err) {
+      queue.current = [];
       setErrors([String(err)]);
     } finally {
       busy.current = false;
     }
   }
 
+  /** One operation, worked out from the pages as they are when it runs. */
+  const change = (opFrom, done, onSuccess) =>
+    run(({ pages: latest, revision }) => {
+      const op = opFrom(latest);
+      return op && api.apply({ revision, ops: [op] });
+    }, () => { onSuccess?.(); setStatus(done); });
+
   const pages = state?.ok ? state.pages : [];
-  const revision = state?.revision;
-  const selected = find(pages, selectedId);
+  const current = find(pages, selected);
+  const key = selected && draftKey(selected);
+
+  // The deck is the preview: it pages to where the selected item is
+  const pageId = current?.page.id;
+  useEffect(() => {
+    if (pageId !== undefined) Promise.resolve(api.showPage?.(pageId)).catch(() => {});
+  }, [pageId]);
 
   const save = () => {
-    const draft = drafts[selectedId];
-    run(() => api.apply({ revision, ops: opsFor(selected.widget, draft) }), () => {
+    let draft;
+    run((latest) => {
+      const { kind, item } = find(latest.pages, selected) ?? {};
+      draft = draftsRef.current[key];
+      const ops = item && draft ? SAVE_OPS[kind](item, draft) : [];
+      return ops.length ? api.apply({ revision: latest.revision, ops }) : null;
+    }, () => {
       // typed on while saving: that input stays
-      setDrafts((all) => (all[selectedId] === draft ? without(all, selectedId) : all));
+      setDrafts((all) => (all[key] === draft ? without(all, key) : all));
       setStatus("Saved.");
     });
   };
 
-  const undo = () => run(() => api.undo({ revision }), () => setStatus("Undone."));
+  const undo = () => run(({ canUndo, revision }) => (canUndo ? api.undo({ revision }) : null), () => setStatus("Undone."));
 
-  const remove = () => {
-    setDialog(null);
-    run(() => api.apply({ revision, ops: [{ op: "deleteWidget", id: selectedId }] }), () => {
-      setDrafts((all) => without(all, selectedId));
-      setSelectedId(null);
-      setStatus("Deleted.");
-    });
+  const ask = (content, action, onConfirm) => setDialog({ ...content, action, onConfirm });
+
+  const askDelete = () => ask(deletionDialog(pages, current), "Delete", () =>
+    change((latest) => find(latest, selected) && { op: DELETE_OP[selected.kind], id: selected.id }, "Deleted.", () => {
+      setDrafts((all) => without(all, key));
+      setSelected(null);
+    }));
+
+  /** Moves at once, or asks first if that leaves something empty. */
+  const moveAway = (opFrom) => {
+    const move = () => change(opFrom, "Moved.");
+    const content = moveDialog(current);
+    if (content) ask(content, "Move", move);
+    else move();
   };
 
-  const reset = () => {
-    setDialog(null);
-    run(() => api.reset({ revision }), ({ backup }) => {
-      setDrafts({});
-      setStatus(backup ? `Reset to default. The previous version is saved as ${backup}.` : "Reset to default.");
-    });
-  };
+  const askReset = () => ask({
+    title: "Reset to default?",
+    lines: ["Your deck is replaced by the one that comes with this app version.", "A backup of your config.json is kept in the same folder."],
+  }, "Reset", () => run(({ revision }) => api.reset({ revision }), ({ backup }) => {
+    setDrafts({});
+    setStatus(backup ? `Reset to default. The previous version is saved as ${backup}.` : "Reset to default.");
+  }));
 
-  const change = (part) => {
+  const select = (next) => {
     setStatus("");
-    setDrafts((all) => ({ ...all, [selectedId]: { ...all[selectedId], ...part } }));
+    setErrors([]);
+    setSelected(next);
   };
+
+  const changeColumns = (by) => change((latest) => {
+    const { panel } = find(latest, selected) ?? {};
+    const columns = (panel?.columns ?? 0) + by;
+    return panel && panel.rows === null && columns >= 1 && columns <= 12
+      ? { op: "setPanel", id: panel.id, values: { columns } }
+      : null;
+  }, "Saved.");
+
+  const formProps = current && {
+    key,
+    pages,
+    page: current.page,
+    draft: drafts[key],
+    onChange: (part) => {
+      setStatus("");
+      setDrafts((all) => ({ ...all, [key]: { ...all[key], ...part } }));
+    },
+    onSave: save,
+    onDiscard: () => { setErrors([]); setDrafts((all) => without(all, key)); },
+    onDelete: askDelete,
+  };
+  const { key: formKey, ...form } = formProps ?? {};
 
   const problems = state && !state.ok ? [`${state.path} has errors. Fix the file to edit the deck.`, ...state.errors, ...errors] : errors;
 
@@ -103,7 +193,7 @@ export default function Editor() {
           <Typography component="h1" sx={{ fontSize: "20px", fontWeight: 600 }}>Edit deck</Typography>
           <Typography role="status" color="success.main" sx={{ flex: 1, minWidth: 0, px: 2, overflowWrap: "anywhere" }}>{status}</Typography>
           <Button onClick={undo} disabled={!state?.canUndo}>Undo</Button>
-          <Button onClick={() => setDialog("reset")} disabled={!state?.canReset}>Reset to default…</Button>
+          <Button onClick={askReset} disabled={!state?.canReset}>Reset to default…</Button>
         </Box>
         {state?.isDev && (
           <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 0.5, overflowWrap: "anywhere" }}>
@@ -119,42 +209,51 @@ export default function Editor() {
           <Box component="main" sx={{ flex: 1, minHeight: 0, display: "flex" }}>
             <WidgetList
               pages={pages}
-              selectedId={selectedId}
-              isUnsaved={(w) => opsFor(w, drafts[w.id]).length > 0}
-              onSelect={(id) => { setStatus(""); setErrors([]); setSelectedId(id); }}
+              selected={selected}
+              isUnsaved={(kind, item) => {
+                const draft = drafts[draftKey({ kind, id: item.id })];
+                return Boolean(draft) && SAVE_OPS[kind](item, draft).length > 0;
+              }}
+              onSelect={select}
             />
-            {selected ? (
+            {!current && <Typography color="text.secondary" sx={{ p: 3 }}>Select a widget on the left</Typography>}
+            {current?.kind === "widget" && (
               <WidgetForm
-                key={selectedId}
-                widget={selected.widget}
-                draft={drafts[selectedId]}
+                key={formKey}
+                {...form}
+                panel={current.panel}
+                widget={current.widget}
                 keyNames={state.keyNames}
-                onChange={change}
-                onSave={save}
-                onDiscard={() => { setErrors([]); setDrafts((all) => without(all, selectedId)); }}
-                onDelete={() => setDialog("delete")}
+                onMove={(way) => change((latest) => widgetMoves(latest, selected.id)[way], "Moved.")}
+                onMoveToPanel={(panelId) => moveAway((latest) => widgetToPanel(latest, selected.id, panelId))}
               />
-            ) : (
-              <Typography color="text.secondary" sx={{ p: 3 }}>Select a widget on the left</Typography>
+            )}
+            {current?.kind === "panel" && (
+              <PanelForm
+                key={formKey}
+                {...form}
+                panel={current.panel}
+                onColumns={changeColumns}
+                onMove={(way) => change((latest) => panelMoves(latest, selected.id)[way], "Moved.")}
+                onMoveToPage={(target) => moveAway((latest) => panelToPage(latest, selected.id, target))}
+              />
+            )}
+            {current?.kind === "page" && (
+              <PageForm
+                key={formKey}
+                {...form}
+                onMove={(way) => change((latest) => pageMoves(latest, selected.id)[way], "Moved.")}
+              />
             )}
           </Box>
         )}
       </Box>
-      {dialog === "delete" && selected && (
+      {dialog && (
         <ConfirmDialog
-          title={`Delete ${selected.widget.label ?? selected.widget.id}?`}
-          lines={deletionLines(pages, selected)}
-          action="Delete"
-          onConfirm={remove}
-          onCancel={() => setDialog(null)}
-        />
-      )}
-      {dialog === "reset" && (
-        <ConfirmDialog
-          title="Reset to default?"
-          lines={["Your deck is replaced by the one that comes with this app version.", "A backup of your config.json is kept in the same folder."]}
-          action="Reset"
-          onConfirm={reset}
+          title={dialog.title}
+          lines={dialog.lines}
+          action={dialog.action}
+          onConfirm={() => { setDialog(null); dialog.onConfirm(); }}
           onCancel={() => setDialog(null)}
         />
       )}

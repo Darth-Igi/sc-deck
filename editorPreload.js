@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("scEditor", {
   apply: (input) => ipcRenderer.invoke("editor-apply", input),
   undo: (input) => ipcRenderer.invoke("editor-undo", input),
   reset: (input) => ipcRenderer.invoke("editor-reset", input),
+  showPage: (id) => ipcRenderer.invoke("editor-show-page", id),
   onConfigChanged: (callback) => {
     const listener = () => callback();
     ipcRenderer.on("editor-config-changed", listener);

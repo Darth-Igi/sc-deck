@@ -20,9 +20,32 @@ function filterPages(pages, search) {
     .filter((page) => page.panels.length > 0);
 }
 
-export default function WidgetList({ pages, selectedId, isUnsaved, onSelect }) {
+/** Entry of the list: { kind: "page" | "panel" | "widget", id }. */
+function Entry({ kind, item, text, hint = "", selected, unsaved, onSelect, sx }) {
+  const isSelected = selected?.kind === kind && selected.id === item.id;
+  const prefix = { page: "Page: ", panel: "Panel: " }[kind];
+  return (
+    <ListItemButton
+      component="button"
+      type="button"
+      selected={isSelected}
+      aria-current={isSelected ? "true" : undefined}
+      aria-label={prefix && `${prefix}${text}${unsaved ? ", unsaved" : ""}`}
+      onClick={() => onSelect({ kind, id: item.id })}
+      sx={{ width: "100%", py: 0.5, gap: 1, justifyContent: "space-between", textAlign: "left", font: "inherit", ...sx }}
+    >
+      <span>{text}</span>
+      <Typography component="span" color={unsaved ? "primary" : "text.secondary"} sx={{ fontSize: "12px" }}>
+        {unsaved ? "unsaved" : hint}
+      </Typography>
+    </ListItemButton>
+  );
+}
+
+export default function WidgetList({ pages, selected, isUnsaved, onSelect }) {
   const [search, setSearch] = useState("");
   const shown = filterPages(pages, search);
+  const entry = (kind, item) => ({ kind, item, selected, onSelect, unsaved: isUnsaved(kind, item) });
   return (
     <Box
       component="nav"
@@ -35,27 +58,14 @@ export default function WidgetList({ pages, selectedId, isUnsaved, onSelect }) {
       <Box sx={{ flex: 1, overflowY: "auto", pb: 2 }}>
         {shown.length === 0 && <Typography sx={{ px: 2, py: 1 }} color="text.secondary">No matches</Typography>}
         {shown.map((page) => (
-          <Box key={page.id} sx={{ mt: 1.5 }}>
-            <Typography component="h2" sx={{ px: 2, fontSize: "15px", fontWeight: 600 }}>{nameOf(page, "title")}</Typography>
+          <Box key={page.id} sx={{ mt: 1 }}>
+            <Entry {...entry("page", page)} text={nameOf(page, "title")} sx={{ fontSize: "15px", fontWeight: 600 }} />
             {page.panels.map((panel) => (
-              <Box key={panel.id} sx={{ mt: 1 }}>
-                <Typography component="h3" color="text.secondary" sx={{ px: 2, fontSize: "13px" }}>{nameOf(panel, "title")}</Typography>
+              <Box key={panel.id}>
+                <Entry {...entry("panel", panel)} text={nameOf(panel, "title")} sx={{ pl: 3, fontSize: "13px", color: "text.secondary" }} />
                 <List dense disablePadding>
                   {panel.widgets.map((w) => (
-                    <ListItemButton
-                      key={w.id}
-                      component="button"
-                      type="button"
-                      selected={w.id === selectedId}
-                      aria-current={w.id === selectedId ? "true" : undefined}
-                      onClick={() => onSelect(w.id)}
-                      sx={{ width: "100%", pl: 3, gap: 1, justifyContent: "space-between", textAlign: "left", font: "inherit" }}
-                    >
-                      <span>{nameOf(w, "label")}</span>
-                      <Typography component="span" color={isUnsaved(w) ? "primary" : "text.secondary"} sx={{ fontSize: "12px" }}>
-                        {isUnsaved(w) ? "unsaved" : keysHint(w)}
-                      </Typography>
-                    </ListItemButton>
+                    <Entry key={w.id} {...entry("widget", w)} text={nameOf(w, "label")} hint={keysHint(w)} sx={{ pl: 5 }} />
                   ))}
                 </List>
               </Box>
