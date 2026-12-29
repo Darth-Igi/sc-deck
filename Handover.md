@@ -39,18 +39,13 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   gleich, `npm run dev` (Nutzer). Ungeprüft: die gepackte App.
 - 2026-12-29, Pull Request #4 gemergt: ungenutzter Tastatur-Zweig entfernt, das Deck wertet nur Joystick-Buttons aus.
   Geprüft: 665 Unit-Tests, alle UI-Suiten (CI), POWER, WPN und Flight Ready am Stick (Nutzer).
-- 2026-12-29, **v2.25.0 vorbereitet** auf `feat/deck-editor-layout` (lokal). Der Branch enthält auch `refactor/store-slices`,
-  `feat/deck-editor` und die Doku aus Pull Request #5. Inhalt: `main.js` und `store.js` in Module geteilt (docs/adr/0023,
-  0024), Editor fürs Deck (docs/adr/0025, 0026), Toggles mit `requires` gesperrt, solange der Master aus ist. Alles vom Nutzer
-  mit `npm run dev` bestätigt, außer den Panel-Linien bei Rumpfschaden im Spiel.
-- Geprüft für v2.25.0: 1133 Unit-Tests und 18 UI-Suiten, Pixelvergleich (nur die gesperrten Toggles anders), Security-Review
-  ohne hohe oder mittlere Funde; die drei niedrigen sind behoben bzw. in `docs/known-limitations.md`. Danach nur noch
-  `main/configEditor.js` und `configValidation.js` geändert, Unit-Tests erneut grün. **Ungeprüft: die gepackte App.**
+- **v2.25.0 ist veröffentlicht** (2026-12-29, Pull Request #6, alle CI-Jobs grün): Editor fürs Deck (docs/adr/0025, 0026),
+  `main.js` und `store.js` in Module geteilt (docs/adr/0023, 0024), Toggles mit `requires` gesperrt, solange der Master aus
+  ist. Security-Review ohne hohe oder mittlere Funde. Vom Nutzer bestätigt, auch die gepackte App mit „Reset to default…“.
+  Ungeprüft: Panel-Linien bei Rumpfschaden im Spiel.
 
 ## 1. ToDos des Nutzers
 
-- [ ] `npm run dist`, App aus `release/` starten: Start, Tasten, Editor speichern, Neustart, „Reset to default…“.
-- [ ] `feat/deck-editor-layout` pushen, einen Pull Request nach `main` anlegen und mergen. Pull Request #5 danach schließen.
 - [ ] Panel-Linien der Schiffsansicht unter 90 % Rumpf im Spiel ansehen.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
@@ -61,7 +56,7 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** nach dem Test der gepackten App und dem Merge von v2.25.0 fragen, danach `docs/backlog.md`.
+- [ ] **Einstieg:** mit dem Nutzer die nächste Aufgabe aus `docs/backlog.md` wählen.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht
