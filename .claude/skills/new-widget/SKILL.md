@@ -14,7 +14,7 @@ dann implementieren; seine Tests nur nach Rückfrage beim Nutzer ändern.
 
 1. **Config:** Feld in `configValidation.js` prüfen, gute und schlechte Werte in
    `test/configValidation.test.js` testen. Das Feld ist optional, bestehende Configs bleiben gültig.
-2. **Logik:** als reines Modul in `src/` mit eigener `test/<modul>.test.mjs`; `src/store.js` bindet
+2. **Logik:** als reines Modul in `src/` mit eigener `test/<modul>.test.mjs`; `src/store/` bindet
    es nur an.
 3. **Komponente:** in `src/component/`, verteilt in `Panel.jsx`. Farben und Formen nur über
    Theme-Slots (`docs/ship-themes.md`).

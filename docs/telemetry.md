@@ -75,7 +75,7 @@ github.com/Purzifal/sc_make_proto.
   `seat_name` ist ein Item (`RSI_Constellation_GS_Pilot_SCItem_…`). Aufstehen: `ACTOR_LEAVE_SEAT` sofort,
   Fahrzeugblock ~0,5 s später weg, `locomotion` meldet erst ~6 s später ON_FOOT.
 - **Sitz bestimmt das Schiff** (docs/adr/0021, `nextSeatState`/`seatShipOf` in `src/telemetryShip.js`,
-  `seatUpdate` in `src/store.js`): Phasen `unknown`, `none`, `boarding`, `seated`, `leaving`. Theme im Sitz
+  `seatUpdate` in `src/store/telemetry.js`): Phasen `unknown`, `none`, `boarding`, `seated`, `leaving`. Theme im Sitz
   aus der Klasse, beim Hinsetzen schon aus dem Sitznamen, ab `ACTOR_LEAVE_SEAT` Default und Sperre.
   Hinsetzen tauscht die Toggles auf das Schiff (Schlüssel über den Anzeigenamen zum Game.log-Schiff, sonst
   `seat:<class_name>`), Aufstehen merkt sie und zeigt `initial`. Game.log-Ein-/Ausstiege benennen dann nur

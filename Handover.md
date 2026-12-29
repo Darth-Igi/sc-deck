@@ -47,11 +47,15 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-29, Branch `refactor/main-modules`: `main.js` in Module geteilt (docs/adr/0023), 879 → 151 Zeilen. Dabei behoben:
   BOOST konnte nach schnellem Loslassen und Drücken bis zu 15 s hängen. Geprüft: 736 Unit-Tests, `test/mainWiring.test.js`
   gegen alte und neue Fassung, Inhalt eines Probepakets. Ungeprüft: echtes Electron mit Tastenversand.
+- 2026-12-29, Branch `refactor/store-slices` (enthält auch die drei Branches davor): `store.js` in Teile zerlegt (docs/adr/0024).
+  Geprüft: 66 Store-Einträge gegen die alte Fassung verglichen, 736 Unit-Tests, alle 12 UI-Suiten.
 - Zuletzt grün: volle Prüfung am 2026-12-28 mit 669 Unit-Tests und 12 UI-Suiten; Security-Review ohne Release-Blocker.
   Danach nur DOORS LOCKED entfernt, betroffene Tests wiederholt.
 
 ## 1. ToDos des Nutzers
 
+- [ ] `refactor/store-slices` mit `npm run dev` im Spiel testen: Tasten, BOOST halten, Spielaktion (VTOL), Einstellungsfenster öffnen und
+  speichern, Deck beenden und neu starten. Dann Pull Request und Merge.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -61,8 +65,7 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] `store.js` aufteilen (Schnitt vom Nutzer bestätigt, 2026-12-29): `src/store/` je Bereich, ein Store, Verhalten unverändert.
-- [ ] Danach Editor für andere Spieler (`docs/backlog.md`): mit Fragen und Plan beginnen.
+- [ ] Editor für andere Spieler (`docs/backlog.md`): mit Fragen und Plan beginnen.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht

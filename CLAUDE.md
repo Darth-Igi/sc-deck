@@ -37,7 +37,8 @@ Main (Repo-Root, CommonJS):
 Renderer (`src/`, ES-Module):
 
 - `main.jsx`: React-Entry; `page/App.jsx`: Bridge-Abos, Laden/Fehler/Normal
-- `store.js`: Zustand-Store, Event-Queue, Snapshot-Speichern
+- `store.js`: der eine Zustand-Store aus den Teilen in `store/` (docs/adr/0024): `config` (auch Start und Event-Queue), `gamelog`,
+  `telemetry`, `input`, `widgets`; `persistence` speichert den Snapshot, `notice` steuert den Warnbalken
 - `gameEvents.js` (pur): Game.log-Event → Toggles, Cursor, Snapshot
 - `inputActions.js` (pur): Eingabe → Aktion → Toggles (`effects`)
 - `telemetryBinding.js` (pur): Telemetrie-Werte → Toggles

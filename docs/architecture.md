@@ -81,13 +81,9 @@ sc-deck/
 │                          (Namensschema <Klasse>_NN.jpg, vom Nutzer)
 ├── src/
 │   ├── main.jsx           React-Entry, ShipThemeProvider
-│   ├── store.js           Zustand-Store: pages, currentPageIndex,
-│   │                      toggleStates, currentVehicleId/-Class/-Name,
-│   │                      vehicleMemory, gameStatus, gamelogState,
-│   │                      gamelogCursor + init/Event-Queue/Snapshot-
-│   │                      Speichern (v2.12), themePreview (Dev),
-│   │                      handleGameEvent, triggerButton/-Toggle,
-│   │                      resetToggles, correctToggle
+│   ├── store.js           der eine Zustand-Store, setzt store/ zusammen
+│   ├── store/             Teile des Stores (docs/adr/0024): config, gamelog,
+│   │                      telemetry, input, widgets, persistence, notice
 │   ├── joystick.js        NEU v2.15: Gamepad-API-Polling, pure
 │   │                      Button-Diff (1-basiert wie SC) + ID-Parser
 │   ├── inputActions.js    NEU v2.16: pure: Eingabe → Aktion (Matcher),
