@@ -303,6 +303,9 @@ Auswahl an/aus in `src/gameActions.js`). Tasten springen nie ein (docs/adr/0022)
 | NAV F, HAIL | Taste: öffnen das mobiGlas mit der Kartenansicht bzw. der Chat-Ansicht (Nutzer, 2026-12-23) |
 | SEN | Taste `V`: wechselt in den Sensor-Modus (Nutzer, 2026-12-25) |
 
+Geprüft für den Download (2026-12-29): Keine dieser Tasten ist in der `actionmaps.xml` des Nutzers umgelegt (Stand der Datei
+2026-10-02), sie bleiben in der Standard-Config. ESP braucht im Spiel eine Belegung, das steht in der README.
+
 Entfernt (Nutzer, 2026-12-25): HAIL LS und ITCOM lösten im Spiel dasselbe aus wie HAIL (`F11`), PTT (`LeftAlt+P`)
 schaltete die Waffen an und aus statt zu funken. ALARM (`LeftAlt+A`) und SIL (`LeftAlt+S`)
 am 2026-12-27 entfernt: keine Wirkung im Spiel, weder Aktion noch Text im Keybinding-Menü (`global.ini`).

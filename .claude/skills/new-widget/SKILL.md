@@ -26,7 +26,7 @@ dann implementieren; seine Tests nur nach Rückfrage beim Nutzer ändern.
 6. **Neue Taste:** nur mit Eintrag in `SCANCODES` und Test in `test/scancode.test.js`.
 7. **UI-Test:** `test/fixtures/ui-config.json` erweitern oder eine eigene Fixture anlegen, dann eine
    Playwright-Suite anpassen oder als `test/<name>.render.test.py` neu anlegen.
-8. **Doku:** „Config schema“ in `README.md`, Verhalten in `docs/interaction-model.md`.
+8. **Doku:** „Pages, panels, widgets“ in `docs/config.md`, Verhalten in `docs/interaction-model.md`.
 
 Die `config.json` des Nutzers bleibt unverändert; den passenden Ausschnitt als Vorschlag zeigen.
 

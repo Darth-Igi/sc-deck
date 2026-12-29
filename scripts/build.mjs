@@ -11,6 +11,7 @@
 //   --portable    only the standalone .exe (no installer)
 //   --installer   only the NSIS setup
 //   --dir         only release/win-unpacked (fast, for smoke tests)
+//   --public      for others: stops if local logos or ship outlines would be packed
 //   --skip-tests  skip the unit tests
 //   --skip-clean  keep dist/ and release/ from the previous run
 //   --help
@@ -21,6 +22,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { licenseList } from "./licenseList.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf-8"));
@@ -94,6 +96,12 @@ const localAssets = ["src/themes/assets", "src/ships/assets"].flatMap((dir) => {
   const abs = path.join(root, dir);
   return fs.existsSync(abs) ? fs.readdirSync(abs).filter((f) => f.endsWith(".svg")).map((f) => `${dir}/${f}`) : [];
 });
+if (has("--public") && process.env.SCDECK_SHIP_ASSETS) {
+  fail("SCDECK_SHIP_ASSETS names another folder with ship outlines, unset it for a public package");
+}
+if (localAssets.length && has("--public")) {
+  fail(`${localAssets.length} local logo/outline file(s) must not be in a public package (${localAssets[0]}, ...)`);
+}
 if (localAssets.length) {
   console.warn(
     `    WARNING: ${localAssets.length} local logo/outline file(s) go into this package ` +
@@ -110,6 +118,21 @@ try {
 const indexHtml = path.join(root, "dist", "index.html");
 if (!fs.existsSync(indexHtml)) fail("dist/index.html was not produced");
 
+// Next to the .exe (electron-builder.yml: extraFiles). All runtime packages,
+// whether bundled by Vite or packed as node_modules.
+try {
+  const dirs = execSync("npm ls --omit=dev --all --parseable", { cwd: root, encoding: "utf-8" }).trim().split(/\r?\n/).slice(1);
+  const packages = dirs.map((dir) => {
+    const { name, version, license } = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf-8"));
+    const file = fs.readdirSync(dir).find((f) => /^(licen[sc]e|copying)/i.test(f));
+    return { name, version, license, text: file ? fs.readFileSync(path.join(dir, file), "utf-8") : null };
+  });
+  fs.writeFileSync(path.join(root, "dist", "THIRD-PARTY-LICENSES.txt"), licenseList(packages));
+  console.log(`    license texts of ${packages.length} packages`);
+} catch (err) {
+  fail("could not collect the license texts", err);
+}
+
 // ---- 4. Package -----------------------------------------------------------
 // Target selection maps onto the win.target list in electron-builder.yml.
 const targets = [];
@@ -123,6 +146,7 @@ try {
   const { build: ebBuild, Platform, Arch } = await import("electron-builder");
   artifacts = await ebBuild({
     // Windows-only app (SendInput/user32.dll), so the target is fixed.
+    publish: "never", // on a tag in CI it would upload by itself
     targets: Platform.WINDOWS.createTarget(targets.length ? targets : null, Arch.x64),
   });
 } catch (err) {

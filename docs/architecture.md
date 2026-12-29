@@ -214,4 +214,4 @@ sc-deck/
 
 `npm run dist` / `dist:portable` /
 `dist:installer` / `dist:dir` → `release/`; koffi per `asarUnpack`,
-nur win32_x64-Prebuild. Details in README und `electron-builder.yml`.
+nur win32_x64-Prebuild. Details in `docs/development.md` und `electron-builder.yml`.

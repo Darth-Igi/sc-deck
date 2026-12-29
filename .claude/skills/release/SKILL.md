@@ -19,8 +19,8 @@ description: Neue Version von SC Deck vorbereiten. Nutzen, wenn eine Version ang
    `npm test` und `npm run test:ui` auszuführen. Haben sich seit der letzten Version Main-Module, `preload.js`,
    `src/index.html`, CI oder Abhängigkeiten geändert, auch `security-reviewer`; bei Theme-Änderungen der
    Pixelvergleich mit `test/screenshots.py`.
-6. **Commit** im Stil `vX.Y.Z: kurze englische Zusammenfassung`, nach OK des Nutzers. Einen Tag
-   nur anlegen, wenn der Nutzer ihn ausdrücklich will.
+6. **Commit** im Stil `vX.Y.Z: kurze englische Zusammenfassung`, nach OK des Nutzers. Den Tag
+   setzt und pusht der Nutzer nach dem Merge, er startet den Download-Build (`docs/development.md`).
 7. **Übergabe:** Der Nutzer führt `npm run dist` unter Windows aus, startet die App aus `release/`
    und pusht selbst. `npm run dist` löscht vorher `dist/` und `release/`; darauf hinweisen.
 

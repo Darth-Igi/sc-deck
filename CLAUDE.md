@@ -94,7 +94,7 @@ Renderer (`src/`, ES-Module):
 
 Fertig ist ein Schritt, wenn die betroffene Doku nachgezogen ist:
 
-- Verhalten oder Technik → das Themen-Dokument in `docs/`; Config-Schema → `README.md`
+- Verhalten oder Technik → das Themen-Dokument in `docs/`; Config-Schema → `docs/config.md`; Bedienung, Editor, eigene SVGs → `README.md` (englisch, nur für Spieler)
 - Entscheidung mit echter Alternative → neues ADR in `docs/adr/`; neuer Begriff → `CONTEXT.md`
 - neue Version → eine Zeile in `CHANGELOG.md`; Stand und nächste Schritte → `Handover.md`; Späteres → `docs/backlog.md`
 
@@ -105,6 +105,7 @@ Jede Information steht an genau einer Stelle, andere Dateien verweisen darauf.
 - `Handover.md`: aktueller Stand und nächste Aufgaben, zu Beginn jeder Sitzung
 - `CONTEXT.md`: Glossar; die Begriffe dort in Code, Doku und Gesprächen verwenden
 - `docs/architecture.md`: `main.js` und `main/`, Config-Laden, Fenster, Packaging, Anti-Cheat
+- `docs/config.md`: alle Felder der `config.json` (englisch); `docs/development.md`: Setup, Build, Paket
 - `docs/key-sending.md`: Tastenversand; `docs/inputs.md`: Joystick, Aktionen
 - `docs/gamelog.md`: Parser, Schiffserkennung, Persistenz; `docs/telemetry.md`: gRPC, Bindungen, Anzeige-Widgets
 - `docs/power-management.md`: Power-Seite; `docs/ship-themes.md`: Themes, Slots, Logos

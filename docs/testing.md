@@ -15,7 +15,8 @@ python test/screenshots.py <dir> [Klasse ...]
 
 `.github/workflows/ci.yml` läuft bei jedem Push und Pull Request: `unit` und `ui` unter
 Linux, `windows-build` unter Windows mit `npm run dist:dir`. `audit` (`scripts/audit.mjs`)
-wird rot bei schweren bekannten Lücken in Laufzeit-Abhängigkeiten oder Electron. Electron startet dort nicht;
+wird rot bei schweren bekannten Lücken in Laufzeit-Abhängigkeiten oder Electron. `release.yml` baut bei einem Tag den
+Download (`docs/development.md`). Electron startet dort nicht;
 das Verhalten im Spiel prüft weiterhin der Nutzer.
 
 ## Claude-Code-Hooks
@@ -82,6 +83,7 @@ test/
 │                             Live-Werte gegen das Schema
 ├── editor.options.render.test.py  „More options“ im Editorfenster, spaceBefore im Deck
 ├── configEditorWrite.test.js 3 Unit-Tests: Der Editor schreibt nichts, was die App nicht wieder lesen kann
+├── releaseScripts.test.mjs  15 Unit-Tests: Tag, Changelog, Release-Text, Lizenzliste
 ├── requires.render.test.py   Toggles mit `requires`: gesperrt, solange der Master aus ist
 ├── editorDrag.test.mjs       Unit-Tests: Ablegen in der Liste → Änderung; editor.drag.render.test.py: Ziehen mit der Maus
 ├── editor.add.render.test.py Anlegen im Editorfenster mit gemockter Bridge, 23 Prüfungen
