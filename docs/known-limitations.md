@@ -8,7 +8,12 @@
   sendbar – für SC-Binds irrelevant; bei Bedarf Scancode in `SCANCODES`
   nachtragen (+ Test).
 - Kein Power-Dreieck: Das Spiel liefert keine Pip-Verteilung (`docs/backlog.md`).
-- Kein visueller Editor – Config per Hand, Hot-Reload macht das komfortabel.
+- Der Editor ändert und löscht nur vorhandene Widgets. Anlegen, Verschieben und Felder wie `segments`, `states`
+  oder `hold` gehen weiter nur per Hand in der `config.json`.
+- Ein Tipp auf dem Deck, während der Editor den Fokus hat, sendet die Tasten in dessen Felder.
+- Von Hand kompakt gesetzte Listen in der `config.json` werden beim Speichern im Editor umbrochen.
+- Die Aktionsliste des Editors stammt aus einem festen Build (`src/editor/gameActionList.js`), andere Namen lassen
+  sich eintippen.
 - Per-Schiff-Zustände überleben App-Neustarts nur **innerhalb derselben
   Spielsession** (docs/gamelog.md); Ctrl+Alt+Q kann die letzten ≤ 400 ms
   Änderungen verlieren (Quit-Button nicht).

@@ -24,7 +24,9 @@ Main (Repo-Root, CommonJS):
 - `main/configStore.js`: Config laden und aktualisieren, persönliche Einstellungen, Deck-State; `main/files.js`: Dateihelfer
 - `main/keyDispatch.js`: Warteschlangen für Tasten und Spielaktionen, gehaltene Tasten, Notfall-Loslassen
 - `main/sources.js`: Game.log, Belegungen und Telemetrie starten und weiterreichen
-- `preload.js`: Bridge `window.scDeck`; `settingsPreload.js`: Bridge des Einstellungsfensters (`src/settings.html`)
+- `main/configEditor.js`: Config für den Editor schreiben: Revision, Backup, Undo, Zurücksetzen
+- `preload.js`: Bridge `window.scDeck`; `settingsPreload.js`: Bridge des Einstellungsfensters (`src/settings.html`); `editorPreload.js`: Bridge des Editors (`src/editor.html`)
+- `configEdit.js` (pur): Änderungen des Editors, Felder je Widget-Typ, Folgen beim Löschen (docs/adr/0025)
 - `configValidation.js` (pur): prüft `config.json`
 - `scancodeSender.js` (pur bis auf koffi): `SCANCODES`, Event-Sequenz, SendInput
 - `gamelog.js` (pur): Parser, Tailer, Pipeline
@@ -51,6 +53,7 @@ Renderer (`src/`, ES-Module):
 - `joystick.js`: Gamepad-Polling, Button-Diff (pur)
 - `useLongPress.js`: Hooks `useLongPress`, `useTapOrHold`
 - `component/`: `Panel.jsx` verteilt auf `ButtonWidget`, `ToggleWidget`, `CycleWidget`, `BoostWidget`, `GaugeWidget`, `ShieldWidget`, `QuantumWidget`, `SegmentToggle`; dazu `PageNav`, `AnnunciatorBar`, `TelemetryNotice`, `StatusBar`
+- `editor/`: Editorfenster, `Editor.jsx` als Einstieg; `draft.js`, `keyCapture.js`, `gameActionList.js` (pur)
 - `themes/`: `default.js` (alle Slots), `registry.js` (Präfix → Theme), `resolve.js` und `shape.js` (pur), `logos.js`, `ShipThemeProvider.jsx`, `manufacturers/`, `ships/`
 
 ## Harte Regeln

@@ -43,7 +43,8 @@ Default-Look.
 sc-deck/
 ├── main.js                Electron Main-Prozess: Start und Verdrahtung
 ├── main/                  Module des Main-Prozesses (docs/adr/0023):
-│                          windows, configStore, files, keyDispatch, sources
+│                          windows, configStore, configEditor, files,
+│                          keyDispatch, sources
 ├── preload.js             contextBridge: getConfig, sendHotkey, quitApp,
 │                          getDeckState, saveDeckState (v2.12),
 │                          onConfigChanged, onGameEvent, onInputEvent,
@@ -65,6 +66,8 @@ sc-deck/
 ├── settings.js            Persönliche Einstellungen: prüfen, über die Config
 │                          legen; Update der deployten Config (docs/adr/0014)
 ├── settingsPreload.js     Bridge des Einstellungsfensters
+├── configEdit.js          Änderungen des Editors an der Config (docs/adr/0025)
+├── editorPreload.js       Bridge des Editorfensters
 ├── actionmaps.js          NEU v2.16: actionmaps.xml parsen, Joystick-Buttons
 │                          je Aktion (Electron-frei, getestet; docs/inputs.md)
 ├── gamelog.js             Game.log-Parser + Polling-Tailer + Pipeline
@@ -81,6 +84,9 @@ sc-deck/
 │                          (Namensschema <Klasse>_NN.jpg, vom Nutzer)
 ├── src/
 │   ├── main.jsx           React-Entry, ShipThemeProvider
+│   ├── editor/            Editorfenster (editor.html): Editor, WidgetList,
+│   │                      WidgetForm, KeysField, ActionField, ConfirmDialog;
+│   │                      pure: draft, keyCapture, gameActionList
 │   ├── store.js           der eine Zustand-Store, setzt store/ zusammen
 │   ├── store/             Teile des Stores (docs/adr/0024): config, gamelog,
 │   │                      telemetry, input, widgets, persistence, notice
@@ -168,6 +174,11 @@ sc-deck/
   Kopie ohne `config.base` (vor v2.24) wird gesichert und ersetzt.
 - **Einstellungsfenster**: eigenes, fokussierbares Fenster (docs/adr/0014), geöffnet mit langem Druck
   auf ⚙. `settings-save` schreibt `settings.json` und lädt alle Quellen neu.
+- **Editorfenster** (docs/adr/0025): geöffnet mit „Edit deck…“ im Einstellungsfenster. `editor-apply` nimmt
+  einzelne Änderungen an, `main/configEditor.js` vergleicht die Revision (Hash der Datei), prüft das Ergebnis und
+  schreibt. Neu geladen wird allein über den Config-Hot-Reload, der auch dem Editor Bescheid gibt. Vor der ersten
+  Änderung je Fenster entsteht `config.json.backup-<Zeit>`, Undo reicht 20 Schritte zurück und endet mit dem Fenster.
+  Das Fenster hat kein Menü, sonst fingen dessen Kürzel die Tastenaufnahme ab.
 - **Config-Hot-Reload**: `fs.watch` auf dem **Verzeichnis** (nicht der
   Datei – Editoren wie Notepad++ speichern per Rename-Replace, ein
   Datei-Watcher hinge sonst an einem toten Handle), debounced →
@@ -189,7 +200,7 @@ sc-deck/
 - **Monitor-Hotplug**: `display-added`/`display-removed` → Fenster zieht
   auf den Xeneon Edge (2560×720, sonst Fallback Sekundärmonitor).
 - **Sicherheit**: `sandbox: true`, kein Fenster darf navigieren oder Fenster öffnen, CSP ohne Netz
-  (`vite.config.mjs`, nur Build). `handleDeck`/`handleSettings` prüfen, dass ein IPC-Aufruf aus dem
+  (`vite.config.mjs`, nur Build). `handleDeck`/`handleSettings`/`handleEditor` prüfen, dass ein IPC-Aufruf aus dem
   Hauptframe des richtigen Fensters kommt. Gesendet werden nur Kombinationen aus der Config
   (docs/adr/0015), höchstens 32 Aufträge warten. `ELECTRON_START_URL` gilt nur ungepackt.
 

@@ -23,8 +23,9 @@ Stand je Fund: `docs/security-review-2026-12.md`.
 
 ## Features
 
-- Formular-basierter Editier-Modus in der App (schreibt `config.json`). Ziel: andere Spieler sollen das Deck ohne
-  JSON anpassen können (Nutzer, 2026-12-29). Beginn mit Fragen und Plan.
+- **Editor Stufe 2** (docs/adr/0025): Widgets, Panels und Seiten anlegen und verschieben, als neue Änderungen in
+  `configEdit.js`. Vorher muss `validateConfig` doppelte Seiten- und Panel-IDs melden. Neue Widgets aus Vorlagen,
+  Verschieben zuerst per Knopf, dann per Ziehen.
 - Waffen-Preset anzeigen (Felder `preset_name`/`preset_index` gibt es schon in 4.10). Vorschlag vom 2026-11-26, nicht abgenommen.
 - Schiffsdarstellung: Trefferrichtung als Näherung (Seite auf 0, kurz danach fällt `health` → Rumpfkante
   dieser Seite leuchtet kurz). Erst wenn die Reihenfolge der Schildseiten gemessen ist.

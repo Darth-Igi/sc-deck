@@ -24,8 +24,6 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   (docs/adr/0014), Telemetrie 5.0 mit Passphrase (docs/adr/0013), Spielaktionen statt Tasten (docs/adr/0016),
   neue Widgets und automatischer Seitenwechsel (docs/adr/0017). Die alte `config.json` liegt lokal als
   `config.json.backup-2026-12-20` (nie committen).
-- 2026-12-25: HAIL LS, ITCOM und PTT aus Config und Vorlage entfernt, REQUEST CARGO LANDING ergänzt. Geprüft: Config-Tests,
-  die zwei UI-Suiten mit dieser Vorlage und das Layout im Bild.
 - 2026-12-27/28, Buttons im Spiel getestet (Details und Mitschnitte: `docs/telemetry.md`):
   - bestätigt: REQUEST LANDING, REQUEST CARGO LANDING, SPD LIMIT, SCM/NAV, ESP (Taste `Ctrl+E`), GIMBAL LOCK, WIND COMP,
     Schildanzeige bei Treffern, kein grundloser Warnbalken
@@ -42,23 +40,26 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-29, Pull Request #4 gemergt: ungenutzter Tastatur-Zweig entfernt, das Deck wertet nur Joystick-Buttons aus.
   Geprüft: 665 Unit-Tests, alle UI-Suiten (CI), POWER, WPN und Flight Ready am Stick (Nutzer).
 - 2026-12-29: neue Aktionsliste (Build 5.0.205.51942) gleicht der alten, Precision Mode wartet auf einen SC-Patch (`docs/backlog.md`).
-- 2026-12-29, Branch `feat/hull-lines`: Panel-Linien der Schiffsansicht werden unter 90 % Rumpf lückenhaft. Geprüft: Unit-Tests
-  `shipStatus`, Suite `status`, Bilder von M80, Constellation und Wolf. Ungeprüft: im Spiel.
-- 2026-12-29, Branch `refactor/main-modules`: `main.js` in Module geteilt (docs/adr/0023), 879 → 151 Zeilen. Dabei behoben:
-  BOOST konnte nach schnellem Loslassen und Drücken bis zu 15 s hängen. Geprüft: 736 Unit-Tests, `test/mainWiring.test.js`
-  gegen alte und neue Fassung, Inhalt eines Probepakets. Ungeprüft: echtes Electron mit Tastenversand.
-- 2026-12-29, Branch `refactor/store-slices` (enthält auch die drei Branches davor): `store.js` in Teile zerlegt (docs/adr/0024).
-  Geprüft: 66 Store-Einträge gegen die alte Fassung verglichen, 736 Unit-Tests, alle 12 UI-Suiten.
-- Zuletzt grün: 736 Unit-Tests und 12 UI-Suiten am 2026-12-29. Letztes Security-Review am 2026-12-28, vor dem nächsten Release
-  wieder nötig (Main-Module und Abhängigkeiten geändert).
+- 2026-12-29, Branch `refactor/store-slices`, gepusht, noch kein Pull Request: `main.js` und `store.js` in Module geteilt
+  (docs/adr/0023, 0024), hängender BOOST behoben, Panel-Linien der Schiffsansicht unter 90 % Rumpf lückenhaft. Vom Nutzer
+  bestätigt: BOOST, Spielaktionen, Einstellungsfenster, Neustart. Ungeprüft: Panel-Linien im Spiel.
+- 2026-12-29, Branch `feat/deck-editor` (baut darauf auf, lokal): Editor Stufe 1 (docs/adr/0025). Vorhandene Widgets
+  bearbeiten und löschen, Undo, Backup, Zurücksetzen. Geprüft: Unit-Tests der geänderten Module, Suiten `editor` und
+  `settings`, Bilder. Ungeprüft: echtes Electron, Tastenaufnahme unter Windows, gepackte App, volle Testläufe.
+- Zuletzt vollständig grün: 736 Unit-Tests und 12 UI-Suiten am 2026-12-29, vor dem Editor. Letztes Security-Review am
+  2026-12-28, vor dem nächsten Release wieder nötig (Main-Module, neue Fenster-Bridge und IPC-Kanäle, Abhängigkeiten).
 
 ## 1. ToDos des Nutzers
 
-- [ ] `refactor/store-slices` mit `npm run dev` im Spiel testen: Tasten, BOOST halten, Spielaktion (VTOL), Einstellungsfenster öffnen und
-  speichern, Deck beenden und neu starten. Dann pushen, Pull Request und Merge.
-  Der Branch enthält auch die Doku aus dem offenen Pull Request #5, der muss nicht einzeln gemergt werden.
-- [ ] Für den Editor überlegen: Was sollen andere Spieler ändern können? Nur Tasten und Beschriftungen, oder auch Buttons, Panels und
-  Seiten anlegen und verschieben?
+- [ ] Pull Request für `refactor/store-slices` anlegen und mit Merge-Commit mergen (kein Squash, der Editor baut darauf auf).
+  Er enthält auch die Doku aus dem offenen Pull Request #5, der muss nicht einzeln gemergt werden.
+- [ ] Editor mit `npm run dev` testen (⚙ halten, „Edit deck…“). Er ändert die `config.json` im Projekt, Undo und Backup
+  gibt es auch dort.
+  - Beschriftung und Farbe ändern: Das Deck folgt sofort. Undo.
+  - Tasten aufnehmen: AltGr, Numpad, Ctrl+R, Ctrl+W. Danach im Spiel oder in Notepad++ auslösen.
+  - Spielaktion eines Buttons ändern und im Spiel auslösen.
+  - `config.json` in Notepad++ ändern, während im Editor etwas ungespeichert ist.
+  - Später in der gepackten App: Speichern, Neustart, „Reset to default…“.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -68,9 +69,8 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** nach dem Spieltest von `refactor/store-slices` und dem Merge fragen.
-- [ ] Editor für andere Spieler (`docs/backlog.md`): erst Fragen und Plan (`Plan`-Agent), dann ADR. Gespeichert wird über
-  `main/configStore.js`.
+- [ ] **Einstieg:** nach dem Test des Editors und dem Merge von `refactor/store-slices` fragen.
+- [ ] Editor Stufe 2 (`docs/backlog.md`), erst nach der Rückmeldung zu Stufe 1.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht

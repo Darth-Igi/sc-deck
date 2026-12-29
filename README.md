@@ -71,6 +71,12 @@ passphrase - are not part of `config.json`. Hold **⚙** on the deck to open the
 settings window. They are stored in `%APPDATA%/sc-deck/settings.json`, the
 passphrase encrypted for your Windows user.
 
+**Editor**: hold **⚙**, then **Edit deck…**. Change the label, color, keys or
+game action of a widget, or delete it - no JSON needed, the deck follows as
+soon as you save. The editor keeps a backup next to `config.json`, can undo
+your changes and reset the deck to the default of the app version (packaged app
+only). New widgets, panels and pages still need the file itself.
+
 **Config hot reload**: the active config file is watched. Just save - the
 UI reloads immediately, keeping the current page and all toggle states. If
 the file is broken, the error screen appears; it disappears again
