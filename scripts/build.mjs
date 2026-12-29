@@ -96,6 +96,9 @@ const localAssets = ["src/themes/assets", "src/ships/assets"].flatMap((dir) => {
   const abs = path.join(root, dir);
   return fs.existsSync(abs) ? fs.readdirSync(abs).filter((f) => f.endsWith(".svg")).map((f) => `${dir}/${f}`) : [];
 });
+if (has("--public") && process.env.SCDECK_SHIP_ASSETS) {
+  fail("SCDECK_SHIP_ASSETS names another folder with ship outlines, unset it for a public package");
+}
 if (localAssets.length && has("--public")) {
   fail(`${localAssets.length} local logo/outline file(s) must not be in a public package (${localAssets[0]}, ...)`);
 }

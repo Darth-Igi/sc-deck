@@ -46,7 +46,7 @@ Der Build löscht vorher `dist/` und `release/`. Das Ergebnis liegt in `release/
 ## Download veröffentlichen (docs/adr/0027)
 
 1. Version auf `main`, CI grün. Dann `git tag vX.Y.Z` auf dem Merge-Commit und `git push origin vX.Y.Z` (macht der Nutzer).
-2. `.github/workflows/release.yml` prüft Tag, Version und Changelog, baut mit Unit-Tests und legt einen Entwurf an.
+2. `.github/workflows/release.yml` prüft Tag, Version, Changelog und ob der Commit auf `main` liegt, baut mit Unit-Tests und legt einen Entwurf an.
 3. Dateien aus dem Entwurf herunterladen und testen, dann auf GitHub „Publish release“.
 
 Stimmt etwas nicht: Entwurf und Tag löschen, korrigieren, neue Version. Einen veröffentlichten Tag nicht verschieben.

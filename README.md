@@ -49,7 +49,8 @@ download the new version; there is no automatic update.
 - To quit, press **Ctrl+Alt+Q** or hold **⏻** on the deck.
 - A few buttons, such as boost, countermeasures and power levels, press the game's default keys. If you use other keys in the
   game, change them in the editor. ESP needs a key in the game: bind it to `Ctrl+E` or enter yours in the editor.
-- If the game or its launcher runs as administrator, start SC Deck as administrator too. Otherwise its keys do not arrive.
+- Keys do not arrive? Then the game or its launcher probably runs as administrator. Start both without administrator rights.
+  Only if that is not possible, run SC Deck as administrator too.
 
 ## The editor
 
