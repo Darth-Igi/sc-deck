@@ -1,6 +1,6 @@
 import { Box } from "@mui/material";
 import { useDeckStore } from "../store";
-import { isDisplayedOn } from "../telemetryBinding";
+import { isDisplayedOn, isMasterOff } from "../telemetryBinding";
 import { isDimmed } from "../telemetryShip";
 import { useShipTheme } from "../themes/ShipThemeProvider";
 import { themeColor } from "../themes/resolve";
@@ -14,6 +14,8 @@ export default function SegmentToggle({ widget }) {
   const triggerToggle = useDeckStore((s) => s.triggerToggle);
   const correctToggle = useDeckStore((s) => s.correctToggle);
   const isOn = useDeckStore((s) => isDisplayedOn(s, widget));
+  // master toggle off: disabled, see _refuseMasterOff (store/widgets.js)
+  const isDisabled = useDeckStore((s) => isMasterOff(s, widget));
   const hasError = useDeckStore((s) => s.errorId === widget.id);
   const dimmed = useDeckStore((s) => isDimmed(s, widget));
   const busy = useDeckStore((s) => Boolean(widget.readyWhen) && s.telemetry[widget.readyWhen] === false);
@@ -29,6 +31,7 @@ export default function SegmentToggle({ widget }) {
   return (
     <Box
       {...handlers}
+      aria-disabled={isDisabled}
       data-segments={widget.id}
       data-busy={busy}
       sx={{
@@ -37,7 +40,7 @@ export default function SegmentToggle({ widget }) {
         opacity: dimmed ? 0.35 : 1,
         userSelect: "none",
         touchAction: "none",
-        cursor: "pointer",
+        cursor: isDisabled ? "default" : "pointer",
         textAlign: "center",
       }}
     >
@@ -51,7 +54,7 @@ export default function SegmentToggle({ widget }) {
             radius: Math.min(b.radius, 16),
             cut: b.cut,
             borderWidth: hasError ? 3 : b.borderWidth,
-            border: hasError ? t.colors.danger : holding ? t.colors.warn : c(b.border),
+            border: hasError ? t.colors.danger : holding && !isDisabled ? t.colors.warn : c(b.border),
             fill: c(b.background),
           }),
           overflow: "hidden",

@@ -200,8 +200,8 @@ More widget options:
   Bindings come from SC's `actionmaps.xml`.
 
 - `requires` (toggle): id of a master toggle, e.g. `"pwr-all"` on WPN. The
-  toggle keeps its own state but shows OFF while the master is off, and its
-  action does nothing then - like SC, which remembers the subsystems across
+  toggle keeps its own state but shows OFF while the master is off, and it is
+  disabled then: dimmed, a tap sends nothing - like SC, which remembers the subsystems across
   master power off/on.
 
 `telemetry` section: `{ "enabled": true }` reads the live ship state from the

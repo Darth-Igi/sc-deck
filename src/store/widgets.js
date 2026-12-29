@@ -1,7 +1,7 @@
 // Store slice: what a touch on a widget does - keys, game actions, assumed states.
 import { initialToggleStates, nextCycleIndex } from "../gameEvents";
 import { applyActions } from "../inputActions";
-import { displayedValue, isDisplayedOn, PENDING_MS } from "../telemetryBinding";
+import { displayedValue, isDisplayedOn, isMasterOff, PENDING_MS } from "../telemetryBinding";
 import { isIndicator, triggerFor } from "../gameActions";
 import { canEngage, quantumOf } from "../quantum";
 import { inputsBlockedBySeat, isLockedOnFoot } from "../telemetryShip";
@@ -133,6 +133,19 @@ export const widgetsSlice = (set, get) => ({
     }, 500);
   },
 
+  // Tap or long press on a toggle whose "requires" master is off: nothing is
+  // sent or changed, SC ignores the subsystem then
+  _refuseMasterOff: (widget) => {
+    const master = get().pages.flatMap((p) => p.panels).flatMap((p) => p.widgets).find((w) => w.id === widget.requires);
+    set({
+      errorId: widget.id,
+      gameStatus: { message: `${widget.label}: DISABLED WHILE ${master?.label ?? widget.requires} IS OFF`, time: new Date().toLocaleTimeString() },
+    });
+    setTimeout(() => {
+      if (get().errorId === widget.id) set({ errorId: null });
+    }, 500);
+  },
+
   // Toggle: state only flips on successful dispatch, so the UI and the
   // (assumed) game state don't drift apart when key dispatch fails.
   // With a live telemetry value the expected state shows at once (pending)
@@ -143,13 +156,17 @@ export const widgetsSlice = (set, get) => ({
       set({ gameStatus: { message: `${widget.label}: DISPLAY ONLY (SET IN THE GAME)`, time: new Date().toLocaleTimeString() } });
       return;
     }
-    const masterOn = !widget.requires || displayedValue(get(), widget.requires);
+    // on foot the lock is the reason to show (_sendKeys)
+    if (isMasterOff(get(), widget) && !isLockedOnFoot(get(), widget)) {
+      get()._refuseMasterOff(widget);
+      return;
+    }
     const expected = !displayedValue(get(), widget.id);
     const ok = await get()._sendKeys(widget, undefined, undefined, !isDisplayedOn(get(), widget));
     // an "onFoot" toggle bound to ship state: on foot the key does not reach
     // the ship, so its (assumed) ship state must not change either
     if (ok && widget.telemetry && inputsBlockedBySeat(get().telemetry, get().seatState?.phase)) return;
-    if (ok && masterOn && Object.hasOwn(get().liveToggles, widget.id)) {
+    if (ok && Object.hasOwn(get().liveToggles, widget.id)) {
       set((state) => ({ pendingToggles: { ...state.pendingToggles, [widget.id]: expected } }));
       setTimeout(() => {
         const { pendingToggles } = get();
@@ -160,7 +177,7 @@ export const widgetsSlice = (set, get) => ({
     }
     if (ok && widget.action) {
       get()._applyWidgetAction(widget); // flips this toggle too
-    } else if (ok && masterOn) {
+    } else if (ok) {
       set((state) => ({
         toggleStates: {
           ...state.toggleStates,
@@ -226,12 +243,14 @@ export const widgetsSlice = (set, get) => ({
   // in-game, keys pressed on the physical keyboard) without the shotgun
   // of a full manual reset. Reported in the status bar so an accidental
   // hold is noticeable.
-  // A toggle whose "requires" master is off keeps showing OFF - the hint
-  // tells why nothing visible happened.
   // A live (telemetry) toggle needs no correction: only report its state.
-  correctToggle: (widget) =>
+  correctToggle: (widget) => {
+    if (isIndicator(widget)) return; // indicator: nothing to correct
+    if (isMasterOff(get(), widget)) {
+      get()._refuseMasterOff(widget);
+      return;
+    }
     set((state) => {
-      if (isIndicator(widget)) return {}; // indicator: nothing to correct
       if (Object.hasOwn(state.liveToggles, widget.id)) {
         return {
           gameStatus: {
@@ -241,13 +260,13 @@ export const widgetsSlice = (set, get) => ({
         };
       }
       const next = !state.toggleStates[widget.id];
-      const masterOff = widget.requires && !state.toggleStates[widget.requires];
       return {
         toggleStates: { ...state.toggleStates, [widget.id]: next },
         gameStatus: {
-          message: `MANUAL: ${widget.label} → ${next ? "ON" : "OFF"}${masterOff ? " (MASTER OFF)" : ""}`,
+          message: `MANUAL: ${widget.label} → ${next ? "ON" : "OFF"}`,
           time: new Date().toLocaleTimeString(),
         },
       };
-    }),
+    });
+  },
 });

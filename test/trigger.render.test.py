@@ -57,9 +57,9 @@ with sync_playwright() as p:
     # one action per state: the shown state decides, there and back
     toggle("POWER")
     assert calls() == [["v_power_off", "U"]] and not is_on("POWER")
-    # master off: WPN shows OFF, so a tap asks for "on"
+    # master off: WPN is disabled
     toggle("WPN")
-    assert calls() == [["v_wpn_on", "P"]]
+    assert calls() == []
     toggle("POWER")
     assert calls() == [["v_power_on", "U"]] and is_on("POWER")
     toggle("WPN")

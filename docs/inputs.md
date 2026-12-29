@@ -44,9 +44,10 @@ Config:
 - **`requires`** (v2.17, Praxistest 2026-10-10): WPN/THR/SHLD haben
   `"requires": "pwr-all"`. Gespeichert wird ihr eigener Zustand, **angezeigt**
   `eigener && POWER` (`isToggleOn`, `inputActions.js`). Bei POWER aus tut
-  ihre Aktion nichts (SC ignoriert P/I/O dann – Nutzer), weder am Stick noch
-  per Deck-Tap; die Long-Press-Korrektur ändert den gespeicherten Zustand und
-  meldet `(MASTER OFF)`. Frisch ausgeparkt: POWER aus, gespeichert WPN/SHLD
+  ihre Aktion nichts (SC ignoriert P/I/O dann – Nutzer). Auf dem Deck ist der
+  Toggle dann ganz gesperrt (seit 2026-12-29, Nutzerwunsch): gedimmt, Tippen und
+  langer Druck senden und ändern nichts, die Statusleiste meldet
+  `WPN: DISABLED WHILE POWER IS OFF`. Frisch ausgeparkt: POWER aus, gespeichert WPN/SHLD
   an, THR aus → alles aus angezeigt, U bringt WPN + SHLD (laut Nutzer).
   Statusmeldungen beschreiben die **angezeigten** Änderungen
   (`INPUT: WPN → ON, SHLD → ON, POWER → ON`). Nur eine Ebene (validiert).

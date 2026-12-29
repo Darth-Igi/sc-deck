@@ -165,7 +165,7 @@ export function MoreOptions({ pages, panel, widget, values, keyNames, open, onTo
               options={[["", "None"], ...masterOptions(pages, widget)]}
               onChange={set("requires")}
               disabled={isMaster}
-              helperText={isMaster ? "Other toggles depend on this one, so it cannot depend on another." : "Shows off while the other toggle is off."}
+              helperText={isMaster ? "Other toggles depend on this one, so it cannot depend on another." : "Shows off and is disabled while the other toggle is off."}
             />
           )}
           {has("initial") && (widget.type === "cycle" ? (

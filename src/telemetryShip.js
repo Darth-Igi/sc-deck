@@ -12,6 +12,7 @@
 // (docs/adr/0021, 0022).
 
 import { isIndicator } from "./gameActions.js";
+import { isMasterOff } from "./telemetryBinding.js";
 
 const A = "actor.state.";
 const V = "vehicle.state.";
@@ -160,7 +161,7 @@ export function isLockedOnFoot(state, widget) {
   return !isIndicator(widget) && !widget.onFoot && inputsBlockedBySeat(state.telemetry, state.seatState?.phase);
 }
 
-/** Faded on the deck: locked, or a display without data (its last value would look live). */
+/** Faded on the deck: locked, disabled by its master toggle, or a display without data (its last value would look live). */
 export function isDimmed(state, widget) {
-  return isLockedOnFoot(state, widget) || (isIndicator(widget) && !seatOf(state.telemetry));
+  return isLockedOnFoot(state, widget) || isMasterOff(state, widget) || (isIndicator(widget) && !seatOf(state.telemetry));
 }

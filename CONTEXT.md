@@ -52,7 +52,7 @@ Aktion, die ein Widget im Spiel direkt startet statt über eine Taste (Feld `tri
 Zuordnung einer Aktion zu festen Zuständen mehrerer Toggles, etwa Flight Ready schaltet alle Power-Toggles an.
 
 **Master-Toggle**:
-Toggle, von dem andere per `requires` abhängen. Ist er aus, zeigen die abhängigen aus, behalten aber ihren eigenen Zustand.
+Toggle, von dem andere per `requires` abhängen. Ist er aus, zeigen die abhängigen aus und sind gesperrt, behalten aber ihren eigenen Zustand.
 
 **Treffer**:
 Abfall von Schild oder Rumpf in der Telemetrie, den das Schild-Widget kurz aufblitzen lässt (docs/adr/0019). Abschalten der Schilde zählt nicht.

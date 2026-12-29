@@ -1,6 +1,6 @@
 import { FormControlLabel, styled, Switch } from '@mui/material'
 import { useDeckStore } from '../store'
-import { isDisplayedOn } from '../telemetryBinding'
+import { isDisplayedOn, isMasterOff } from '../telemetryBinding'
 import { isDimmed } from '../telemetryShip'
 import { useShipTheme } from '../themes/ShipThemeProvider'
 import { themeColor } from '../themes/resolve'
@@ -111,6 +111,8 @@ export default function ToggleWidget({ widget }) {
   const correctToggle = useDeckStore((s) => s.correctToggle)
   // displayed state: OFF while a "requires" master toggle is off
   const isOn = useDeckStore((s) => isDisplayedOn(s, widget))
+  // master toggle off: disabled, see _refuseMasterOff (store/widgets.js)
+  const isDisabled = useDeckStore((s) => isMasterOff(s, widget))
   const hasError = useDeckStore((s) => s.errorId === widget.id)
   // on foot or no telemetry: dimmed, a tap only flashes (src/telemetryShip.js)
   const dimmed = useDeckStore((s) => isDimmed(s, widget))
@@ -134,7 +136,7 @@ export default function ToggleWidget({ widget }) {
           boxShadow: `0 0 12px ${hud.danger}`,
         },
       }
-    : holding
+    : holding && !isDisabled
       ? {
           '& .MuiSwitch-track': {
             borderColor: hud.warn,
@@ -147,6 +149,7 @@ export default function ToggleWidget({ widget }) {
   return (
     <FormControlLabel
       {...handlers}
+      aria-disabled={isDisabled}
       control={<ToggleSwitch
         checked={isOn}
         onChange={() => {}}

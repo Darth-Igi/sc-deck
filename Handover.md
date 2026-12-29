@@ -45,9 +45,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-29, Branch `feat/deck-editor` (baut darauf auf, lokal): Editor Stufe 1 (docs/adr/0025), vom Nutzer mit
   `npm run dev` bestätigt. Ungeprüft: gepackte App mit „Reset to default…“.
 - 2026-12-29, Branch `feat/deck-editor-layout` (baut darauf auf, lokal): Editor Stufe 2 (docs/adr/0026), verschieben,
-  bearbeiten, löschen, anlegen und weitere Felder (vom Nutzer bestätigt, außer „Only on together with“), Ziehen mit der
-  Maus in der Liste (noch zu testen). Geprüft: Unit-Tests der geänderten Module und die Editor-Suiten. Ungeprüft: Ziehen in
-  Electron, volle Testläufe.
+  bearbeiten, löschen, anlegen, weitere Felder und Ziehen mit der Maus, alles vom Nutzer bestätigt. Neu: Toggles mit
+  `requires` sind gesperrt, solange der Master aus ist (noch zu testen). Geprüft: Unit-Tests und UI-Suiten der geänderten
+  Module. Ungeprüft: volle Testläufe, gepackte App.
 - Zuletzt vollständig grün: 736 Unit-Tests und 12 UI-Suiten am 2026-12-29, vor dem Editor. Letztes Security-Review am
   2026-12-28, vor dem nächsten Release wieder nötig (Main-Module, neue Fenster-Bridge und IPC-Kanäle, Abhängigkeiten).
 
@@ -55,7 +55,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 - [ ] Pull Request für `refactor/store-slices` anlegen und mit Merge-Commit mergen (kein Squash, der Editor baut darauf auf).
   Er enthält auch die Doku aus dem offenen Pull Request #5, der muss nicht einzeln gemergt werden.
-- [ ] Mit `npm run dev` testen: Ziehen mit der Maus; „Only on together with“ bei einem Toggle unter „More options“.
+- [ ] Mit `npm run dev` testen: Toggle mit „Only on together with“ ist gesperrt, solange der andere aus ist.
 - [ ] Gepackte App: Editor speichern, Neustart, „Reset to default…“.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
@@ -66,7 +66,7 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** nach dem Test des Ziehens fragen, danach Release vorbereiten. Merge-Reihenfolge: `refactor/store-slices`, `feat/deck-editor`,
+- [ ] **Einstieg:** nach dem Test der gesperrten Toggles fragen, danach Release vorbereiten. Merge-Reihenfolge: `refactor/store-slices`, `feat/deck-editor`,
   `feat/deck-editor-layout`.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
