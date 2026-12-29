@@ -404,11 +404,16 @@ test("editorView: a widget has exactly the listed keys", () => {
     id: "btn", type: "button", label: "BTN", accent: "warn", keys: ["LeftAlt", "N"], trigger: null,
     hasHold: true, hasTelemetry: false, hasAction: true,
     fields: FIELDS.btn, impact: mod().deletionImpact(config, "btn"),
+    options: { hold: { label: "MAX" }, count: null, action: "v_btn", onFoot: true, span: null, spaceBefore: null },
   });
   assert.deepStrictEqual(viewWidget(view, "tglOnly"), {
     id: "tglOnly", type: "toggle", label: "LIGHT", accent: null, keys: null, trigger: { on: "v_on", off: "v_off" },
     hasHold: false, hasTelemetry: true, hasAction: false,
     fields: FIELDS.tglOnly, impact: mod().deletionImpact(config, "tglOnly"),
+    options: {
+      telemetry: "vehicle.state.lights", requires: null, initial: null, segments: null, readyWhen: null,
+      action: null, global: null, onFoot: null, span: null, spaceBefore: null,
+    },
   });
   assert.strictEqual(viewWidget(view, "btnTrig").trigger, "v_esp");
 });

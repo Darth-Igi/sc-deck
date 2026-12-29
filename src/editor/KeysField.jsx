@@ -9,7 +9,7 @@ const PROBLEMS = {
 };
 
 /** Key combo: record it by pressing the keys or pick them from the list. */
-export default function KeysField({ keys, keyNames, onChange }) {
+export default function KeysField({ keys, keyNames, empty = "None", onChange }) {
   const [recording, setRecording] = useState(false);
   const [problem, setProblem] = useState(null);
   const [search, setSearch] = useState("");
@@ -69,7 +69,7 @@ export default function KeysField({ keys, keyNames, onChange }) {
           data-testid="combo"
           sx={{ minWidth: "200px", px: 1.5, py: 1, border: "1px solid", borderRadius: 1, borderColor: recording ? "primary.main" : "divider" }}
         >
-          {keys.length ? keys.join(" + ") : "None"}
+          {keys.length ? keys.join(" + ") : empty}
         </Box>
         <Button variant="outlined" onClick={toggleRecording}>{recording ? "Stop recording" : "Record keys"}</Button>
         <Button onClick={() => { setProblem(null); onChange([]); }} disabled={!keys.length}>Clear keys</Button>

@@ -67,6 +67,7 @@ sc-deck/
 │                          legen; Update der deployten Config (docs/adr/0014)
 ├── settingsPreload.js     Bridge des Einstellungsfensters
 ├── configEdit.js          Änderungen des Editors an der Config (docs/adr/0025)
+├── configOptions.js       davon die weiteren Felder eines Widgets: Halten, Live-Werte, Breite ...
 ├── configLayout.js        davon der Aufbau: verschieben, löschen, IDs (docs/adr/0026)
 ├── editorPreload.js       Bridge des Editorfensters
 ├── actionmaps.js          NEU v2.16: actionmaps.xml parsen, Joystick-Buttons
@@ -87,8 +88,8 @@ sc-deck/
 │   ├── main.jsx           React-Entry, ShipThemeProvider
 │   ├── deckPages.js       pure: Spalten einer Seite, Seite nach dem Neuladen
 │   ├── editor/            Editorfenster (editor.html): Editor, WidgetList,
-│   │                      Widget-/NewWidget-/Panel-/PageForm, FormParts, KeysField,
-│   │                      ActionField, ConfirmDialog; pure: draft, structure, newWidget,
+│   │                      Widget-/NewWidget-/Panel-/PageForm, FormParts, OptionFields, KeysField,
+│   │                      ActionField, ConfirmDialog; pure: draft, structure, newWidget, options, telemetryList,
 │   │                      consequences, keyCapture, gameActionList
 │   ├── store.js           der eine Zustand-Store, setzt store/ zusammen
 │   ├── store/             Teile des Stores (docs/adr/0024): config, gamelog,

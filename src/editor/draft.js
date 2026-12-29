@@ -1,5 +1,7 @@
 // Pure: unsaved input of the editor. A draft only holds the fields the player
-// touched ({ label?, accent?, send? }), the others follow the saved widget.
+// touched ({ label?, accent?, send?, options? }), the others follow the saved widget.
+
+import { optionsOp } from "./options.js";
 
 const sendOf = ({ trigger, fields }) => {
   const perState = typeof trigger === "object" && trigger !== null;
@@ -41,7 +43,9 @@ export function opsFor(widget, draft) {
   if (draft.label !== undefined && draft.label.trim() !== saved.label) ops.push({ op: "setLabel", id, label: draft.label });
   if (draft.accent !== undefined && draft.accent !== saved.accent) ops.push({ op: "setAccent", id, accent: draft.accent });
   if (sendChanged(widget, draft)) ops.push({ op: "setSend", id, send: sendValue(draft.send) });
-  return ops;
+  // after the send setting: a long press needs keys
+  const options = optionsOp(widget, draft.options);
+  return options ? [...ops, options] : ops;
 }
 
 // ---- Panels and pages ----

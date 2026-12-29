@@ -1,6 +1,8 @@
 // Parts all three forms of the editor share.
 import { useId } from "react";
-import { Box, Button, FormLabel, MenuItem, TextField } from "@mui/material";
+import {
+  Box, Button, FormControl, FormControlLabel, FormLabel, MenuItem, Radio, RadioGroup, TextField,
+} from "@mui/material";
 
 /** Form with the fields on top and Delete / Discard / Save below (no Delete without onDelete). */
 export function FormFrame({ children, unsaved, canDelete, saveLabel = "Save", onSave, onDiscard, onDelete }) {
@@ -19,6 +21,17 @@ export function FormFrame({ children, unsaved, canDelete, saveLabel = "Save", on
         <Button type="submit" variant="contained" disabled={!unsaved}>{saveLabel}</Button>
       </Box>
     </Box>
+  );
+}
+
+export function RadioField({ id, label, value, options, onChange }) {
+  return (
+    <FormControl>
+      <FormLabel id={id}>{label}</FormLabel>
+      <RadioGroup row aria-labelledby={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map(([key, text]) => <FormControlLabel key={key} value={key} control={<Radio size="small" />} label={text} />)}
+      </RadioGroup>
+    </FormControl>
   );
 }
 

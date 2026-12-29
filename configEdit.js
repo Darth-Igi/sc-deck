@@ -1,21 +1,18 @@
 // Changes of the deck editor to a parsed config.json (docs/adr/0025).
 // Pure, unit-tested. The editor window sends single operations, never a whole
 // config: sections like "gamelog" or "telemetry" stay out of its reach.
-// Moving, adding and deleting: configLayout.js.
+// Moving, adding and deleting: configLayout.js, further fields: configOptions.js.
 "use strict";
 
-const { MAX_CYCLE_STATES, isActionName, isTelemetryPath, isWindowsKey } = require("./configValidation");
 const layout = require("./configLayout");
-const { SCANCODES } = require("./scancodeSender");
+const {
+  SETTERS, isIndicator, isTriggerName, keysProblem, optionFields, removeKeys, setOptions,
+} = require("./configOptions");
 
 const { deletionImpact, hasExactly, isPlainObject, pageImpact, panelImpact, textProblem } = layout;
 
 const ACCENT_ROLES = ["line", "active", "warn", "danger"];
 const MAX_LABEL = 40;
-const MAX_KEYS = 4;
-const MAX_ACTION_NAME = 100;
-const MAX_STATE = 20;
-const MAX_PATH = 200;
 
 const FIELDS = {
   button: ["label", "accent", "keys", "trigger"],
@@ -26,9 +23,6 @@ const FIELDS = {
   shield: ["label", "accent"],
   quantum: ["label", "trigger"],
 };
-
-const isIndicator = (w) =>
-  w.type === "toggle" && w.telemetry !== undefined && w.keys === undefined && w.actionOnly !== true;
 
 /** What the editor may change on a widget. */
 function editableFields(widget) {
@@ -57,18 +51,6 @@ function setAccent(config, { widget }, { accent }) {
   widget.accent = accent;
   return null;
 }
-
-function keysProblem(keys) {
-  if (!Array.isArray(keys) || keys.length === 0) return "At least one key is needed.";
-  if (keys.length > MAX_KEYS) return `At most ${MAX_KEYS} keys at once.`;
-  const unknown = keys.find((k) => typeof k !== "string" || !Object.hasOwn(SCANCODES, k));
-  if (unknown !== undefined) return `Unknown key ${JSON.stringify(unknown)}.`;
-  if (keys.some(isWindowsKey)) return "Windows keys are not allowed.";
-  if (new Set(keys).size !== keys.length) return "Every key may only be used once.";
-  return null;
-}
-
-const isTriggerName = (v) => isActionName(v) && v.length <= MAX_ACTION_NAME;
 
 function setSend(config, { widget }, { send }) {
   const fields = editableFields(widget);
@@ -101,47 +83,29 @@ function setSend(config, { widget }, { send }) {
 
 // ---- New widgets ----
 
-function setStates(widget, states) {
-  if (!Array.isArray(states) || states.length < 2 || states.length > MAX_CYCLE_STATES) {
-    return `A cycle needs 2 to ${MAX_CYCLE_STATES} states.`;
-  }
-  for (const state of states) {
-    const problem = textProblem(state, MAX_STATE, "state");
-    if (problem) return problem;
-  }
-  const texts = states.map((state) => state.trim());
-  if (new Set(texts).size !== texts.length) return "Every state may only be used once.";
-  widget.states = texts;
-  return null;
-}
-
-function setValue(widget, value) {
-  if (!isTelemetryPath(value) || value.length > MAX_PATH) {
-    return "The value must be a telemetry path like vehicle.state.health.";
-  }
-  widget.value = value;
-  return null;
-}
-
-// Options a new widget cannot do without: type -> [name, setter]
-const REQUIRED_OPTION = { cycle: ["states", setStates], gauge: ["value", setValue] };
+// Options a new widget cannot do without
+const REQUIRED_OPTION = { cycle: "states", gauge: "value" };
 
 function newWidget(config, spec) {
   if (!isPlainObject(spec) || typeof spec.type !== "string" || !Object.hasOwn(FIELDS, spec.type)) return "Unknown type of widget.";
   const { type } = spec;
-  const sends = FIELDS[type].includes("keys") || FIELDS[type].includes("trigger");
-  const option = Object.hasOwn(REQUIRED_OPTION, type) ? REQUIRED_OPTION[type] : null;
+  // a toggle without "send" only displays the live state
+  const isLive = type === "toggle" && Object.hasOwn(spec, "options");
+  const sends = isLive
+    ? Object.hasOwn(spec, "send")
+    : FIELDS[type].includes("keys") || FIELDS[type].includes("trigger");
+  const option = isLive ? "telemetry" : Object.hasOwn(REQUIRED_OPTION, type) ? REQUIRED_OPTION[type] : null;
   if (!hasExactly(spec, ["type", "label", ...(sends ? ["send"] : []), ...(option ? ["options"] : [])])) {
     return `Invalid fields for a new ${type}.`;
   }
   const widget = { type, id: layout.freeId(layout.allWidgets(config), type) };
   let problem = setLabel(config, { widget }, spec);
   if (!problem && sends) problem = setSend(config, { widget }, spec);
-  // the first state is an assumption, only the keys step through them
   if (!problem && type === "cycle" && !widget.keys) problem = "A cycle needs keys.";
   if (!problem && option) {
-    const [name, set] = option;
-    problem = hasExactly(spec.options, [name]) ? set(widget, spec.options[name]) : `A new ${type} needs ${name}.`;
+    problem = hasExactly(spec.options, [option])
+      ? SETTERS[option](widget, spec.options[option])
+      : `A new ${type} needs ${option}.`;
   }
   return problem ?? widget;
 }
@@ -161,6 +125,8 @@ const OPS = {
   setLabel: { target: WIDGET, fields: ["label"], needs: "label", run: setLabel },
   setAccent: { target: WIDGET, fields: ["accent"], needs: "accent", run: setAccent },
   setSend: { target: WIDGET, fields: ["send"], run: setSend },
+  setOptions: { target: WIDGET, fields: ["options"], run: setOptions },
+  removeKeys: { target: WIDGET, fields: [], run: removeKeys },
   addWidget: { fields: ["to", "widget"], run: addWidget },
   moveWidget: { target: WIDGET, fields: ["to"], run: layout.moveWidget },
   deleteWidget: { target: WIDGET, fields: [], run: layout.deleteWidget },
@@ -188,6 +154,7 @@ function runOp(config, op) {
  * @param {object} config  valid config
  * @param {object[]} ops   { op, id, ... } as listed in OPS:
  *   setLabel { label }, setAccent { accent }, setSend { send: { keys } | { trigger } },
+ *   setOptions { options: { [name]: value | null } } (names: optionFields), removeKeys,
  *   setPanel { values }, setPageTitle { title }, movePage { index },
  *   moveWidget { to: { panel, index } | { page, column, newPanel } | { newPage, index, newPanel } },
  *   addWidget { to, widget: { type, label, send?, options? } } (no id, "to" like moveWidget),
@@ -232,6 +199,7 @@ function editorView(original) {
         hasTelemetry: w.telemetry !== undefined,
         hasAction: w.action !== undefined,
         fields: editableFields(w),
+        options: Object.fromEntries(optionFields(w, panel).map((name) => [name, w[name] ?? null])),
         impact: deletionImpact(config, w.id),
       })),
     })),
@@ -247,5 +215,5 @@ function stringifyLike(config, originalText) {
 }
 
 module.exports = {
-  ACCENT_ROLES, applyEdits, deletionImpact, editableFields, editorView, pageImpact, panelImpact, stringifyLike,
+  ACCENT_ROLES, applyEdits, deletionImpact, editableFields, editorView, optionFields, pageImpact, panelImpact, stringifyLike,
 };

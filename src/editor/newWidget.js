@@ -34,22 +34,24 @@ const NO_SEND = { mode: "keys", keys: [], perState: false, trigger: "", on: "", 
 
 /** Everything the form shows. The send setting always fits the type. */
 export function newWidgetValues(draft) {
-  const values = { type: "button", label: "", place: "", ...NEW_TITLES, states: "", value: GAUGE_VALUES[0][0], ...draft };
+  const values = { type: "button", label: "", place: "", ...NEW_TITLES, states: "", value: GAUGE_VALUES[0][0], telemetry: null, ...draft };
   const send = { ...NO_SEND, ...draft?.send };
   const fields = fieldsOf(values.type);
   if (!fields.includes("trigger")) send.mode = "keys";
   else if (!fields.includes("keys")) send.mode = "action";
+  else if (send.mode === "none" && values.type !== "toggle") send.mode = "keys";
   if (!fields.includes("triggerPerState")) send.perState = false;
   return { ...values, send };
 }
 
 /** Operation that creates it (configEdit.js: addWidget), null = place is gone. */
 export function newWidgetOp(view, draft) {
-  const { type, label, place, send, states, value, ...titles } = newWidgetValues(draft);
+  const { type, label, place, send, states, value, telemetry, ...titles } = newWidgetValues(draft);
   const to = placeOf(view, place, titles);
   if (!to) return null;
   const widget = { type, label };
-  if (fieldsOf(type).length) widget.send = sendValue(send);
+  if (fieldsOf(type).length && send.mode !== "none") widget.send = sendValue(send);
+  if (type === "toggle" && (telemetry || send.mode === "none")) widget.options = { telemetry };
   if (type === "cycle") widget.options = { states: states.split(",").map((s) => s.trim()).filter(Boolean) };
   if (type === "gauge") widget.options = { value };
   return { op: "addWidget", to, widget };

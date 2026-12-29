@@ -54,6 +54,12 @@ VIEW = json.loads(subprocess.run(["node", "-e", NODE, json.dumps(CONFIG)],
 MOCK = """
   const state = { ok: true, path: "C:/deck/config.json", revision: "r1", pages: __VIEW__, errors: [],
     canReset: true, canUndo: false, isDev: false, keyNames: ["N", "U", "F5", "LeftAlt"], ...__OVER__ };
+  const OPTIONS = { button: ["hold", "count", "action", "onFoot", "span", "spaceBefore"],
+    toggle: ["telemetry", "requires", "initial", "segments", "readyWhen", "action", "global", "onFoot", "span", "spaceBefore"],
+    cycle: ["states", "initial", "action", "global", "onFoot", "spaceBefore"], boost: ["onFoot", "spaceBefore"],
+    gauge: ["value", "warn", "critical", "span", "spaceBefore"], shield: ["span", "spaceBefore"],
+    quantum: ["onFoot", "span", "spaceBefore"] };
+  const optionsOf = ({ type, options }) => Object.fromEntries(OPTIONS[type].map((n) => [n, options?.[n] ?? null]));
   const FIELDS = { button: ["label", "accent", "keys", "trigger"], cycle: ["label", "accent", "keys", "trigger"],
     toggle: ["label", "accent", "keys", "trigger", "triggerPerState"], boost: ["label", "accent", "keys"],
     gauge: ["label", "accent"], shield: ["label", "accent"], quantum: ["label", "trigger"] };
@@ -117,6 +123,7 @@ MOCK = """
       created.widget = freeId(type, widgets);
       put(pages, op.to, { id: created.widget, type, label, accent: null, keys: send?.keys ?? null,
         trigger: send?.trigger ?? null, hasHold: false, hasTelemetry: false, hasAction: false, fields: FIELDS[type],
+        options: optionsOf(op.widget),
         impact: {} }, created);
     } else if (op.op === "moveWidget") {
       keys(op, "op", "id", "to");

@@ -1,6 +1,7 @@
 import { MenuItem, TextField, Typography } from "@mui/material";
-import { FormFrame } from "./FormParts";
-import { RadioField, SendFields } from "./WidgetForm";
+import { FormFrame, RadioField } from "./FormParts";
+import { LiveState, STATES_HELP } from "./OptionFields";
+import { SendFields } from "./WidgetForm";
 import { fieldsOf, GAUGE_VALUES, newWidgetValues, WIDGET_TYPES } from "./newWidget";
 import { placeOf, placeOptions } from "./structure";
 
@@ -39,9 +40,16 @@ export default function NewWidgetForm({ pages, draft, keyNames, onChange, ...act
       {to?.newPage && text("pageTitle", "Page title")}
       {to?.newPanel && text("panelTitle", "Panel title")}
       {fieldsOf(type).length > 0 && (
-        <SendFields widget={{ fields: fieldsOf(type) }} send={send} keyNames={keyNames} onChange={(next) => onChange({ send: next })} />
+        <SendFields
+          widget={{ fields: fieldsOf(type) }}
+          send={send}
+          keyNames={keyNames}
+          canSendNothing={type === "toggle"}
+          onChange={(next) => onChange({ send: next })}
+        />
       )}
-      {type === "cycle" && text("states", "States", { helperText: "2 to 6, separated by commas, in the order the keys step through them. Like 1ST, 3RD" })}
+      {type === "toggle" && <LiveState value={values.telemetry} onChange={(telemetry) => onChange({ telemetry })} />}
+      {type === "cycle" && text("states", "States", { helperText: STATES_HELP })}
       {type === "gauge" && (
         <RadioField id="value-label" label="Shows" value={values.value} options={GAUGE_VALUES} onChange={(value) => onChange({ value })} />
       )}

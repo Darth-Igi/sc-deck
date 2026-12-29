@@ -56,6 +56,7 @@ export default function Editor() {
   const [state, setState, stateRef] = useLatest(null); // last answer of editor-get
   const [drafts, setDrafts, draftsRef] = useLatest({}); // draftKey -> unsaved input
   const [selected, setSelected] = useState(null); // { kind, id } or NEW
+  const [moreOpen, setMoreOpen] = useState(false); // "More options", stays open for the next widget
   const [status, setStatus] = useState("");
   const [errors, setErrors] = useState([]);
   const [dialog, setDialog] = useState(null); // { title, lines, action, onConfirm }
@@ -271,6 +272,9 @@ export default function Editor() {
                 panel={current.panel}
                 widget={current.widget}
                 keyNames={state.keyNames}
+                moreOpen={moreOpen}
+                onToggleMore={() => setMoreOpen((open) => !open)}
+                onRemoveKeys={() => change((latest) => find(latest, selected) && { op: "removeKeys", id: selected.id }, "Saved.")}
                 onMove={(way) => change((latest) => widgetMoves(latest, selected.id)[way], "Moved.")}
                 onMoveToPlace={(place) => moveAway((latest) => widgetToPlace(latest, selected.id, place))}
               />

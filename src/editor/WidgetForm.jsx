@@ -1,25 +1,14 @@
-import {
-  Box, Checkbox, FormControl, FormControlLabel, FormLabel, Radio, RadioGroup, TextField, Typography,
-} from "@mui/material";
+import { Box, Button, Checkbox, FormControlLabel, TextField, Typography } from "@mui/material";
 import ActionField from "./ActionField";
-import { ButtonRow, FormFrame, MoveButton, MoveTo, Section } from "./FormParts";
+import { ButtonRow, FormFrame, MoveButton, MoveTo, RadioField, Section } from "./FormParts";
 import KeysField from "./KeysField";
+import { MainOptions, MoreOptions } from "./OptionFields";
 import { formValues, opsFor, sendChanged } from "./draft";
+import { optionValues } from "./options";
 import { placeOptions, widgetMoves } from "./structure";
 
 const ROLES = ["line", "active", "warn", "danger"]; // configEdit.js: ACCENT_ROLES
 const CUSTOM_START = "#58c4e8";
-
-export function RadioField({ id, label, value, options, onChange }) {
-  return (
-    <FormControl>
-      <FormLabel id={id}>{label}</FormLabel>
-      <RadioGroup row aria-labelledby={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([key, text]) => <FormControlLabel key={key} value={key} control={<Radio size="small" />} label={text} />)}
-      </RadioGroup>
-    </FormControl>
-  );
-}
 
 function ColorField({ accent, onChange }) {
   const choice = accent === null ? "default" : ROLES.includes(accent) ? accent : "custom";
@@ -42,7 +31,7 @@ function ColorField({ accent, onChange }) {
   );
 }
 
-export function SendFields({ widget, send, changed, keyNames, onChange }) {
+export function SendFields({ widget, send, changed, keyNames, canSendNothing = false, onChange }) {
   const canKeys = widget.fields.includes("keys");
   const canAction = widget.fields.includes("trigger");
   const set = (part) => onChange({ ...send, ...part });
@@ -54,12 +43,12 @@ export function SendFields({ widget, send, changed, keyNames, onChange }) {
           label="Sends"
           value={send.mode}
           onChange={(mode) => set({ mode })}
-          options={[["keys", "Keys"], ["action", "Game action"]]}
+          options={[["keys", "Keys"], ["action", "Game action"], ...(canSendNothing ? [["none", "Nothing (display only)"]] : [])]}
         />
       )}
       {send.mode === "keys" ? (
         <KeysField keys={send.keys} keyNames={keyNames} onChange={(keys) => set({ keys })} />
-      ) : (
+      ) : send.mode === "action" && (
         <>
           {widget.fields.includes("triggerPerState") && (
             <FormControlLabel
@@ -92,10 +81,16 @@ export function SendFields({ widget, send, changed, keyNames, onChange }) {
 }
 
 /** Form of one widget, only the fields its type allows. */
-export default function WidgetForm({ pages, panel, widget, draft, keyNames, onChange, onMove, onMoveToPlace, ...actions }) {
+export default function WidgetForm({ pages, panel, widget, draft, keyNames, moreOpen, onToggleMore, onChange, onMove, onMoveToPlace, onRemoveKeys, ...actions }) {
   const values = formValues(widget, draft);
   const has = (field) => widget.fields.includes(field);
   const moves = widgetMoves(pages, widget.id);
+  const options = {
+    widget,
+    values: optionValues(widget, draft?.options),
+    onChange: (part) => onChange({ options: { ...draft?.options, ...part } }),
+  };
+  const hasSpareKeys = Boolean(widget.keys && widget.trigger) && ["button", "toggle"].includes(widget.type);
   return (
     <FormFrame unsaved={opsFor(widget, draft).length > 0} canDelete={widget.impact.allowed} {...actions}>
       {has("label") && (
@@ -117,6 +112,16 @@ export default function WidgetForm({ pages, panel, widget, draft, keyNames, onCh
           onChange={(send) => onChange({ send })}
         />
       )}
+      {hasSpareKeys && (
+        <Box>
+          <Typography variant="body2" color="text.secondary">
+            {widget.keys.join(" + ")} is still stored, a tap runs the game action only.
+          </Typography>
+          <Button size="small" onClick={onRemoveKeys}>Remove keys</Button>
+        </Box>
+      )}
+      <MainOptions {...options} />
+      <MoreOptions {...options} pages={pages} panel={panel} keyNames={keyNames} open={moreOpen} onToggle={onToggleMore} />
       <Section title="Position">
         <ButtonRow>
           {["up", "down"].map((way) => (

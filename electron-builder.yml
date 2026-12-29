@@ -21,6 +21,7 @@ files:
   - preload.js
   - configEdit.js
   - configLayout.js
+  - configOptions.js
   - configValidation.js
   - gamelog.js
   - scancodeSender.js

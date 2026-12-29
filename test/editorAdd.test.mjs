@@ -183,6 +183,7 @@ test("GAUGE_VALUES: hull, fuel and shields, every path is in the schema", async 
 const SEND = { mode: "keys", keys: [], perState: false, trigger: "", on: "", off: "" };
 const DEFAULTS = {
   type: "button", label: "", place: "", panelTitle: "NEW PANEL", pageTitle: "NEW PAGE", send: SEND, states: "", value: "vehicle.state.health",
+  telemetry: null,
 };
 
 test("newWidgetValues: defaults without a draft", async () => {
@@ -194,7 +195,7 @@ test("newWidgetValues: defaults without a draft", async () => {
 test("newWidgetValues: the draft wins, also with empty texts", async () => {
   const { newWidgetValues } = await newWidget();
   const send = { mode: "action", keys: ["N"], perState: true, trigger: "v_x", on: "v_on", off: "v_off" };
-  const draft = { type: "toggle", label: " L ", place: "new-page", panelTitle: "", pageTitle: "Q", send, states: "A,B", value: "vehicle.state.shields.level" };
+  const draft = { type: "toggle", label: " L ", place: "new-page", panelTitle: "", pageTitle: "Q", send, states: "A,B", value: "vehicle.state.shields.level", telemetry: "vehicle.state.lights_enabled" };
   const before = structuredClone(draft);
   assert.deepStrictEqual(newWidgetValues(draft), draft);
   assert.deepStrictEqual(draft, before, "draft unchanged");

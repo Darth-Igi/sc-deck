@@ -764,6 +764,6 @@ test("editorView: a page has its impact, widgets keep their keys", () => {
   assert.ok(view.every((p) => p.impact !== null));
   const [widget] = view[1].panels[0].widgets;
   assert.deepStrictEqual(Object.keys(widget).sort(),
-    ["accent", "fields", "hasAction", "hasHold", "hasTelemetry", "id", "impact", "keys", "label", "trigger", "type"]);
+    ["accent", "fields", "hasAction", "hasHold", "hasTelemetry", "id", "impact", "keys", "label", "options", "trigger", "type"]);
   assert.deepStrictEqual(widget.impact, mod().deletionImpact(config, "laser"));
 });

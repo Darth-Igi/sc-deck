@@ -160,7 +160,7 @@ if (fs.existsSync(unpackedRoot)) {
   );
   const required = [
     "main.js", "main/configEditor.js", "main/configStore.js", "main/files.js", "main/keyDispatch.js", "main/sources.js", "main/windows.js",
-    "preload.js", "configEdit.js", "configLayout.js", "configValidation.js", "gamelog.js", "scancodeSender.js",
+    "preload.js", "configEdit.js", "configLayout.js", "configOptions.js", "configValidation.js", "gamelog.js", "scancodeSender.js",
     "comboPolicy.js", "settings.js", "settingsPreload.js", "editorPreload.js", "actionmaps.js", "telemetry.js", "telemetrySchema.js",
     "node_modules/@grpc/grpc-js/package.json",
     "node_modules/@js-sdsl/ordered-map/package.json",

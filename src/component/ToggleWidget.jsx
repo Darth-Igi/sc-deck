@@ -157,6 +157,7 @@ export default function ToggleWidget({ widget }) {
       labelPlacement="bottom"
       sx={{
         ...(dimmed ? { opacity: 0.35 } : {}),
+        ...(widget.spaceBefore ? { mt: 6 } : {}),
         ...(widget.span ? { gridColumn: `span ${widget.span}` } : {}),
       }}
     />
