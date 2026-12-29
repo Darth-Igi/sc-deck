@@ -152,6 +152,7 @@ function createKeyDispatch({ sender, senderError, getPolicy, runGameAction }) {
     ) {
       return { ok: false, error: "Invalid key list" };
     }
+    if (queuedJobs < MAX_QUEUED_JOBS) pendingRelease = null; // a refused press needs no release
     return enqueueKeys(async () => {
       if (!sender) throw new Error(senderError || "Key dispatch not available");
       if (!canSendViaScancodes(keys)) throw new Error(`Unknown key(s): ${keys.join(", ")}`);
@@ -167,14 +168,18 @@ function createKeyDispatch({ sender, senderError, getPolicy, runGameAction }) {
     });
   }
 
-  // Never refused, however full the queue is. One waiting release is enough.
+  // Never refused, however full the queue is. One waiting release is enough -
+  // unless a new press was queued behind it (holdKeys), that one needs its own.
   let pendingRelease = null;
   function releaseKeys() {
-    pendingRelease ??= enqueueKeys(() => {
-      pendingRelease = null;
+    if (pendingRelease) return pendingRelease;
+    const done = () => { if (pendingRelease === job) pendingRelease = null; };
+    const job = enqueueKeys(() => {
+      done();
       return releaseHeld();
-    }, { always: true }).finally(() => { pendingRelease = null; });
-    return pendingRelease;
+    }, { always: true }).finally(done);
+    pendingRelease = job;
+    return job;
   }
 
   // Watchdog, reload and teardown: synchronous, also ends a combo in progress.
