@@ -11,6 +11,7 @@ const { SCANCODE_KEY_NAMES } = require("../scancodeSender");
 const { allowedCombos } = require("../comboPolicy");
 const { applySettings, configHash, planConfigUpdate, validateSettings } = require("../settings");
 const { passphraseProblem } = require("../telemetry");
+const { createConfigEditor } = require("./configEditor");
 const { readTextFile, writeFileAtomic } = require("./files");
 
 /**
@@ -38,6 +39,9 @@ function createConfigStore({ userDataDir, bundledConfigPath, isPackaged, safeSto
       : bundledConfigPath;
   }
 
+  // Hash of the default the user's copy started from (planConfigUpdate)
+  const basePath = path.join(userDataDir, "config.base");
+
   function prepareUserConfig() {
     try {
       updateUserConfig();
@@ -50,7 +54,6 @@ function createConfigStore({ userDataDir, bundledConfigPath, isPackaged, safeSto
   function updateUserConfig() {
     if (!isPackaged) return;
     const userPath = getActiveConfigPath();
-    const basePath = path.join(path.dirname(userPath), "config.base");
     const readOrNull = (file) => {
       try { return readTextFile(file); } catch { return null; }
     };
@@ -118,6 +121,18 @@ function createConfigStore({ userDataDir, bundledConfigPath, isPackaged, safeSto
       return null;
     }
   }
+
+  // ---- Editor window ----
+  const editor = createConfigEditor({
+    file: getActiveConfigPath(),
+    bundledConfigPath,
+    isPackaged,
+    onBeforeReset: adoptPersonalValues,
+    onReset: (bundled) => {
+      writeFileAtomic(basePath, configHash(bundled));
+      configNotice = null;
+    },
+  });
 
   // Combinations the loaded config defines - nothing else is ever sent
   let combos = allowedCombos(null);
@@ -257,6 +272,7 @@ function createConfigStore({ userDataDir, bundledConfigPath, isPackaged, safeSto
     saveSettings,
     loadDeckState,
     saveDeckState,
+    ...editor,
   };
 }
 
