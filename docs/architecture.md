@@ -63,9 +63,8 @@ sc-deck/
 ├── settings.js            Persönliche Einstellungen: prüfen, über die Config
 │                          legen; Update der deployten Config (docs/adr/0014)
 ├── settingsPreload.js     Bridge des Einstellungsfensters
-├── actionmaps.js          NEU v2.16: actionmaps.xml parsen, SC-Tastennamen →
-│                          Config-Namen, Tastatur-Defaults, Bindings je
-│                          Aktion (Electron-frei, getestet; docs/inputs.md)
+├── actionmaps.js          NEU v2.16: actionmaps.xml parsen, Joystick-Buttons
+│                          je Aktion (Electron-frei, getestet; docs/inputs.md)
 ├── gamelog.js             Game.log-Parser + Polling-Tailer + Pipeline
 │                          (Session/Zeile je Event, v2.12; Electron-frei,
 │                          unit-testbar; siehe docs/gamelog.md)

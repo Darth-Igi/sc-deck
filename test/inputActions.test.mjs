@@ -21,29 +21,7 @@ const real = parseActionMaps(
   fs.readFileSync(new URL("./fixtures/actionmaps-2026-10.xml", import.meta.url), "utf-8")
 );
 const { bindings } = resolveBindings(real, actionsOfConfig(config));
-const kb = (key, down = true) => ({ source: "keyboard", key, down, injected: false });
 const js = (product, button, down = true) => ({ source: "joystick", vendor: "231d", product, button, down });
-
-test("keyboard: plain key and modifier combo fire on press only", () => {
-  const match = createActionMatcher(bindings);
-  assert.deepStrictEqual(match(kb("P")), ["v_power_toggle_weapons"]);
-  assert.deepStrictEqual(match(kb("P", false)), [], "release does nothing");
-  assert.deepStrictEqual(match(kb("RightAlt")), []);
-  assert.deepStrictEqual(match(kb("R")), ["v_flightready"]);
-  match(kb("R", false));
-  match(kb("RightAlt", false));
-  assert.deepStrictEqual(match(kb("R")), [], "R alone is not flight ready");
-});
-
-test("keyboard: extra or wrong modifiers do not match", () => {
-  const match = createActionMatcher(bindings);
-  match(kb("LeftAlt"));
-  assert.deepStrictEqual(match(kb("P")), [], "LeftAlt+P is not P");
-  assert.deepStrictEqual(match(kb("R")), [], "LeftAlt+R is not RightAlt+R");
-  match(kb("LeftAlt", false));
-  match(kb("P", false));
-  assert.deepStrictEqual(match(kb("P")), ["v_power_toggle_weapons"], "modifier released");
-});
 
 test("joystick: device by product GUID, SC button numbers (real bindings)", () => {
   const match = createActionMatcher(bindings);
@@ -53,6 +31,7 @@ test("joystick: device by product GUID, SC button numbers (real bindings)", () =
   assert.deepStrictEqual(match(js("0200", 11)), [], "same button, other stick");
   assert.deepStrictEqual(match(js("3201", 11, false)), [], "release");
   assert.deepStrictEqual(match({ source: "joystick", product: null, vendor: null, button: 11, down: true }), []);
+  assert.deepStrictEqual(match({ source: "keyboard", key: "U", down: true }), [], "keys are not matched");
 });
 
 const POWER = ["pwr-all", "pwr-wpn", "pwr-thr", "pwr-shld"];

@@ -14,7 +14,7 @@ sie gehören dem Nutzer.
   Muster: `docs/gamelog.md`, `DEFAULT_PATTERNS` in `gamelog.js`.
 - `recordings/<Zeit>/`: `changes.log` (Änderungen mit Zeit), `schema.txt`, `summary.json` (Werte je Pfad).
   `frames.bin` ist binär. Felder: `docs/telemetry.md`.
-- `actionmaps.xml`: enthält nur umgelegte Belegungen, Standardtasten stehen in `actionmaps.js`.
+- `actionmaps.xml`: enthält nur umgelegte Belegungen; das Deck wertet davon nur Joystick-Buttons aus.
 
 ## Vorgehen
 

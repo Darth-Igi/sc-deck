@@ -244,8 +244,8 @@ export const useDeckStore = create((set, get) => ({
   joystickDevices: [],       // [{ slot, name, vendor, product, buttons }]
 
   // Button transitions from the joystick poller. A press bound to an SC action the deck tracks
-  // updates the toggles - only while seated (telemetry), otherwise e.g.
-  // P on foot would flip WPN.
+  // updates the toggles - only while seated (telemetry), otherwise a press
+  // on foot would flip WPN.
   handleInputEvent: (event) => {
     if (event.type === "input-bindings") {
       matchActions = createActionMatcher(event.bindings);

@@ -36,16 +36,18 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   auf COMMS / SYSTEM. Größe, Startzeit und die getesteten Schiffsumrisse auf dem Deck vom Nutzer bestätigt.
 - 2026-12-28: Panel-Option `spread` (mehr Abstand bei COUNTERMEASURES und LANDING), DOORS OPENED an die Telemetrie
   gebunden, im Spiel bestätigt. DOORS LOCKED entfernt: ohne Wirkung, wartet auf einen SC-Patch (`docs/backlog.md`).
-- 2026-12-29, Branch `chore/dev-deps`: Vite 8, React-Plugin 6, `concurrently` 10, `cross-env` 10, `wait-on` 9, electron-builder
+- 2026-12-29, Pull Request #3 gemergt: Vite 8, React-Plugin 6, `concurrently` 10, `cross-env` 10, `wait-on` 9, electron-builder
   26.18; Config heißt jetzt `vite.config.mjs`. Geprüft: 669 Unit-Tests, 12 UI-Suiten, Dev-Server, Probepaket (nur Inhalt), Bilder
-  gleich. Ungeprüft: `npm run dev` mit Electron und die gepackte App.
+  gleich, `npm run dev` (Nutzer). Ungeprüft: die gepackte App.
+- 2026-12-29, Branch `chore/remove-keyboard-input`: ungenutzter Tastatur-Zweig entfernt, das Deck wertet nur Joystick-Buttons aus.
+  Geprüft: 665 Unit-Tests, Suiten `render`, `cycle`, `telemetry`. Ungeprüft: echter Stick im Spiel, die übrigen 9 UI-Suiten.
 - Zuletzt grün: volle Prüfung am 2026-12-28 mit 669 Unit-Tests und 12 UI-Suiten; Security-Review ohne Release-Blocker.
   Danach nur DOORS LOCKED entfernt, betroffene Tests wiederholt.
 
 ## 1. ToDos des Nutzers
 
 - [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
-- [ ] Branch `chore/dev-deps`: `npm run dev` starten, kurz bedienen, dann Pull Request und Merge.
+- [ ] Branch `chore/remove-keyboard-input`: am Stick POWER, WPN und Flight Ready drücken, das Deck muss mitgehen. Dann Pull Request und Merge.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -57,7 +59,6 @@ Später:
 
 - [ ] **Einstieg:** Nutzer nach den Ergebnissen aus Abschnitt 1 fragen, dann:
   - Precision Mode: nur bauen, wenn die neue Aktionsliste in `recordings/` eine Aktion enthält (`docs/telemetry.md`).
-- [ ] Ungenutzten Tastatur-Zweig in `src/inputActions.js` und `actionmaps.js` entfernen.
 
 ## Wo was steht
 

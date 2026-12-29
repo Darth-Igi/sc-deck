@@ -176,14 +176,14 @@ with sync_playwright() as p:
     # --- Phase C: physical inputs -> SC actions -> power toggles ---
     # Bindings as main sends them (resolved from the real actionmaps.xml in
     # test/actionmaps.test.js); the telemetry mock is seated, so inputs count.
-    js2 = lambda b: {"kind": "js", "product": "3201", "vendor": "231d", "button": b}
+    js2 = lambda b: {"product": "3201", "vendor": "231d", "button": b}
     bindings = {"type": "input-bindings", "path": "/mock/actionmaps.xml", "state": "loaded", "warnings": [],
                 "bindings": {
-                    "v_power_toggle": [{"kind": "kb", "keys": ["U"]}, js2(11)],
-                    "v_power_toggle_weapons": [{"kind": "kb", "keys": ["P"]}, js2(14)],
-                    "v_power_toggle_thrusters": [{"kind": "kb", "keys": ["I"]}, js2(13)],
-                    "v_power_toggle_shields": [{"kind": "kb", "keys": ["O"]}, js2(12)],
-                    "v_flightready": [{"kind": "kb", "keys": ["RightAlt", "R"]}, js2(28)]}}
+                    "v_power_toggle": [js2(11)],
+                    "v_power_toggle_weapons": [js2(14)],
+                    "v_power_toggle_thrusters": [js2(13)],
+                    "v_power_toggle_shields": [js2(12)],
+                    "v_flightready": [js2(28)]}}
     page3.evaluate(f"window.__input({json.dumps(bindings)})")
     page3.locator('[aria-label="Previous page"]').dispatch_event("pointerdown")  # wraps to POWER
     page3.wait_for_timeout(300)
@@ -192,22 +192,21 @@ with sync_playwright() as p:
     power = ["POWER", "WPN", "THR", "SHLD"]
     assert not any(sw(l).is_checked() for l in power), "power must start OFF (parked ship)"
 
-    key = lambda k, down=True: page3.evaluate(
-        f"window.__input({{type:'input', source:'keyboard', key:'{k}', down:{str(down).lower()}, injected:false}})")
+    press_js = lambda b: "".join(f"window.__input({{type:'input', source:'joystick', vendor:'231d', product:'3201', button:{b}, down:{d}}});"
+                                 for d in ("true", "false"))
+    press = lambda b: page3.evaluate(press_js(b))
+    WPN, MASTER = 14, 11  # js2 buttons
     shown = lambda: [sw(l).is_checked() for l in power]
-    key("P"); key("P", False)
+    press(WPN)
     page3.wait_for_timeout(150)
-    assert not sw("WPN").is_checked(), "P while master power is off does nothing (SC ignores it)"
-    key("U"); key("U", False)
+    assert not sw("WPN").is_checked(), "WPN while master power is off does nothing (SC ignores it)"
+    press(MASTER)
     page3.wait_for_timeout(150)
-    assert shown() == [True, True, False, True], f"U on a fresh ship: WPN + SHLD on, THR off ({shown()})"
+    assert shown() == [True, True, False, True], f"master power on a fresh ship: WPN + SHLD on, THR off ({shown()})"
     assert page3.get_by_text("INPUT: WPN → ON, SHLD → ON, POWER → ON").count() > 0, "status bar misses the input change"
-    key("P"); key("P", False)
+    press(WPN)
     page3.wait_for_timeout(150)
-    assert not sw("WPN").is_checked(), "physical P must flip WPN"
-    key("LeftAlt"); key("P"); key("P", False); key("LeftAlt", False)
-    page3.wait_for_timeout(150)
-    assert not sw("WPN").is_checked(), "LeftAlt+P is not the WPN bind"
+    assert not sw("WPN").is_checked(), "the WPN button must flip WPN"
 
     # flight ready on the left stick (js2_button28): everything on
     stick = lambda b: page3.evaluate(f"""window.__pads[0] = {{ index: 0, id: "VKBsim Gladiator EVO OT L (Vendor: 231d Product: 3201)",
@@ -231,7 +230,7 @@ with sync_playwright() as p:
     assert all(shown()), "flight ready switches everything on every time"
     stick(-1)
     page3.wait_for_timeout(100)
-    print("✓ input actions ok (binds, exact modifiers, master power, flight ready, start OFF)")
+    print("✓ input actions ok (binds, master power, flight ready, start OFF)")
 
     # Inputs only count while seated (docs/adr/0022): not without telemetry,
     # not in a Game.log ship, not on foot
@@ -255,26 +254,26 @@ with sync_playwright() as p:
     page4.locator('[aria-label="Previous page"]').dispatch_event("pointerdown")
     page4.wait_for_timeout(300)
     pwr4 = page4.locator('label:has-text("POWER") input[type=checkbox]').first
-    press_u = "window.__input({type:'input', source:'keyboard', key:'U', down:true}); window.__input({type:'input', source:'keyboard', key:'U', down:false})"
-    page4.evaluate(press_u)
+    press_master = press_js(MASTER)
+    page4.evaluate(press_master)
     page4.wait_for_timeout(150)
-    assert not pwr4.is_checked(), "without telemetry U must not flip POWER"
+    assert not pwr4.is_checked(), "without telemetry the button must not flip POWER"
     page4.evaluate("window.__fire({type:'gamelog-status', state:'watching'})")
-    page4.evaluate(press_u)
+    page4.evaluate(press_master)
     page4.wait_for_timeout(150)
-    assert not pwr4.is_checked(), "without telemetry (Game.log active, no ship) U must not flip POWER"
+    assert not pwr4.is_checked(), "without telemetry (Game.log active, no ship) the button must not flip POWER"
     page4.evaluate("window.__fire({type:'vehicle-changed', vehicleId:'AEGS_Gladius:me', vehicleClass:'AEGS_Gladius'})")
-    page4.evaluate(press_u)
+    page4.evaluate(press_master)
     page4.wait_for_timeout(150)
-    assert not pwr4.is_checked(), "a Game.log ship is no seat: U must not flip POWER"
+    assert not pwr4.is_checked(), "a Game.log ship is no seat: the button must not flip POWER"
     send(page4, LIVE, frame(on_foot()))
-    page4.evaluate(press_u)
+    page4.evaluate(press_master)
     page4.wait_for_timeout(150)
-    assert not pwr4.is_checked(), "on foot U must not flip POWER"
+    assert not pwr4.is_checked(), "on foot the button must not flip POWER"
     send(page4, frame(sit("AEGS_Gladius")))
-    page4.evaluate(press_u)
+    page4.evaluate(press_master)
     page4.wait_for_timeout(150)
-    assert pwr4.is_checked(), "seated U must flip POWER"
+    assert pwr4.is_checked(), "seated the button must flip POWER"
     print("✓ input actions only count while seated")
 
     # --- Error case: broken config ---

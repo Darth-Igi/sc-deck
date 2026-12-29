@@ -185,9 +185,7 @@ More widget options:
 - `action` (widget): the Star Citizen action the widget triggers, e.g.
   `"v_power_toggle_weapons"`. With input listening on, pressing that
   action's joystick binding flips the toggle too.
-  Bindings come from SC's `actionmaps.xml`. Keyboard defaults for the power
-  actions and flight ready are built in, because SC only stores changed
-  bindings.
+  Bindings come from SC's `actionmaps.xml`.
 
 - `requires` (toggle): id of a master toggle, e.g. `"pwr-all"` on WPN. The
   toggle keeps its own state but shows OFF while the master is off, and its

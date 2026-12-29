@@ -34,11 +34,10 @@ groß, deshalb gezielt suchen statt ganz lesen.
 4. Neue Felder mit „Warten auf einen SC-Patch“ in `docs/backlog.md` abgleichen und dem Nutzer melden.
 5. Neue Fixtures nur ohne `actor.state.uec_balance`.
 
-## Belegungen (Tastatur und Joystick)
+## Belegungen (Joystick)
 
 Die neue `actionmaps.xml` mit `test/fixtures/actionmaps-*.xml` vergleichen: Aktionsnamen,
-`<options>`-Aufbau, Geräte. Geänderte Standardtasten betreffen `DEFAULT_KEYBOARD_BINDINGS` in
-`actionmaps.js`, denn die Datei enthält nur umgelegte Belegungen. Details: `docs/inputs.md`.
+`<options>`-Aufbau, Geräte. Die Datei enthält nur umgelegte Belegungen. Details: `docs/inputs.md`.
 
 ## Abschluss
 

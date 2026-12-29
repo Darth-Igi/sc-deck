@@ -99,7 +99,7 @@ with sync_playwright() as p:
 
     assert not errors, errors
 
-    # ---- F4 on the keyboard/stick syncs (action), view is global ----
+    # ---- the stick syncs (action), view is global ----
     cfg2 = {"gamelog": {"enabled": True}, "pages": [{"id": "p", "title": "P", "panels": [{"id": "pl", "title": "D", "widgets": [
         {"type": "cycle", "id": "hud", "label": "HUD", "keys": ["F4"], "action": "v_view_cycle_fwd",
          "global": True, "states": ["1ST", "3RD"], "initial": 0},
@@ -127,10 +127,10 @@ with sync_playwright() as p:
     fire("__gl", {"type": "gamelog-status", "state": "watching"})
     fire("__gl", {"type": "vehicle-changed", "vehicleId": "A:P", "vehicleClass": "AEGS_Gladius", "shipName": "Gladius"})
     send(pg, frame(sit("AEGS_Gladius", "Gladius")))
-    fire("__in", {"type": "input-bindings", "bindings": {"v_view_cycle_fwd": [{"kind": "kb", "keys": ["F4"]}]}})
-    # physical F4 (not from the deck) steps the deck's view
-    fire("__in", {"type": "input", "source": "keyboard", "key": "F4", "down": True})
-    fire("__in", {"type": "input", "source": "keyboard", "key": "F4", "down": False})
+    fire("__in", {"type": "input-bindings", "bindings": {"v_view_cycle_fwd": [{"product": "3201", "vendor": "231d", "button": 16}]}})
+    # stick button (not from the deck) steps the deck's view
+    fire("__in", {"type": "input", "source": "joystick", "product": "3201", "vendor": "231d", "button": 16, "down": True})
+    fire("__in", {"type": "input", "source": "joystick", "product": "3201", "vendor": "231d", "button": 16, "down": False})
     assert st() == "3RD", st()
     # deck tap: key once, one step (no double step via the action)
     el = pg.locator("[data-cycle=hud]")
