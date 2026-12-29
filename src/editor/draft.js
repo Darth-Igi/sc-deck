@@ -21,7 +21,7 @@ export const formValues = (widget, draft) => ({
 });
 
 /** What the main process gets for the send setting (configEdit.js: setSend). */
-function sendValue({ mode, keys, perState, trigger, on, off }) {
+export function sendValue({ mode, keys, perState, trigger, on, off }) {
   if (mode === "keys") return { keys };
   return { trigger: perState ? { on: on.trim(), off: off.trim() } : trigger.trim() };
 }

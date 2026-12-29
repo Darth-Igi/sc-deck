@@ -376,10 +376,12 @@ function deletePage(config, { page }) {
 
 module.exports = {
   DEFAULT_COLUMNS,
+  allWidgets,
   deletePage,
   deletePanel,
   deleteWidget,
   deletionImpact,
+  freeId,
   hasExactly,
   isPlainObject,
   locatePage,
@@ -391,6 +393,7 @@ module.exports = {
   moveWidget,
   pageImpact,
   panelImpact,
+  placeWidget,
   setPageTitle,
   setPanel,
   textProblem,

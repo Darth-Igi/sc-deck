@@ -4,7 +4,7 @@
 // Moving, adding and deleting: configLayout.js.
 "use strict";
 
-const { isActionName, isWindowsKey } = require("./configValidation");
+const { MAX_CYCLE_STATES, isActionName, isTelemetryPath, isWindowsKey } = require("./configValidation");
 const layout = require("./configLayout");
 const { SCANCODES } = require("./scancodeSender");
 
@@ -14,6 +14,8 @@ const ACCENT_ROLES = ["line", "active", "warn", "danger"];
 const MAX_LABEL = 40;
 const MAX_KEYS = 4;
 const MAX_ACTION_NAME = 100;
+const MAX_STATE = 20;
+const MAX_PATH = 200;
 
 const FIELDS = {
   button: ["label", "accent", "keys", "trigger"],
@@ -97,7 +99,61 @@ function setSend(config, { widget }, { send }) {
   return null;
 }
 
-// target: what "id" names; fields: next to "op" and "id"; needs: editable field
+// ---- New widgets ----
+
+function setStates(widget, states) {
+  if (!Array.isArray(states) || states.length < 2 || states.length > MAX_CYCLE_STATES) {
+    return `A cycle needs 2 to ${MAX_CYCLE_STATES} states.`;
+  }
+  for (const state of states) {
+    const problem = textProblem(state, MAX_STATE, "state");
+    if (problem) return problem;
+  }
+  const texts = states.map((state) => state.trim());
+  if (new Set(texts).size !== texts.length) return "Every state may only be used once.";
+  widget.states = texts;
+  return null;
+}
+
+function setValue(widget, value) {
+  if (!isTelemetryPath(value) || value.length > MAX_PATH) {
+    return "The value must be a telemetry path like vehicle.state.health.";
+  }
+  widget.value = value;
+  return null;
+}
+
+// Options a new widget cannot do without: type -> [name, setter]
+const REQUIRED_OPTION = { cycle: ["states", setStates], gauge: ["value", setValue] };
+
+function newWidget(config, spec) {
+  if (!isPlainObject(spec) || typeof spec.type !== "string" || !Object.hasOwn(FIELDS, spec.type)) return "Unknown type of widget.";
+  const { type } = spec;
+  const sends = FIELDS[type].includes("keys") || FIELDS[type].includes("trigger");
+  const option = Object.hasOwn(REQUIRED_OPTION, type) ? REQUIRED_OPTION[type] : null;
+  if (!hasExactly(spec, ["type", "label", ...(sends ? ["send"] : []), ...(option ? ["options"] : [])])) {
+    return `Invalid fields for a new ${type}.`;
+  }
+  const widget = { type, id: layout.freeId(layout.allWidgets(config), type) };
+  let problem = setLabel(config, { widget }, spec);
+  if (!problem && sends) problem = setSend(config, { widget }, spec);
+  // the first state is an assumption, only the keys step through them
+  if (!problem && type === "cycle" && !widget.keys) problem = "A cycle needs keys.";
+  if (!problem && option) {
+    const [name, set] = option;
+    problem = hasExactly(spec.options, [name]) ? set(widget, spec.options[name]) : `A new ${type} needs ${name}.`;
+  }
+  return problem ?? widget;
+}
+
+function addWidget(config, _found, { to, widget: spec }) {
+  const widget = newWidget(config, spec);
+  if (typeof widget === "string") return widget;
+  const result = layout.placeWidget(config, widget, to);
+  return typeof result === "string" ? result : { ...result, widget: widget.id };
+}
+
+// target: what "id" names (none: a new thing); fields: next to "op" and "id"; needs: editable field
 const WIDGET = { locate: layout.locateWidget, unknown: "This widget does not exist (any more)." };
 const PANEL = { locate: layout.locatePanel, unknown: "This panel does not exist (any more)." };
 const PAGE = { locate: layout.locatePage, unknown: "This page does not exist (any more)." };
@@ -105,6 +161,7 @@ const OPS = {
   setLabel: { target: WIDGET, fields: ["label"], needs: "label", run: setLabel },
   setAccent: { target: WIDGET, fields: ["accent"], needs: "accent", run: setAccent },
   setSend: { target: WIDGET, fields: ["send"], run: setSend },
+  addWidget: { fields: ["to", "widget"], run: addWidget },
   moveWidget: { target: WIDGET, fields: ["to"], run: layout.moveWidget },
   deleteWidget: { target: WIDGET, fields: [], run: layout.deleteWidget },
   setPanel: { target: PANEL, fields: ["values"], run: layout.setPanel },
@@ -118,7 +175,8 @@ const OPS = {
 function runOp(config, op) {
   if (!isPlainObject(op) || typeof op.op !== "string" || !Object.hasOwn(OPS, op.op)) return "Unknown change.";
   const { target, fields, needs, run } = OPS[op.op];
-  if (!hasExactly(op, ["op", "id", ...fields])) return `Invalid fields in "${op.op}".`;
+  if (!hasExactly(op, ["op", ...(target ? ["id"] : []), ...fields])) return `Invalid fields in "${op.op}".`;
+  if (!target) return run(config, null, op);
   const found = typeof op.id === "string" ? target.locate(config, op.id) : null;
   if (!found) return target.unknown;
   if (needs && !editableFields(found.widget).includes(needs)) return `This widget has no editable ${needs}.`;
@@ -132,8 +190,9 @@ function runOp(config, op) {
  *   setLabel { label }, setAccent { accent }, setSend { send: { keys } | { trigger } },
  *   setPanel { values }, setPageTitle { title }, movePage { index },
  *   moveWidget { to: { panel, index } | { page, column, newPanel } | { newPage, index, newPanel } },
+ *   addWidget { to, widget: { type, label, send?, options? } } (no id, "to" like moveWidget),
  *   movePanel { to: { page, column, row } | { newPage, index } }, deleteWidget, deletePanel, deletePage
- * @returns {{ ok: true, config: object, created?: { panel?: string, page?: string } } | { ok: false, errors: string[] }}
+ * @returns {{ ok: true, config: object, created?: { widget?: string, panel?: string, page?: string } } | { ok: false, errors: string[] }}
  */
 function applyEdits(config, ops) {
   if (!Array.isArray(ops) || ops.length === 0) return { ok: false, errors: ["Nothing to change."] };

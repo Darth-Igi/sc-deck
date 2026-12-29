@@ -2,8 +2,8 @@
 import { useId } from "react";
 import { Box, Button, FormLabel, MenuItem, TextField } from "@mui/material";
 
-/** Form with the fields on top and Delete / Discard / Save below. */
-export function FormFrame({ children, unsaved, canDelete, onSave, onDiscard, onDelete }) {
+/** Form with the fields on top and Delete / Discard / Save below (no Delete without onDelete). */
+export function FormFrame({ children, unsaved, canDelete, saveLabel = "Save", onSave, onDiscard, onDelete }) {
   const submit = (e) => {
     e.preventDefault();
     if (unsaved) onSave();
@@ -12,9 +12,11 @@ export function FormFrame({ children, unsaved, canDelete, onSave, onDiscard, onD
     <Box component="form" onSubmit={submit} autoComplete="off" sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
       <Box sx={{ flex: 1, overflowY: "auto", p: 3, display: "flex", flexDirection: "column", gap: 3 }}>{children}</Box>
       <Box sx={{ display: "flex", gap: 1, px: 3, py: 2, borderTop: "1px solid", borderColor: "divider" }}>
-        <Button color="error" onClick={onDelete} disabled={!canDelete} sx={{ mr: "auto" }}>Delete…</Button>
+        <Box sx={{ mr: "auto" }}>
+          {onDelete && <Button color="error" onClick={onDelete} disabled={!canDelete}>Delete…</Button>}
+        </Box>
         <Button onClick={onDiscard} disabled={!unsaved}>Discard</Button>
-        <Button type="submit" variant="contained" disabled={!unsaved}>Save</Button>
+        <Button type="submit" variant="contained" disabled={!unsaved}>{saveLabel}</Button>
       </Box>
     </Box>
   );

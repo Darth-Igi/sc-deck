@@ -580,4 +580,4 @@ function validateConfig(config, keyEnum) {
   return { errors, warnings };
 }
 
-module.exports = { isActionName, isWindowsKey, validateConfig };
+module.exports = { MAX_CYCLE_STATES, isActionName, isTelemetryPath, isWindowsKey, validateConfig };

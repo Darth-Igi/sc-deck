@@ -87,8 +87,8 @@ sc-deck/
 │   ├── main.jsx           React-Entry, ShipThemeProvider
 │   ├── deckPages.js       pure: Spalten einer Seite, Seite nach dem Neuladen
 │   ├── editor/            Editorfenster (editor.html): Editor, WidgetList,
-│   │                      Widget-/Panel-/PageForm, FormParts, KeysField,
-│   │                      ActionField, ConfirmDialog; pure: draft, structure,
+│   │                      Widget-/NewWidget-/Panel-/PageForm, FormParts, KeysField,
+│   │                      ActionField, ConfirmDialog; pure: draft, structure, newWidget,
 │   │                      consequences, keyCapture, gameActionList
 │   ├── store.js           der eine Zustand-Store, setzt store/ zusammen
 │   ├── store/             Teile des Stores (docs/adr/0024): config, gamelog,

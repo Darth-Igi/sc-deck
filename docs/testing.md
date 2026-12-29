@@ -77,6 +77,8 @@ test/
 ├── configEditStructure.test.js 68 Unit-Tests: Widgets, Panels und Seiten verschieben und löschen, IDs, Folgen
 ├── deckPages.test.mjs        10 Unit-Tests: Spalten, Seite nach dem Neuladen; editorStructure.test.mjs: 14 zu
 │                             Klick → Änderung
+├── configEditAdd.test.js     27 Unit-Tests: Widgets, Panels und Seiten anlegen; editorAdd.test.mjs: 27 zu Formular → Änderung
+├── editor.add.render.test.py Anlegen im Editorfenster mit gemockter Bridge, 23 Prüfungen
 ├── editor.structure.render.test.py  Umbau im Editorfenster mit gemockter Bridge, 59 Prüfungen
 ├── editor.render.test.py     Editorfenster mit gemockter Bridge, 74 Prüfungen;
 │                             einzeln: python test/editor.render.test.py <prüfung ...>

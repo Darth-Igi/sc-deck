@@ -54,7 +54,7 @@ Renderer (`src/`, ES-Module):
 - `useLongPress.js`: Hooks `useLongPress`, `useTapOrHold`
 - `component/`: `Panel.jsx` verteilt auf `ButtonWidget`, `ToggleWidget`, `CycleWidget`, `BoostWidget`, `GaugeWidget`, `ShieldWidget`, `QuantumWidget`, `SegmentToggle`; dazu `PageNav`, `AnnunciatorBar`, `TelemetryNotice`, `StatusBar`
 - `deckPages.js` (pur): Spalten einer Seite, Seite nach dem Neuladen
-- `editor/`: Editorfenster, `Editor.jsx` als Einstieg; `draft.js`, `structure.js`, `consequences.js`, `keyCapture.js`, `gameActionList.js` (pur)
+- `editor/`: Editorfenster, `Editor.jsx` als Einstieg; `draft.js`, `structure.js`, `newWidget.js`, `consequences.js`, `keyCapture.js`, `gameActionList.js` (pur)
 - `themes/`: `default.js` (alle Slots), `registry.js` (Präfix → Theme), `resolve.js` und `shape.js` (pur), `logos.js`, `ShipThemeProvider.jsx`, `manufacturers/`, `ships/`
 
 ## Harte Regeln

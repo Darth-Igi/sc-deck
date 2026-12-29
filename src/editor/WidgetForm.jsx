@@ -5,12 +5,12 @@ import ActionField from "./ActionField";
 import { ButtonRow, FormFrame, MoveButton, MoveTo, Section } from "./FormParts";
 import KeysField from "./KeysField";
 import { formValues, opsFor, sendChanged } from "./draft";
-import { widgetMoves } from "./structure";
+import { placeOptions, widgetMoves } from "./structure";
 
 const ROLES = ["line", "active", "warn", "danger"]; // configEdit.js: ACCENT_ROLES
 const CUSTOM_START = "#58c4e8";
 
-function RadioField({ id, label, value, options, onChange }) {
+export function RadioField({ id, label, value, options, onChange }) {
   return (
     <FormControl>
       <FormLabel id={id}>{label}</FormLabel>
@@ -42,7 +42,7 @@ function ColorField({ accent, onChange }) {
   );
 }
 
-function SendFields({ widget, send, changed, keyNames, onChange }) {
+export function SendFields({ widget, send, changed, keyNames, onChange }) {
   const canKeys = widget.fields.includes("keys");
   const canAction = widget.fields.includes("trigger");
   const set = (part) => onChange({ ...send, ...part });
@@ -92,12 +92,10 @@ function SendFields({ widget, send, changed, keyNames, onChange }) {
 }
 
 /** Form of one widget, only the fields its type allows. */
-export default function WidgetForm({ pages, panel, widget, draft, keyNames, onChange, onMove, onMoveToPanel, ...actions }) {
+export default function WidgetForm({ pages, panel, widget, draft, keyNames, onChange, onMove, onMoveToPlace, ...actions }) {
   const values = formValues(widget, draft);
   const has = (field) => widget.fields.includes(field);
   const moves = widgetMoves(pages, widget.id);
-  const otherPanels = pages.flatMap((page) =>
-    page.panels.filter((p) => p.id !== panel.id).map((p) => [p.id, `${page.title ?? page.id} → ${p.title ?? p.id}`]));
   return (
     <FormFrame unsaved={opsFor(widget, draft).length > 0} canDelete={widget.impact.allowed} {...actions}>
       {has("label") && (
@@ -125,7 +123,7 @@ export default function WidgetForm({ pages, panel, widget, draft, keyNames, onCh
             <MoveButton key={way} label={`Move ${way}`} possible={moves[way]} onClick={() => onMove(way)} />
           ))}
         </ButtonRow>
-        <MoveTo label="Move to panel" options={otherPanels} onMove={onMoveToPanel} />
+        <MoveTo label="Move to panel" options={placeOptions(pages, panel.id)} onMove={onMoveToPlace} />
         {panel.rows !== null && (
           <Typography variant="body2" color="text.secondary">
             This panel fills column by column, {panel.rows} per column. The widgets after it shift.

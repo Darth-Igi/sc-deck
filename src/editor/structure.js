@@ -42,6 +42,48 @@ export function widgetToPanel(view, id, panelId) {
   return { op: "moveWidget", id, to: { panel: panelId, index: panel.widgets.length } };
 }
 
+// ---- Places: "panel:<id>", "new-panel:<page id>", "new-page" ----
+
+const NEW_COLUMNS = 3; // a common start, the panel form changes it
+const NEW_PAGE_TITLE = "NEW PAGE";
+export const NEW_TITLES = { panelTitle: "NEW PANEL", pageTitle: NEW_PAGE_TITLE };
+const nameOf = (item) => item.title ?? item.id;
+
+/** Every place a widget can go to: [key, text][]. */
+export function placeOptions(view, exceptPanelId) {
+  return [
+    ...view.flatMap((page) => [
+      ...page.panels
+        .filter((panel) => panel.id !== exceptPanelId)
+        .map((panel) => [`panel:${panel.id}`, `${nameOf(page)} → ${nameOf(panel)}`]),
+      [`new-panel:${page.id}`, `New panel on ${nameOf(page)}`],
+    ]),
+    ["new-page", "New panel on a new page"],
+  ];
+}
+
+/** Target of moveWidget and addWidget, always at the end. null = place is gone. */
+export function placeOf(view, key, { panelTitle, pageTitle } = NEW_TITLES) {
+  const newPanel = { title: panelTitle, columns: NEW_COLUMNS };
+  if (key === "new-page") return { newPage: { title: pageTitle }, index: view.length, newPanel };
+  for (const page of view) {
+    if (key === `new-panel:${page.id}`) return { page: page.id, column: pageColumns(page.panels).length, newPanel };
+    const panel = page.panels.find((p) => key === `panel:${p.id}`);
+    if (panel) return { panel: panel.id, index: panel.widgets.length };
+  }
+  return null;
+}
+
+export function widgetToPlace(view, id, key) {
+  const found = findWidget(view, id);
+  const to = placeOf(view, key);
+  if (!found || !to || to.panel === found.panel.id) return null;
+  return { op: "moveWidget", id, to };
+}
+
+export const panelToNewPage = (view, id) =>
+  findPanel(view, id) && { op: "movePanel", id, to: { newPage: { title: NEW_PAGE_TITLE }, index: view.length } };
+
 /** left/right: a column of its own; below: end of the column to the left. */
 export function panelMoves(view, id) {
   const found = findPanel(view, id);

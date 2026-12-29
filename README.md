@@ -76,7 +76,8 @@ game action of a widget, or delete it - no JSON needed, the deck follows as
 soon as you save. The editor keeps a backup next to `config.json`, can undo
 your changes and reset the deck to the default of the app version (packaged app
 only). Select a panel or page by its title to rename, move or delete it; the
-deck pages along. New widgets, panels and pages still need the file itself.
+deck pages along. "Add widget" and "Add page" create new ones, a panel or page
+starts with its first widget. Further fields like `hold` still need the file itself.
 
 **Config hot reload**: the active config file is watched. Just save - the
 UI reloads immediately, keeping the current page and all toggle states. If

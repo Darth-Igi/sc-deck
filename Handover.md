@@ -44,9 +44,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   bestätigt: BOOST, Spielaktionen, Einstellungsfenster, Neustart. Ungeprüft: Panel-Linien im Spiel.
 - 2026-12-29, Branch `feat/deck-editor` (baut darauf auf, lokal): Editor Stufe 1 (docs/adr/0025), vom Nutzer mit
   `npm run dev` bestätigt. Ungeprüft: gepackte App mit „Reset to default…“.
-- 2026-12-29, Branch `feat/deck-editor-layout` (baut darauf auf, lokal): Editor Stufe 2 (docs/adr/0026), Schritte 1 bis 4:
-  verschieben, Panels und Seiten bearbeiten und löschen, das Deck blättert mit. Geprüft: Unit-Tests der geänderten
-  Module, Suiten `editor`, `editor.structure` und `hotreload`. Ungeprüft: echtes Electron, volle Testläufe.
+- 2026-12-29, Branch `feat/deck-editor-layout` (baut darauf auf, lokal): Editor Stufe 2 (docs/adr/0026), verschieben,
+  bearbeiten, löschen (vom Nutzer bestätigt) und Widgets, Panels, Seiten anlegen (noch zu testen). Geprüft: Unit-Tests der geänderten
+  Module, Suiten `editor`, `editor.structure`, `editor.add`, `hotreload`. Ungeprüft: Anlegen in Electron, volle Testläufe.
 - Zuletzt vollständig grün: 736 Unit-Tests und 12 UI-Suiten am 2026-12-29, vor dem Editor. Letztes Security-Review am
   2026-12-28, vor dem nächsten Release wieder nötig (Main-Module, neue Fenster-Bridge und IPC-Kanäle, Abhängigkeiten).
 
@@ -54,8 +54,7 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 
 - [ ] Pull Request für `refactor/store-slices` anlegen und mit Merge-Commit mergen (kein Squash, der Editor baut darauf auf).
   Er enthält auch die Doku aus dem offenen Pull Request #5, der muss nicht einzeln gemergt werden.
-- [ ] Umbau im Editor mit `npm run dev` testen: Widgets, Panels und Seiten verschieben, schnell klicken, Undo, das Deck
-  blättert mit; BOOST halten und dabei etwas verschieben.
+- [ ] Anlegen im Editor mit `npm run dev` testen: jeder Widget-Typ, neues Panel, neue Seite, Verschieben dorthin.
 - [ ] Gepackte App: Editor speichern, Neustart, „Reset to default…“.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
@@ -66,11 +65,11 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** nach dem Test des Umbaus fragen. Merge-Reihenfolge: `refactor/store-slices`, `feat/deck-editor`,
+- [ ] **Einstieg:** nach dem Test des Anlegens fragen. Merge-Reihenfolge: `refactor/store-slices`, `feat/deck-editor`,
   `feat/deck-editor-layout`.
 - [ ] Editor Stufe 2, Rest: 5. einfache weitere Felder (`span`, `spaceBefore` auch bei Toggle und Cycle, `onFoot`, `global`,
-  `initial`, `action`, `hold`), 6. Live-Werte aus geprüfter Liste, `count`, `segments`, `states`, `requires`, 7. Widgets,
-  Panels und Seiten anlegen, 8. Ziehen mit der Maus.
+  `initial`, `action`, `hold`), 6. Live-Werte aus geprüfter Liste, `count`, `segments`, `states`, `requires`, 8. Ziehen mit
+  der Maus (7. Anlegen ist vorgezogen und gebaut).
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht

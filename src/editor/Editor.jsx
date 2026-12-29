@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Box, Button, CssBaseline, ThemeProvider, Typography } from "@mui/material";
 import ConfirmDialog from "./ConfirmDialog";
+import NewWidgetForm from "./NewWidgetForm";
 import PageForm from "./PageForm";
 import PanelForm from "./PanelForm";
 import WidgetForm from "./WidgetForm";
 import WidgetList from "./WidgetList";
 import { deletionDialog, moveDialog } from "./consequences";
 import { opsFor, pageOps, panelOps } from "./draft";
-import { pageMoves, panelMoves, panelToPage, widgetMoves, widgetToPanel } from "./structure";
+import { newWidgetOp, newWidgetValues } from "./newWidget";
+import { pageMoves, panelMoves, panelToNewPage, panelToPage, placeOf, widgetMoves, widgetToPlace } from "./structure";
 import theme from "./theme";
 
 const api = window.scEditor;
@@ -16,6 +18,10 @@ const CONFLICT = "config.json was changed outside the editor. Nothing was saved,
 // kind of the selected item -> operations that save its draft / delete it
 const SAVE_OPS = { widget: opsFor, panel: panelOps, page: pageOps };
 const DELETE_OP = { widget: "deleteWidget", panel: "deletePanel", page: "deletePage" };
+
+// "selected" while the form for a new widget is open, also the key of its draft
+const NEW = { kind: "new", id: "widget" };
+const NEW_KEY = "new:widget";
 
 /** The selected item with what it is in: { kind, page, panel?, widget?, item }. */
 function find(pages, selected) {
@@ -49,7 +55,7 @@ function useLatest(initial) {
 export default function Editor() {
   const [state, setState, stateRef] = useLatest(null); // last answer of editor-get
   const [drafts, setDrafts, draftsRef] = useLatest({}); // draftKey -> unsaved input
-  const [selected, setSelected] = useState(null); // { kind, id }
+  const [selected, setSelected] = useState(null); // { kind, id } or NEW
   const [status, setStatus] = useState("");
   const [errors, setErrors] = useState([]);
   const [dialog, setDialog] = useState(null); // { title, lines, action, onConfirm }
@@ -109,7 +115,9 @@ export default function Editor() {
   const key = selected && draftKey(selected);
 
   // The deck is the preview: it pages to where the selected item is
-  const pageId = current?.page.id;
+  const isNew = selected === NEW;
+  const newPlace = isNew ? placeOf(pages, newWidgetValues(drafts[NEW_KEY]).place) : null;
+  const pageId = newPlace?.page ?? find(pages, newPlace?.panel ? { kind: "panel", id: newPlace.panel } : selected)?.page.id;
   useEffect(() => {
     const show = async () => api.showPage?.(pageId);
     if (pageId !== undefined) show().catch(() => {}); // only a convenience
@@ -127,6 +135,29 @@ export default function Editor() {
       setDrafts((all) => (all[key] === draft ? without(all, key) : all));
       setStatus("Saved.");
     });
+  };
+
+  const create = () => {
+    let draft;
+    run(({ pages: latest, revision }) => {
+      draft = draftsRef.current[NEW_KEY];
+      const op = newWidgetOp(latest, draft);
+      return op && api.apply({ revision, ops: [op] });
+    }, ({ created }) => {
+      setDrafts((all) => (all[NEW_KEY] === draft ? without(all, NEW_KEY) : all));
+      setSelected((now) => (now === NEW ? { kind: "widget", id: created.widget } : now));
+      setStatus("Added.");
+    });
+  };
+
+  /** Opens the form for a new widget, input from before is still there. */
+  const add = (place) => {
+    select(NEW);
+    setDrafts((all) => ({ ...all, [NEW_KEY]: { ...all[NEW_KEY], place } }));
+  };
+  const addWidget = () => {
+    const panel = current?.panel ?? (current?.page ?? pages[0]).panels.at(current ? -1 : 0);
+    add(`panel:${panel.id}`);
   };
 
   const undo = () => run(({ canUndo, revision }) => (canUndo ? api.undo({ revision }) : null), () => setStatus("Undone."));
@@ -193,6 +224,8 @@ export default function Editor() {
         <Box component="header" sx={{ display: "flex", alignItems: "center", gap: 1, px: 2, py: 1.5, borderBottom: "1px solid", borderColor: "divider" }}>
           <Typography component="h1" sx={{ fontSize: "20px", fontWeight: 600 }}>Edit deck</Typography>
           <Typography role="status" color="success.main" sx={{ flex: 1, minWidth: 0, px: 2, overflowWrap: "anywhere" }}>{status}</Typography>
+          <Button onClick={addWidget} disabled={!pages.length}>Add widget</Button>
+          <Button onClick={() => add("new-page")} disabled={!pages.length}>Add page</Button>
           <Button onClick={undo} disabled={!state?.canUndo}>Undo</Button>
           <Button onClick={askReset} disabled={!state?.canReset}>Reset to default…</Button>
         </Box>
@@ -217,7 +250,20 @@ export default function Editor() {
               }}
               onSelect={select}
             />
-            {!current && <Typography color="text.secondary" sx={{ p: 3 }}>Select a widget on the left</Typography>}
+            {!current && !isNew && <Typography color="text.secondary" sx={{ p: 3 }}>Select a widget on the left</Typography>}
+            {isNew && (
+              <NewWidgetForm
+                pages={pages}
+                draft={drafts[NEW_KEY]}
+                keyNames={state.keyNames}
+                onChange={(part) => {
+                  setStatus("");
+                  setDrafts((all) => ({ ...all, [NEW_KEY]: { ...all[NEW_KEY], ...part } }));
+                }}
+                onSave={create}
+                onDiscard={() => { select(null); setDrafts((all) => without(all, NEW_KEY)); }}
+              />
+            )}
             {current?.kind === "widget" && (
               <WidgetForm
                 key={formKey}
@@ -226,7 +272,7 @@ export default function Editor() {
                 widget={current.widget}
                 keyNames={state.keyNames}
                 onMove={(way) => change((latest) => widgetMoves(latest, selected.id)[way], "Moved.")}
-                onMoveToPanel={(panelId) => moveAway((latest) => widgetToPanel(latest, selected.id, panelId))}
+                onMoveToPlace={(place) => moveAway((latest) => widgetToPlace(latest, selected.id, place))}
               />
             )}
             {current?.kind === "panel" && (
@@ -236,7 +282,10 @@ export default function Editor() {
                 panel={current.panel}
                 onColumns={changeColumns}
                 onMove={(way) => change((latest) => panelMoves(latest, selected.id)[way], "Moved.")}
-                onMoveToPage={(target) => moveAway((latest) => panelToPage(latest, selected.id, target))}
+                onMoveToPage={(target) => moveAway((latest) => (target === "new-page"
+                  ? panelToNewPage(latest, selected.id)
+                  : panelToPage(latest, selected.id, target.slice("page:".length))))}
+                onAdd={() => add(`panel:${selected.id}`)}
               />
             )}
             {current?.kind === "page" && (
@@ -244,6 +293,7 @@ export default function Editor() {
                 key={formKey}
                 {...form}
                 onMove={(way) => change((latest) => pageMoves(latest, selected.id)[way], "Moved.")}
+                onAdd={() => add(`new-panel:${selected.id}`)}
               />
             )}
           </Box>
