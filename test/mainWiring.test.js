@@ -15,8 +15,16 @@ const { configHash } = require("../settings");
 const MAIN = path.resolve(__dirname, "..", process.env.SCDECK_MAIN || "main.js");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "scdeck-main-"));
 const userData = path.join(dir, "userData");
-const logPath = path.join(dir, "Game.log");
-const mapsPath = path.join(dir, "actionmaps.xml");
+// The app only takes paths on a drive (settings.js). On Linux (CI) "C:" is a
+// plain folder name, so there it is one in the temporary folder.
+const isWindows = process.platform === "win32";
+if (!isWindows) {
+  process.chdir(dir);
+  fs.mkdirSync("C:");
+}
+const drive = isWindows ? dir : "C:";
+const logPath = path.join(drive, "Game.log");
+const mapsPath = path.join(drive, "actionmaps.xml");
 fs.mkdirSync(userData);
 fs.writeFileSync(logPath, "");
 fs.copyFileSync(path.join(__dirname, "fixtures", "actionmaps-2026-10.xml"), mapsPath);
