@@ -63,6 +63,9 @@ test/
 ├── gameActions.test.mjs      4 Unit-Tests: Auslöser je Toggle-Zustand
 ├── trigger.render.test.py   UI: Aktion statt Taste, Halten, Ablehnung
 ├── comboPolicy.test.js       8 Unit-Tests: erlaubte Tastenkombinationen
+├── mainWiring.test.js        11 Tests: main.js mit nachgebautem Electron (IPC, Config, Quellen, Beenden)
+├── keyDispatch.test.js       50 Unit-Tests: Warteschlangen, Halten, Watchdog; keyDispatchRelease.test.js: 2 zum
+│                             schnellen Loslassen und Drücken
 ├── keySender.test.js         19 Unit-Tests: Versand, Fehler, releaseAll
 ├── securityFixes.test.js     6 Unit-Tests: Regressionen aus der Sicherheitsprüfung
 ├── hardening.test.js         18 Unit-Tests: Config-Pfade, Patterns, Tailer

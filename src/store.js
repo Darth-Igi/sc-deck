@@ -473,7 +473,7 @@ export const useDeckStore = create((set, get) => ({
   },
 
   // BOOST (v2.23): key down while the finger is on the widget. Only one
-  // held combo at a time (main.js); the main process releases it after 15 s
+  // held combo at a time (main/keyDispatch.js); the main process releases it after 15 s
   // at the latest. heldId lights the widget meanwhile.
   heldId: null,
   holdKeysDown: async (widget) => {

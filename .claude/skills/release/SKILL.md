@@ -11,7 +11,7 @@ description: Neue Version von SC Deck vorbereiten. Nutzen, wenn eine Version ang
    `package-lock.json` zusammen.
 3. **Doku:** eine Zeile oben in die Tabelle von `CHANGELOG.md`, Stand und offene Praxistests in
    `Handover.md`, Hintergründe bei Bedarf in `docs/history.md`.
-4. **Paketliste:** Jedes `require` eines eigenen Moduls in `main.js` und den davon geladenen Dateien
+4. **Paketliste:** Jedes `require` eines eigenen Moduls in `main.js`, `main/` und den davon geladenen Dateien
    muss in `files` von `electron-builder.yml` und in `required` von `scripts/build.mjs` stehen,
    neue Laufzeit-Abhängigkeiten auch im node_modules-Filter. Ein fehlendes Modul fällt erst in
    der gepackten App auf.

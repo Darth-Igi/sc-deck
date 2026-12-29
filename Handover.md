@@ -44,6 +44,9 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-29: neue Aktionsliste (Build 5.0.205.51942) gleicht der alten, Precision Mode wartet auf einen SC-Patch (`docs/backlog.md`).
 - 2026-12-29, Branch `feat/hull-lines`: Panel-Linien der Schiffsansicht werden unter 90 % Rumpf lückenhaft. Geprüft: Unit-Tests
   `shipStatus`, Suite `status`, Bilder von M80, Constellation und Wolf. Ungeprüft: im Spiel.
+- 2026-12-29, Branch `refactor/main-modules`: `main.js` in Module geteilt (docs/adr/0023), 879 → 151 Zeilen. Dabei behoben:
+  BOOST konnte nach schnellem Loslassen und Drücken bis zu 15 s hängen. Geprüft: 736 Unit-Tests, `test/mainWiring.test.js`
+  gegen alte und neue Fassung, Inhalt eines Probepakets. Ungeprüft: echtes Electron mit Tastenversand.
 - Zuletzt grün: volle Prüfung am 2026-12-28 mit 669 Unit-Tests und 12 UI-Suiten; Security-Review ohne Release-Blocker.
   Danach nur DOORS LOCKED entfernt, betroffene Tests wiederholt.
 
@@ -58,8 +61,7 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] `main.js` und `store.js` aufteilen (Schnitt vom Nutzer bestätigt, 2026-12-29): `main/configStore.js`, `main/keyDispatch.js`,
-  `main/sources.js`, `main/windows.js`; `src/store/` je Bereich. Ein Modul pro Commit, Verhalten unverändert.
+- [ ] `store.js` aufteilen (Schnitt vom Nutzer bestätigt, 2026-12-29): `src/store/` je Bereich, ein Store, Verhalten unverändert.
 - [ ] Danach Editor für andere Spieler (`docs/backlog.md`): mit Fragen und Plan beginnen.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 

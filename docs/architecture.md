@@ -41,7 +41,9 @@ Default-Look.
 ### Dateien
 ```
 sc-deck/
-├── main.js                Electron Main-Prozess (siehe „main.js“ unten)
+├── main.js                Electron Main-Prozess: Start und Verdrahtung
+├── main/                  Module des Main-Prozesses (docs/adr/0023):
+│                          windows, configStore, files, keyDispatch, sources
 ├── preload.js             contextBridge: getConfig, sendHotkey, quitApp,
 │                          getDeckState, saveDeckState (v2.12),
 │                          onConfigChanged, onGameEvent, onInputEvent,
@@ -148,7 +150,7 @@ sc-deck/
   das inzwischen am `SendInput`-Rückgabewert und meldet es als Fehler in
   die StatusBar).
 
-## main.js: zentrale Design-Entscheidungen
+## main.js und main/: zentrale Design-Entscheidungen
 
 - **Fenster ist `focusable: false`** (docs/adr/0001): Beenden deshalb über den
   globalen Shortcut **Ctrl+Alt+Q** oder den Quit-Button (Long-Press-gesichert).

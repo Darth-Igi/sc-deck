@@ -117,7 +117,7 @@ github.com/Purzifal/sc_make_proto.
   beim ersten Mal, nicht blockierend) → nach einem Patch passt es
   automatisch. Status: `schema` / `connecting` (kein Spiel) / `waiting`
   (verbunden, keine Frames) / `live` / `schema-failed`.
-- **`main.js`**: `updateTelemetry()` bei Start und Config-Hot-Reload
+- **`main/sources.js`**: `updateTelemetry()` bei Start und Config-Hot-Reload
   (`config.telemetry.enabled`, optional `address` – **nur Loopback**,
   Validierung erzwingt das – und `exe`, Default `Bin64\StarCitizen.exe`
   neben dem Game.log). Eigener IPC-Kanal **`telemetry-event`** (nicht
