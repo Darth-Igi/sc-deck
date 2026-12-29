@@ -10,23 +10,16 @@ const {
 } = require("electron");
 const path = require("path");
 const fs = require("fs");
-const { validateConfig } = require("./configValidation");
+const { createConfigStore } = require("./main/configStore");
+const { readTextFile } = require("./main/files");
 const {
   createGameLogPipeline,
   createGameLogTailer,
   DEFAULT_LOG_PATH,
 } = require("./gamelog");
-const { allowedCombos } = require("./comboPolicy");
-const {
-  applySettings,
-  configHash,
-  planConfigUpdate,
-  validateSettings,
-} = require("./settings");
 const {
   actionProblem,
   createTelemetryClient,
-  passphraseProblem,
   DEFAULT_ADDRESS: DEFAULT_TELEMETRY_ADDRESS,
 } = require("./telemetry");
 const { loadSchemaFromExeAsync, exePathFromGameLog } = require("./telemetrySchema");
@@ -47,7 +40,6 @@ const {
 // dispatch errors into the status bar.
 const {
   createScancodeSender,
-  SCANCODE_KEY_NAMES,
   canSendViaScancodes,
   MAX_HOLD_MS,
 } = require("./scancodeSender");
@@ -64,6 +56,15 @@ if (process.platform === "win32") {
 } else {
   scancodeLoadError = "Key dispatch is Windows-only (dev mode?)";
 }
+
+// config.json, personal settings, deck state (main/configStore.js)
+const configStore = createConfigStore({
+  userDataDir: app.getPath("userData"),
+  bundledConfigPath: path.join(__dirname, "config.json"),
+  isPackaged: app.isPackaged,
+  safeStorage,
+  senderError: scancodeLoadError,
+});
 
 let mainWindow;
 let settingsWindow = null;
@@ -85,147 +86,6 @@ function handleFrom(getWindow, channel, fn) {
 }
 const handleDeck = (channel, fn) => handleFrom(() => mainWindow, channel, fn);
 const handleSettings = (channel, fn) => handleFrom(() => settingsWindow, channel, fn);
-
-// Reads a small text file. The limit keeps a wrong or broken file from
-// stalling the main process, which also sends the keys.
-const MAX_TEXT_BYTES = 5 * 1024 * 1024;
-function readTextFile(file) {
-  const { size } = fs.statSync(file);
-  if (size > MAX_TEXT_BYTES) throw new Error(`File too large (${size} bytes)`);
-  return fs.readFileSync(file, "utf-8");
-}
-
-// write + rename: a crash mid-write must not leave a truncated file
-function writeFileAtomic(file, text) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(`${file}.tmp`, text);
-  fs.renameSync(`${file}.tmp`, file);
-}
-
-// ---- Config path ----
-// Development (npm run dev / npm start without packaging): config.json in
-// the project folder is read DIRECTLY - no copy to userData, so edits take
-// effect immediately.
-// Packaged app (.exe): config lives in userData (the install directory is
-// read-only). The bundled default is copied there on first launch and again
-// after an app update, as long as the user has not edited the copy
-// (settings.js: planConfigUpdate). config.base holds the hash of the last copy.
-const defaultConfigPath = path.join(__dirname, "config.json");
-let configNotice = null;
-
-function getActiveConfigPath() {
-  return app.isPackaged
-    ? path.join(app.getPath("userData"), "config.json")
-    : defaultConfigPath;
-}
-
-function prepareUserConfig() {
-  if (!app.isPackaged) return;
-  const userPath = getActiveConfigPath();
-  const basePath = path.join(path.dirname(userPath), "config.base");
-  const readOrNull = (file) => {
-    try { return readTextFile(file); } catch { return null; }
-  };
-  const bundled = readTextFile(defaultConfigPath);
-  const userText = fs.existsSync(userPath) ? readOrNull(userPath) ?? "" : null;
-  const plan = planConfigUpdate({ userText, bundledText: bundled, baseHash: readOrNull(basePath) });
-  if (plan === "keep-edited") {
-    configNotice = "Your edited config.json was kept - this app version ships a newer default";
-  }
-  if (plan === "keep" || plan === "keep-edited") return;
-  if (plan === "replace-with-backup") {
-    const backup = `${userPath}.backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}`;
-    fs.copyFileSync(userPath, backup);
-    adoptPersonalValues(userText);
-    configNotice = `config.json updated, previous version saved as ${path.basename(backup)}`;
-  }
-  writeFileAtomic(userPath, bundled);
-  writeFileAtomic(basePath, configHash(bundled));
-}
-
-// ---- Personal settings (settings window) ----
-// Game.log path, player name and the telemetry passphrase are no part of
-// config.json: that file is checked in and shipped. The passphrase is
-// encrypted for this Windows user (safeStorage/DPAPI) and never sent to a page.
-const settingsPath = () => path.join(app.getPath("userData"), "settings.json");
-
-function readSettingsFile() {
-  try {
-    const raw = JSON.parse(readTextFile(settingsPath()));
-    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  } catch {
-    return {}; // missing or corrupt -> start without
-  }
-}
-
-function personalSettings() {
-  const { path: gamelogPath, playerName } = applySettings({}, readSettingsFile()).gamelog ?? {};
-  return { gamelogPath, playerName };
-}
-
-// Values that older versions kept in the user's config.json
-function adoptPersonalValues(configText) {
-  if (fs.existsSync(settingsPath())) return;
-  try {
-    const old = JSON.parse(configText).gamelog || {};
-    // each value counts on its own, an invalid one stays in the backup only
-    const { path: gamelogPath, playerName } =
-      applySettings({}, { gamelogPath: old.path, playerName: old.playerName }).gamelog ?? {};
-    if (gamelogPath || playerName) {
-      writeFileAtomic(settingsPath(), JSON.stringify({ gamelogPath, playerName }, null, 2));
-    }
-  } catch (err) {
-    console.error("Could not take over settings from the old config:", err.message);
-  }
-}
-
-// Enter it again if Windows cannot decrypt it (other user, copied file)
-function telemetryPassphrase() {
-  const stored = readSettingsFile().telemetryPassphrase;
-  if (typeof stored !== "string" || !stored) return null;
-  try {
-    return safeStorage.decryptString(Buffer.from(stored, "base64"));
-  } catch {
-    console.error("Stored telemetry passphrase cannot be decrypted - enter it again");
-    return null;
-  }
-}
-
-// Combinations the loaded config defines - nothing else is ever sent
-let combos = allowedCombos(null);
-
-// Loads + validates the config. Never throws - returns a result object
-// the renderer can display instead.
-function loadConfigSafe() {
-  const activePath = getActiveConfigPath();
-  let raw;
-  try {
-    raw = readTextFile(activePath);
-  } catch (err) {
-    return { ok: false, path: activePath, errors: [`File not readable: ${err.message}`] };
-  }
-
-  let config;
-  try {
-    config = JSON.parse(raw);
-  } catch (err) {
-    return { ok: false, path: activePath, errors: [`JSON error: ${err.message}`] };
-  }
-
-  // Key names are validated against the scancode table - platform-
-  // independent, so config editing on a dev machine validates identically.
-  // A failed sender init is a warning: config and UI still work, only
-  // dispatch will error (visible in the status bar per press).
-  const { errors, warnings } = validateConfig(config, SCANCODE_KEY_NAMES);
-  if (scancodeLoadError) warnings.unshift(scancodeLoadError);
-  if (configNotice) warnings.unshift(configNotice);
-
-  if (errors.length > 0) {
-    return { ok: false, path: activePath, errors, warnings };
-  }
-  combos = allowedCombos(config);
-  return { ok: true, path: activePath, config: applySettings(config, personalSettings()), warnings };
-}
 
 // ---- Detect the Xeneon Edge (2560x720, fallback: any secondary display) ----
 function findTargetDisplay() {
@@ -326,12 +186,12 @@ function openSettings() {
 handleDeck("open-settings", () => openSettings());
 
 handleSettings("settings-get", () => {
-  const { gamelogPath = "", playerName = "" } = personalSettings();
+  const { gamelogPath = "", playerName = "" } = configStore.personalSettings();
   return {
     gamelogPath,
     playerName,
     defaultGamelogPath: DEFAULT_LOG_PATH,
-    hasPassphrase: Boolean(readSettingsFile().telemetryPassphrase),
+    hasPassphrase: configStore.hasPassphrase(),
   };
 });
 
@@ -344,30 +204,10 @@ handleSettings("settings-browse", async () => {
   return result.canceled ? null : result.filePaths[0];
 });
 
-// passphrase: undefined = keep the stored one, "" = remove it
 handleSettings("settings-save", (input) => {
-  const result = validateSettings(input);
-  if (!result.ok) return { ok: false, errors: result.errors };
-  const next = { ...result.settings };
-  const passphrase = input.passphrase;
-  if (passphrase === undefined) {
-    const stored = readSettingsFile().telemetryPassphrase;
-    if (stored) next.telemetryPassphrase = stored;
-  } else if (passphrase !== "") {
-    const problem = passphraseProblem(passphrase);
-    if (problem) return { ok: false, errors: [problem] };
-    if (!safeStorage.isEncryptionAvailable()) {
-      return { ok: false, errors: ["Windows encryption is not available - the passphrase was not saved."] };
-    }
-    next.telemetryPassphrase = safeStorage.encryptString(passphrase).toString("base64");
-  }
-  try {
-    writeFileAtomic(settingsPath(), JSON.stringify(next, null, 2));
-  } catch (err) {
-    return { ok: false, errors: [`Could not save: ${err.message}`] };
-  }
-  applyConfigChange();
-  return { ok: true };
+  const result = configStore.saveSettings(input);
+  if (result.ok) applyConfigChange();
+  return result;
 });
 
 handleSettings("settings-close", () => settingsWindow?.close());
@@ -391,12 +231,7 @@ app.on("web-contents-created", (_event, contents) => {
 app.whenReady().then(() => {
   // camera, microphone, notifications ...: the deck needs none of them
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
-  try {
-    prepareUserConfig();
-  } catch (err) {
-    configNotice = `Default config could not be copied: ${err.message}`;
-    console.error(configNotice);
-  }
+  configStore.prepareUserConfig();
   createWindow();
 
   // Without focus/frame the app would otherwise be unquittable.
@@ -409,7 +244,7 @@ app.whenReady().then(() => {
 
   // Config hot reload: pick up changes to the active config.json
   // immediately (fs.watch may fire multiple times per save -> debounce).
-  watchConfig();
+  configStore.watchConfig(applyConfigChange);
   updateInputBindings();
   updateTelemetry();
 
@@ -426,31 +261,6 @@ function applyConfigChange() {
   restartGameLog();
   updateInputBindings();
   updateTelemetry();
-}
-
-let configWatcher = null;
-let watchDebounce = null;
-
-function watchConfig() {
-  const activePath = getActiveConfigPath();
-  // Watch the DIRECTORY, not the file: editors like Notepad++ often save
-  // via rename-replace, which leaves a file watcher attached to a dead
-  // handle - hot reload would silently stop working. Directory watching
-  // survives that; we filter events down to our config file name.
-  const dir = path.dirname(activePath);
-  const base = path.basename(activePath);
-  try {
-    configWatcher = fs.watch(dir, (_eventType, filename) => {
-      // filename may be null on some platforms -> react anyway (debounced)
-      if (filename && filename !== base) return;
-      clearTimeout(watchDebounce);
-      watchDebounce = setTimeout(() => {
-        applyConfigChange();
-      }, 150);
-    });
-  } catch (err) {
-    console.error("Failed to start config watcher:", err);
-  }
 }
 
 // ---- Game.log watcher ----
@@ -473,7 +283,7 @@ function restartGameLog() {
     gamelogTailer = null;
   }
 
-  const result = loadConfigSafe();
+  const result = configStore.loadConfigSafe();
   const gamelog = result.ok ? result.config.gamelog : null;
   if (!gamelog || !gamelog.enabled) return;
 
@@ -538,7 +348,7 @@ function loadInputBindings(file, actions) {
 }
 
 function updateInputBindings() {
-  const result = loadConfigSafe();
+  const result = configStore.loadConfigSafe();
   const input = result.ok ? result.config.input : null;
   const tracking = Boolean(input && input.joystick);
   const gamelogPath = (result.ok && result.config.gamelog?.path) || DEFAULT_LOG_PATH;
@@ -594,7 +404,7 @@ async function loadTelemetrySchema(exePath) {
 }
 
 function updateTelemetry() {
-  const result = loadConfigSafe();
+  const result = configStore.loadConfigSafe();
   const cfg = result.ok ? result.config.telemetry : null;
   const wanted = Boolean(cfg && cfg.enabled);
   const gamelogPath = (result.ok && result.config.gamelog?.path) || DEFAULT_LOG_PATH;
@@ -602,7 +412,7 @@ function updateTelemetry() {
     ? {
         address: cfg.address || DEFAULT_TELEMETRY_ADDRESS,
         exe: cfg.exe || exePathFromGameLog(gamelogPath),
-        passphrase: telemetryPassphrase(),
+        passphrase: configStore.telemetryPassphrase(),
       }
     : null;
   const key = JSON.stringify(settings);
@@ -645,8 +455,7 @@ app.on("will-quit", () => {
   dropKeys();
   if (telemetryClient) telemetryClient.stop();
   globalShortcut.unregisterAll();
-  clearTimeout(watchDebounce); // pending debounce must not fire into teardown
-  if (configWatcher) configWatcher.close();
+  configStore.stopWatching();
   if (gamelogTailer) gamelogTailer.stop();
   if (watchedActionmaps) fs.unwatchFile(watchedActionmaps);
 });
@@ -655,45 +464,12 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
 
-// ---- Persisted deck state (per-ship toggle memory) ----
-// The renderer owns the state and its validation (src/gameEvents.js); the
-// main process only stores the snapshot as JSON in userData - dev and
-// packaged builds alike. The snapshot is bound to a Game.log session, so a
-// stale file is simply ignored by the renderer.
-const DECK_STATE_MAX_BYTES = 1024 * 1024;
-
-function deckStatePath() {
-  return path.join(app.getPath("userData"), "deck-state.json");
-}
-
-handleDeck("get-deck-state", () => {
-  try {
-    return JSON.parse(readTextFile(deckStatePath()));
-  } catch {
-    return null; // missing or corrupt -> start without memory
-  }
-});
-
-handleDeck("save-deck-state", (snapshot) => {
-  if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
-    return { ok: false, error: "Invalid snapshot" };
-  }
-  const json = JSON.stringify(snapshot);
-  if (json.length > DECK_STATE_MAX_BYTES) {
-    return { ok: false, error: "Snapshot too large" };
-  }
-  try {
-    writeFileAtomic(deckStatePath(), json);
-    return { ok: true };
-  } catch (err) {
-    console.error("Failed to save deck state:", err);
-    return { ok: false, error: String(err) };
-  }
-});
-
 // ---- IPC ----
 
-handleDeck("get-config", () => loadConfigSafe());
+handleDeck("get-deck-state", () => configStore.loadDeckState());
+handleDeck("save-deck-state", (snapshot) => configStore.saveDeckState(snapshot));
+
+handleDeck("get-config", () => configStore.loadConfigSafe());
 
 handleDeck("quit-app", () => app.quit());
 
@@ -707,7 +483,7 @@ const MAX_QUEUED_JOBS = 32;
 // Only combinations of the loaded config: a compromised page must not be able
 // to type freely (Win+R ...)
 function assertConfigured(keys) {
-  if (!combos.isAllowed(keys)) throw new Error("Combination is not in config.json");
+  if (!configStore.policy().isAllowed(keys)) throw new Error("Combination is not in config.json");
 }
 
 async function doSendKeys(keys, holdMs) {
@@ -757,7 +533,7 @@ async function runAction(action, keys, epoch, queuedAt) {
   if (epoch !== keyEpoch) throw new Error("Page was reloaded");
   if (Date.now() - queuedAt > MAX_ACTION_WAIT_MS) throw new Error("Game does not answer");
   // checked when it runs: the config may have changed while it waited
-  if (!combos.isTriggerAllowed(action, keys)) throw new Error("Action is not in config.json");
+  if (!configStore.policy().isTriggerAllowed(action, keys)) throw new Error("Action is not in config.json");
   const answer = telemetryClient
     ? await telemetryClient.triggerAction(action)
     : { result: "not-run", detail: "telemetry is off" };

@@ -17,6 +17,7 @@ asarUnpack:
 files:
   # Main process + its plain-node modules
   - main.js
+  - main/*.js
   - preload.js
   - configValidation.js
   - gamelog.js
