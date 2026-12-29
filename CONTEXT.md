@@ -87,6 +87,9 @@ _Avoid_: Editier-Modus
 **Änderung**:
 Einzelner Schritt des Editors an einem Widget, etwa „Beschriftung setzen“. Sie gilt ganz oder gar nicht.
 
+**Spalte**:
+Platz auf einer Seite, in dem ein Panel oder mehrere gestapelte Panels untereinander stehen (docs/adr/0026).
+
 ## Optik
 
 **Ship-Theme**:

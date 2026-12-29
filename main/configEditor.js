@@ -11,7 +11,7 @@ const { SCANCODE_KEY_NAMES } = require("../scancodeSender");
 const { configHash } = require("../settings");
 const { readTextFile, writeFileAtomic } = require("./files");
 
-const MAX_UNDO = 20;
+const MAX_UNDO = 50; // every click on "Move up" is a step
 
 const failed = (...errors) => ({ ok: false, errors });
 const conflict = () => ({

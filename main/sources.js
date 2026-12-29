@@ -24,8 +24,19 @@ function createSources({ loadConfig, getPassphrase, send }) {
   // knows which ship the player is already sitting in - at that point the UI
   // is still at its initial state, so the replayed events are harmless.
   let gamelogTailer = null;
+  let gamelogKey = null;
 
   const sendGameEvent = (payload) => send("game-event", payload);
+
+  const gamelogConfig = () => {
+    const result = loadConfig();
+    return (result.ok && result.config.gamelog) || null;
+  };
+
+  /** Most config changes do not touch this section, the editor saves often. */
+  function updateGameLog() {
+    if (JSON.stringify(gamelogConfig()) !== gamelogKey) restartGameLog();
+  }
 
   function restartGameLog() {
     if (gamelogTailer) {
@@ -33,8 +44,8 @@ function createSources({ loadConfig, getPassphrase, send }) {
       gamelogTailer = null;
     }
 
-    const result = loadConfig();
-    const gamelog = result.ok ? result.config.gamelog : null;
+    const gamelog = gamelogConfig();
+    gamelogKey = JSON.stringify(gamelog);
     if (!gamelog || !gamelog.enabled) return;
 
     const logPath = gamelog.path || DEFAULT_LOG_PATH;
@@ -191,7 +202,7 @@ function createSources({ loadConfig, getPassphrase, send }) {
 
   /** Config or settings changed: every source follows. */
   function update() {
-    restartGameLog();
+    updateGameLog();
     updateInputBindings();
     updateTelemetry();
   }

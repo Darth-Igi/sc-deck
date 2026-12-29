@@ -416,10 +416,10 @@ test("undo: an edit after an undo can be undone", (t) => {
   assert.strictEqual(read(), DEFAULT);
 });
 
-test("undo: only the last 20 steps are kept", (t) => {
+test("undo: only the last 50 steps are kept", (t) => {
   const { store, edit, undo, read, writesNothing } = setup(t);
-  for (let i = 1; i <= 22; i++) edit(`L${i}`);
-  for (let i = 21; i >= 2; i--) {
+  for (let i = 1; i <= 52; i++) edit(`L${i}`);
+  for (let i = 51; i >= 2; i--) {
     assert.strictEqual(undo().ok, true, `back to L${i}`);
     assert.strictEqual(read(), withLabel(`L${i}`));
   }
