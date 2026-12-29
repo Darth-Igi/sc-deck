@@ -49,13 +49,16 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   gegen alte und neue Fassung, Inhalt eines Probepakets. Ungeprüft: echtes Electron mit Tastenversand.
 - 2026-12-29, Branch `refactor/store-slices` (enthält auch die drei Branches davor): `store.js` in Teile zerlegt (docs/adr/0024).
   Geprüft: 66 Store-Einträge gegen die alte Fassung verglichen, 736 Unit-Tests, alle 12 UI-Suiten.
-- Zuletzt grün: volle Prüfung am 2026-12-28 mit 669 Unit-Tests und 12 UI-Suiten; Security-Review ohne Release-Blocker.
-  Danach nur DOORS LOCKED entfernt, betroffene Tests wiederholt.
+- Zuletzt grün: 736 Unit-Tests und 12 UI-Suiten am 2026-12-29. Letztes Security-Review am 2026-12-28, vor dem nächsten Release
+  wieder nötig (Main-Module und Abhängigkeiten geändert).
 
 ## 1. ToDos des Nutzers
 
 - [ ] `refactor/store-slices` mit `npm run dev` im Spiel testen: Tasten, BOOST halten, Spielaktion (VTOL), Einstellungsfenster öffnen und
-  speichern, Deck beenden und neu starten. Dann Pull Request und Merge.
+  speichern, Deck beenden und neu starten. Dann pushen, Pull Request und Merge.
+  Der Branch enthält auch die Doku aus dem offenen Pull Request #5, der muss nicht einzeln gemergt werden.
+- [ ] Für den Editor überlegen: Was sollen andere Spieler ändern können? Nur Tasten und Beschriftungen, oder auch Buttons, Panels und
+  Seiten anlegen und verschieben?
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -65,7 +68,9 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] Editor für andere Spieler (`docs/backlog.md`): mit Fragen und Plan beginnen.
+- [ ] **Einstieg:** nach dem Spieltest von `refactor/store-slices` und dem Merge fragen.
+- [ ] Editor für andere Spieler (`docs/backlog.md`): erst Fragen und Plan (`Plan`-Agent), dann ADR. Gespeichert wird über
+  `main/configStore.js`.
 - [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht
