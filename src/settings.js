@@ -1,5 +1,5 @@
 // Settings window: plain DOM, no React. Runs in its own focusable window
-// (main.js: openSettings) with its own bridge (settingsPreload.js).
+// (main/windows.js: openSettings) with its own bridge (settingsPreload.js).
 const $ = (id) => document.getElementById(id);
 const api = window.scSettings;
 let removePassphrase = false;
@@ -34,6 +34,8 @@ $("clear").addEventListener("click", () => {
   removePassphrase = true;
   show("The passphrase is removed when you save.", "ok");
 });
+
+$("edit").addEventListener("click", () => api.openEditor());
 
 $("close").addEventListener("click", () => api.close());
 

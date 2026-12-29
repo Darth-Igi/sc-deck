@@ -7,8 +7,16 @@
 - Exoten-Keys ohne Scancode-Mapping (Pause, Fn, …) sind nicht mehr
   sendbar – für SC-Binds irrelevant; bei Bedarf Scancode in `SCANCODES`
   nachtragen (+ Test).
-- Kein Power-Dreieck/Slider-Widget (weiterhin "Could have").
-- Kein visueller Editor – Config per Hand, Hot-Reload macht das komfortabel.
+- Kein Power-Dreieck: Das Spiel liefert keine Pip-Verteilung (`docs/backlog.md`).
+- Nur per Hand in der `config.json`: `gap`, `spread`, `rows`, `columnWidth`, `annunciators`, `autoPage`, `effects` und
+  Telemetrie-Pfade außerhalb der Liste im Editor. Er behält sie. Ganze Stapel verschiebt man Panel für Panel.
+- Ein gehaltener BOOST wird losgelassen, sobald sein Panel im Editor umgebaut wird oder das Deck blättert.
+- Der Editor prüft nicht, ob alle Widgets auf die 720 px Höhe passen. Das zeigt nur das Deck.
+- Ein Tipp auf dem Deck, während der Editor den Fokus hat, sendet die Tasten in dessen Felder.
+- Eine Config mit Tausenden Widgets macht den Editor träge: Er berechnet für jedes die Folgen des Löschens (`editorView`).
+- Von Hand kompakt gesetzte Listen in der `config.json` werden beim Speichern im Editor umbrochen.
+- Die Aktionsliste des Editors stammt aus einem festen Build (`src/editor/gameActionList.js`), andere Namen lassen
+  sich eintippen.
 - Per-Schiff-Zustände überleben App-Neustarts nur **innerhalb derselben
   Spielsession** (docs/gamelog.md); Ctrl+Alt+Q kann die letzten ≤ 400 ms
   Änderungen verlieren (Quit-Button nicht).

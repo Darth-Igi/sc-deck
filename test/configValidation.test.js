@@ -95,7 +95,7 @@ test('non-boolean "initial" produces a warning', () => {
 
 test("prototype members are not valid key names", () => {
   // `in` would accept "toString" via the prototype chain - hasOwnProperty
-  // must reject it (same guard exists in main.js doSendKeys)
+  // must reject it (same guard exists in main/keyDispatch.js doSendKeys)
   const { errors } = validateConfig(wrap([widget({ keys: ["toString"] })]), Key);
   assert.ok(errors.some((e) => e.includes("toString")));
 });

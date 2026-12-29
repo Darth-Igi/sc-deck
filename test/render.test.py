@@ -127,7 +127,7 @@ with sync_playwright() as p:
     assert max(cx) - min(cx) < 2 and boxes[0]["y"] < boxes[1]["y"] < boxes[2]["y"], f"power column layout broken: {boxes}"
     print("✓ power page ok (column layout, tap = +1, hold = long key hold)")
 
-    # Settings (own window in main.js): long press, it takes the game's focus
+    # Settings (own window, main/windows.js): long press, it takes the game's focus
     settings_btn = page.locator('[aria-label="Settings"]')
     settings_btn.dispatch_event("pointerdown")
     page.wait_for_timeout(200)

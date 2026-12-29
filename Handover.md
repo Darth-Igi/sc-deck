@@ -24,8 +24,6 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
   (docs/adr/0014), Telemetrie 5.0 mit Passphrase (docs/adr/0013), Spielaktionen statt Tasten (docs/adr/0016),
   neue Widgets und automatischer Seitenwechsel (docs/adr/0017). Die alte `config.json` liegt lokal als
   `config.json.backup-2026-12-20` (nie committen).
-- 2026-12-25: HAIL LS, ITCOM und PTT aus Config und Vorlage entfernt, REQUEST CARGO LANDING ergänzt. Geprüft: Config-Tests,
-  die zwei UI-Suiten mit dieser Vorlage und das Layout im Bild.
 - 2026-12-27/28, Buttons im Spiel getestet (Details und Mitschnitte: `docs/telemetry.md`):
   - bestätigt: REQUEST LANDING, REQUEST CARGO LANDING, SPD LIMIT, SCM/NAV, ESP (Taste `Ctrl+E`), GIMBAL LOCK, WIND COMP,
     Schildanzeige bei Treffern, kein grundloser Warnbalken
@@ -39,15 +37,21 @@ Am Ende jeder Sitzung aktualisieren, Erledigtes entfernen.
 - 2026-12-29, Pull Request #3 gemergt: Vite 8, React-Plugin 6, `concurrently` 10, `cross-env` 10, `wait-on` 9, electron-builder
   26.18; Config heißt jetzt `vite.config.mjs`. Geprüft: 669 Unit-Tests, 12 UI-Suiten, Dev-Server, Probepaket (nur Inhalt), Bilder
   gleich, `npm run dev` (Nutzer). Ungeprüft: die gepackte App.
-- 2026-12-29, Branch `chore/remove-keyboard-input`: ungenutzter Tastatur-Zweig entfernt, das Deck wertet nur Joystick-Buttons aus.
-  Geprüft: 665 Unit-Tests, Suiten `render`, `cycle`, `telemetry`. Ungeprüft: echter Stick im Spiel, die übrigen 9 UI-Suiten.
-- Zuletzt grün: volle Prüfung am 2026-12-28 mit 669 Unit-Tests und 12 UI-Suiten; Security-Review ohne Release-Blocker.
-  Danach nur DOORS LOCKED entfernt, betroffene Tests wiederholt.
+- 2026-12-29, Pull Request #4 gemergt: ungenutzter Tastatur-Zweig entfernt, das Deck wertet nur Joystick-Buttons aus.
+  Geprüft: 665 Unit-Tests, alle UI-Suiten (CI), POWER, WPN und Flight Ready am Stick (Nutzer).
+- 2026-12-29, **v2.25.0 vorbereitet** auf `feat/deck-editor-layout` (lokal). Der Branch enthält auch `refactor/store-slices`,
+  `feat/deck-editor` und die Doku aus Pull Request #5. Inhalt: `main.js` und `store.js` in Module geteilt (docs/adr/0023,
+  0024), Editor fürs Deck (docs/adr/0025, 0026), Toggles mit `requires` gesperrt, solange der Master aus ist. Alles vom Nutzer
+  mit `npm run dev` bestätigt, außer den Panel-Linien bei Rumpfschaden im Spiel.
+- Geprüft für v2.25.0: 1133 Unit-Tests und 18 UI-Suiten, Pixelvergleich (nur die gesperrten Toggles anders), Security-Review
+  ohne hohe oder mittlere Funde; die drei niedrigen sind behoben bzw. in `docs/known-limitations.md`. Danach nur noch
+  `main/configEditor.js` und `configValidation.js` geändert, Unit-Tests erneut grün. **Ungeprüft: die gepackte App.**
 
 ## 1. ToDos des Nutzers
 
-- [ ] `npm run telemetry:actions` bei laufendem Spiel: Gibt es jetzt eine Aktion für Precision Mode?
-- [ ] Branch `chore/remove-keyboard-input`: am Stick POWER, WPN und Flight Ready drücken, das Deck muss mitgehen. Dann Pull Request und Merge.
+- [ ] `npm run dist`, App aus `release/` starten: Start, Tasten, Editor speichern, Neustart, „Reset to default…“.
+- [ ] `feat/deck-editor-layout` pushen, einen Pull Request nach `main` anlegen und mergen. Pull Request #5 danach schließen.
+- [ ] Panel-Linien der Schiffsansicht unter 90 % Rumpf im Spiel ansehen.
 - [ ] Backup-Ordner `sc-deck-github` (außerhalb des Repos, enthält die alte History) löschen, wenn alles läuft. Nie hochladen.
 - Mining und Salvage bleiben im Spiel ungeprüft (kein passendes Schiff).
 
@@ -57,8 +61,8 @@ Später:
 
 ## 2. Nächste Aufgaben für den Agenten
 
-- [ ] **Einstieg:** Nutzer nach den Ergebnissen aus Abschnitt 1 fragen, dann:
-  - Precision Mode: nur bauen, wenn die neue Aktionsliste in `recordings/` eine Aktion enthält (`docs/telemetry.md`).
+- [ ] **Einstieg:** nach dem Test der gepackten App und dem Merge von v2.25.0 fragen, danach `docs/backlog.md`.
+- [ ] Sobald der Constellation-Mitschnitt da ist: Reihenfolge der Schildseiten auswerten (`log-analyst`), Anzeige und Doku anpassen.
 
 ## Wo was steht
 

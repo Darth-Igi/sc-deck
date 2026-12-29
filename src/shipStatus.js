@@ -29,6 +29,18 @@ export function hullOf(values) {
   return { ratio, level: ratio < HULL_CRITICAL ? "critical" : ratio < HULL_WARN ? "damaged" : "ok" };
 }
 
+// panel lines of the silhouette: solid from here up, below it with gaps
+export const HULL_DASH_FROM = 0.9;
+export const HULL_DASH_PERIOD = 6; // dash + gap in px
+export const HULL_DASH_MIN = 0.2;  // smallest share of the dash
+
+/** stroke-dasharray of the panel lines: the dash is the hull's share of the period. null = solid. */
+export function hullDash(ratio) {
+  if (!isNumber(ratio) || ratio >= HULL_DASH_FROM) return null;
+  const tenths = Math.round(HULL_DASH_PERIOD * 10 * Math.max(ratio, HULL_DASH_MIN));
+  return `${tenths / 10} ${(HULL_DASH_PERIOD * 10 - tenths) / 10}`;
+}
+
 export const SHIELD_LOW = 0.4;
 export const SHIELD_CRITICAL = 0.2;
 

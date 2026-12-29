@@ -19,8 +19,14 @@ Stack: Electron, React 18, Vite, Zustand, MUI, koffi (SendInput), gRPC-Telemetri
 
 Main (Repo-Root, CommonJS):
 
-- `main.js`: Fenster, Monitorwahl, Config laden, IPC, Verdrahtung aller Quellen
-- `preload.js`: Bridge `window.scDeck`; `settingsPreload.js`: Bridge des Einstellungsfensters (`src/settings.html`)
+- `main.js`: Start, IPC-Kanäle, Verdrahtung der Module in `main/` (docs/adr/0023)
+- `main/windows.js`: Fenster, Monitorwahl, IPC-Sperre; einziges Modul in `main/` mit Electron
+- `main/configStore.js`: Config laden und aktualisieren, persönliche Einstellungen, Deck-State; `main/files.js`: Dateihelfer
+- `main/keyDispatch.js`: Warteschlangen für Tasten und Spielaktionen, gehaltene Tasten, Notfall-Loslassen
+- `main/sources.js`: Game.log, Belegungen und Telemetrie starten und weiterreichen
+- `main/configEditor.js`: Config für den Editor schreiben: Revision, Backup, Undo, Zurücksetzen
+- `preload.js`: Bridge `window.scDeck`; `settingsPreload.js`: Bridge des Einstellungsfensters (`src/settings.html`); `editorPreload.js`: Bridge des Editors (`src/editor.html`)
+- `configEdit.js` (pur): Änderungen des Editors, Felder je Widget-Typ, Folgen beim Löschen (docs/adr/0025); `configLayout.js` (pur): Aufbau ändern, IDs (docs/adr/0026); `configOptions.js` (pur): weitere Felder
 - `configValidation.js` (pur): prüft `config.json`
 - `scancodeSender.js` (pur bis auf koffi): `SCANCODES`, Event-Sequenz, SendInput
 - `gamelog.js` (pur): Parser, Tailer, Pipeline
@@ -33,7 +39,8 @@ Main (Repo-Root, CommonJS):
 Renderer (`src/`, ES-Module):
 
 - `main.jsx`: React-Entry; `page/App.jsx`: Bridge-Abos, Laden/Fehler/Normal
-- `store.js`: Zustand-Store, Event-Queue, Snapshot-Speichern
+- `store.js`: der eine Zustand-Store aus den Teilen in `store/` (docs/adr/0024): `config` (auch Start und Event-Queue), `gamelog`,
+  `telemetry`, `input`, `widgets`; `persistence` speichert den Snapshot, `notice` steuert den Warnbalken
 - `gameEvents.js` (pur): Game.log-Event → Toggles, Cursor, Snapshot
 - `inputActions.js` (pur): Eingabe → Aktion → Toggles (`effects`)
 - `telemetryBinding.js` (pur): Telemetrie-Werte → Toggles
@@ -46,6 +53,8 @@ Renderer (`src/`, ES-Module):
 - `joystick.js`: Gamepad-Polling, Button-Diff (pur)
 - `useLongPress.js`: Hooks `useLongPress`, `useTapOrHold`
 - `component/`: `Panel.jsx` verteilt auf `ButtonWidget`, `ToggleWidget`, `CycleWidget`, `BoostWidget`, `GaugeWidget`, `ShieldWidget`, `QuantumWidget`, `SegmentToggle`; dazu `PageNav`, `AnnunciatorBar`, `TelemetryNotice`, `StatusBar`
+- `deckPages.js` (pur): Spalten einer Seite, Seite nach dem Neuladen
+- `editor/`: Editorfenster, `Editor.jsx` als Einstieg; `draft.js`, `structure.js`, `newWidget.js`, `options.js`, `drag.js`, `telemetryList.js`, `consequences.js`, `keyCapture.js`, `gameActionList.js` (pur)
 - `themes/`: `default.js` (alle Slots), `registry.js` (Präfix → Theme), `resolve.js` und `shape.js` (pur), `logos.js`, `ShipThemeProvider.jsx`, `manufacturers/`, `ships/`
 
 ## Harte Regeln
@@ -54,7 +63,7 @@ Renderer (`src/`, ES-Module):
 - **Events:** Jedes Game.log-Event trägt `{ session, line }`, der Parser erzeugt höchstens ein Event pro Zeile; sonst verschluckt der Cursor Events. Andere Quellen senden ohne `session` (gilt immer) oder mit eindeutiger Position.
 - **Telemetrie-Kanal:** Telemetrie läuft nur über `telemetry-event`; im Kanal `game-event` würde sie den Cursor zurücksetzen.
 - **Event-Schema:** Änderungen betreffen immer beide Seiten und Testebenen: `gamelog.js`/`gamelog.test.js` und `gameEvents.js`/`gameEvents.test.mjs`/`gamelog.render.test.py`.
-- **Verzahnung:** Key-Namen, Event-Typen, Config-Schema und IPC-Kanäle verbinden `main.js`, `scancodeSender.js`, `gamelog.js`, `configValidation.js`, `store.js` und `gameEvents.js`. Bei Änderungen alle mitprüfen.
+- **Verzahnung:** Key-Namen, Event-Typen, Config-Schema und IPC-Kanäle verbinden `main.js` mit `main/`, `scancodeSender.js`, `gamelog.js`, `configValidation.js`, `store.js` und `gameEvents.js`. Bei Änderungen alle mitprüfen.
 - **Styling:** Farben und Formen sind Slots in `src/themes/default.js`, gelesen per `useShipTheme()` und `themeColor()`. Neue Slots bekommen als Default den bisherigen Wert; Farbslots kommen in `COLOR_SLOTS`/`NULLABLE_SLOTS` in `test/themes.test.mjs`. Pixelgleichheit mit `python test/screenshots.py <dir> [Klasse]` prüfen.
 - **MUI:** In `sx` bedeuten Zahlen ≤ 1 bei width/height Prozent. Pixel immer als String angeben (`"1px"`).
 - **Packaging:** Neue Main-Module und ihre node_modules gehören in `electron-builder.yml` und in `required` in `scripts/build.mjs`.
@@ -95,7 +104,7 @@ Jede Information steht an genau einer Stelle, andere Dateien verweisen darauf.
 
 - `Handover.md`: aktueller Stand und nächste Aufgaben, zu Beginn jeder Sitzung
 - `CONTEXT.md`: Glossar; die Begriffe dort in Code, Doku und Gesprächen verwenden
-- `docs/architecture.md`: `main.js`, Config-Laden, Fenster, Packaging, Anti-Cheat
+- `docs/architecture.md`: `main.js` und `main/`, Config-Laden, Fenster, Packaging, Anti-Cheat
 - `docs/key-sending.md`: Tastenversand; `docs/inputs.md`: Joystick, Aktionen
 - `docs/gamelog.md`: Parser, Schiffserkennung, Persistenz; `docs/telemetry.md`: gRPC, Bindungen, Anzeige-Widgets
 - `docs/power-management.md`: Power-Seite; `docs/ship-themes.md`: Themes, Slots, Logos

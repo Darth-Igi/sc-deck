@@ -20,6 +20,12 @@ contextBridge.exposeInMainWorld("scDeck", {
     ipcRenderer.on("config-changed", listener);
     return () => ipcRenderer.removeListener("config-changed", listener);
   },
+  // The editor window selected something on this page (page id)
+  onShowPage: (callback) => {
+    const listener = (_event, id) => callback(id);
+    ipcRenderer.on("show-page", listener);
+    return () => ipcRenderer.removeListener("show-page", listener);
+  },
   // SC bindings (actionmaps.xml) for matching joystick buttons to actions
   onInputEvent: (callback) => {
     const listener = (_event, payload) => callback(payload);

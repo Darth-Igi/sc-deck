@@ -8,23 +8,13 @@ import StatusBar from "./../component/StatusBar";
 import AnnunciatorBar from "./../component/AnnunciatorBar";
 import TelemetryNotice from "./../component/TelemetryNotice";
 import { startJoystickPolling } from "../joystick";
+import { pageColumns } from "../deckPages";
 
 // Columns a panel occupies: column-flow panels ("rows") get one column per
 // `rows` widgets, grid panels their "columns" (default 3); "weight"
 // overrides it (v2.23)
 const panelColumns = (p) =>
   p.weight ?? Math.max(p.rows ? Math.ceil(p.widgets.length / p.rows) : p.columns || 3, 1);
-
-// Page columns (v2.23): a panel with "stack": true goes below the previous
-// one; a column is as wide as its widest panel
-export function pageColumns(panels) {
-  const cols = [];
-  for (const p of panels) {
-    if (p.stack && cols.length) cols[cols.length - 1].push(p);
-    else cols.push([p]);
-  }
-  return cols;
-}
 
 export default function App() {
   const pages = useDeckStore((s) => s.pages);
@@ -56,6 +46,9 @@ export default function App() {
       return window.scDeck.onConfigChanged(() => loadConfig());
     }
   }, [loadConfig]);
+
+  const showPage = useDeckStore((s) => s.showPage);
+  useEffect(() => window.scDeck.onShowPage?.((id) => showPage(id)), [showPage]);
 
   useEffect(() => {
     // Game.log events (vehicle change, destruction, death, restart) -> may

@@ -12,6 +12,8 @@
 - **Rumpf:** Die Silhouette füllt sich vom Heck aus mit `health`. Drei Stufen mit den Schwellen der
   HULL-Gauge (unter 50 % beschädigt, unter 25 % kritisch) färben Füllung und Kontur; kritisch pulsiert die
   Kontur langsam. Nach einem Rumpftreffer bleibt der verlorene Anteil etwa 1 s hell stehen und läuft dann ab.
+- **Panel-Linien:** unter 90 % Rumpf bekommen sie Lücken, der Anteil der Striche folgt dem Rumpfwert, mindestens 20 %
+  (`hullDash`). Die Kontur bleibt durchgezogen, damit das Schiff erkennbar bleibt.
 - **Kein Zustand „zerstört“.** Keine Färbung einzelner Teile: Die Telemetrie kennt nur einen Gesamtwert.
 
 Grund: Die Warnlampe `annunciators.shld` meldet NOMINAL schon bei 26 %, taugt also nicht für „voll“. Der

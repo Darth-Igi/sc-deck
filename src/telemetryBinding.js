@@ -111,10 +111,13 @@ export function displayedValue(state, id) {
   return Object.hasOwn(toggleStates, id) && Boolean(toggleStates[id]);
 }
 
+/** True while the "requires" master is shown OFF: the toggle is disabled then. */
+export const isMasterOff = (state, widget) => Boolean(widget.requires) && !displayedValue(state, widget.requires);
+
 /** Like isToggleOn, on the displayed values (master "requires" included). */
 export function isDisplayedOn(state, widget) {
   return Boolean(
-    displayedValue(state, widget.id) && (!widget.requires || displayedValue(state, widget.requires))
+    displayedValue(state, widget.id) && !isMasterOff(state, widget)
   );
 }
 

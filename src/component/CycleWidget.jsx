@@ -47,6 +47,7 @@ export default function CycleWidget({ widget }) {
         justifyContent: "center",
         gap: 0.5,
         minHeight: 56,
+        mt: widget.spaceBefore ? 6 : 0,
         ...shapeSx({
           corner: b.corner,
           radius: b.radius,

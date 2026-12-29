@@ -75,7 +75,7 @@ github.com/Purzifal/sc_make_proto.
   `seat_name` ist ein Item (`RSI_Constellation_GS_Pilot_SCItem_…`). Aufstehen: `ACTOR_LEAVE_SEAT` sofort,
   Fahrzeugblock ~0,5 s später weg, `locomotion` meldet erst ~6 s später ON_FOOT.
 - **Sitz bestimmt das Schiff** (docs/adr/0021, `nextSeatState`/`seatShipOf` in `src/telemetryShip.js`,
-  `seatUpdate` in `src/store.js`): Phasen `unknown`, `none`, `boarding`, `seated`, `leaving`. Theme im Sitz
+  `seatUpdate` in `src/store/telemetry.js`): Phasen `unknown`, `none`, `boarding`, `seated`, `leaving`. Theme im Sitz
   aus der Klasse, beim Hinsetzen schon aus dem Sitznamen, ab `ACTOR_LEAVE_SEAT` Default und Sperre.
   Hinsetzen tauscht die Toggles auf das Schiff (Schlüssel über den Anzeigenamen zum Game.log-Schiff, sonst
   `seat:<class_name>`), Aufstehen merkt sie und zeigt `initial`. Game.log-Ein-/Ausstiege benennen dann nur
@@ -117,7 +117,7 @@ github.com/Purzifal/sc_make_proto.
   beim ersten Mal, nicht blockierend) → nach einem Patch passt es
   automatisch. Status: `schema` / `connecting` (kein Spiel) / `waiting`
   (verbunden, keine Frames) / `live` / `schema-failed`.
-- **`main.js`**: `updateTelemetry()` bei Start und Config-Hot-Reload
+- **`main/sources.js`**: `updateTelemetry()` bei Start und Config-Hot-Reload
   (`config.telemetry.enabled`, optional `address` – **nur Loopback**,
   Validierung erzwingt das – und `exe`, Default `Bin64\StarCitizen.exe`
   neben dem Game.log). Eigener IPC-Kanal **`telemetry-event`** (nicht
@@ -321,7 +321,7 @@ Abheben, Manövrieren und Landen, im letzten Mitschnitt zweimal genau beim Sinke
 
 Weitere IFCS-Funktionen (2026-12-28): WIND COMP ist gebaut, STABILITY wieder entfernt, Precision Mode ist zurückgestellt.
 
-| Funktion | Aktion (Liste 5.0.205.33738) | Feld (`flight.settings.…`) |
+| Funktion | Aktion (Listen 5.0.205.33738 und .51942, gleicher Inhalt) | Feld (`flight.settings.…`) |
 | --- | --- | --- |
 | Wind Compensation | `v_ifcs_wind_compensation_on`/`_off`/`_toggle` | `ifcs_wind_compensation.enabled` |
 | Stability | `v_ifcs_stability_on`/`_off`/`_toggle` | `ifcs_stability.enabled` |
@@ -364,7 +364,7 @@ In allen 5.0-Mitschnitten sind beide im Sitz gesetzt und flackern nicht. Fehlt d
     (`shieldTierOf`); eine solche Seite behält ihre ganze Spanne als dünne Linie. Generatoren aus → Kreis
     gestrichelt, „OFF“. Schild- und Rumpfwert stehen unten links und rechts.
   - Rumpf: Die Silhouette füllt sich vom Heck aus mit `health`; unter 50 % `warn`, unter 25 % `danger`
-    mit pulsierender Kontur. Kein Zustand „zerstört“, keine Färbung einzelner Teile.
+    mit pulsierender Kontur. Unter 90 % werden die Panel-Linien lückenhaft (`hullDash`). Kein Zustand „zerstört“, keine Färbung einzelner Teile.
   - Treffer erkennt der Store (`trackHits`, Schwellen in docs/adr/0019): Seite bzw. Silhouette blitzen
     600 ms, der verlorene Rumpfanteil bleibt 1 s hell stehen und läuft dann in 0,5 s ab. Ein Timer plant das
     jeweils nächste Ende. Zurückgesetzt bei `full: true` und bei Status off, connecting, schema-failed.

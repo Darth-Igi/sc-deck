@@ -71,6 +71,18 @@ passphrase - are not part of `config.json`. Hold **⚙** on the deck to open the
 settings window. They are stored in `%APPDATA%/sc-deck/settings.json`, the
 passphrase encrypted for your Windows user.
 
+**Editor**: hold **⚙**, then **Edit deck…**. Change the label, color, keys or
+game action of a widget, or delete it - no JSON needed, the deck follows as
+soon as you save. The editor keeps a backup next to `config.json`, can undo
+your changes and reset the deck to the default of the app version (packaged app
+only). Select a panel or page by its title to rename, move or delete it; the
+deck pages along. Or drag widgets, panels and pages in the list with the mouse
+(not while searching). "Add widget" and "Add page" create new ones, a panel or page
+starts with its first widget. "More options" holds the further widget fields below.
+"Only on together with" (`requires`) exists for toggles only.
+Only `gap`, `spread`, `rows` and the sections `annunciators`, `autoPage` and
+`effects` still need the file itself.
+
 **Config hot reload**: the active config file is watched. Just save - the
 UI reloads immediately, keeping the current page and all toggle states. If
 the file is broken, the error screen appears; it disappears again
@@ -188,8 +200,8 @@ More widget options:
   Bindings come from SC's `actionmaps.xml`.
 
 - `requires` (toggle): id of a master toggle, e.g. `"pwr-all"` on WPN. The
-  toggle keeps its own state but shows OFF while the master is off, and its
-  action does nothing then - like SC, which remembers the subsystems across
+  toggle keeps its own state but shows OFF while the master is off, and it is
+  disabled then: dimmed, a tap sends nothing - like SC, which remembers the subsystems across
   master power off/on.
 
 `telemetry` section: `{ "enabled": true }` reads the live ship state from the

@@ -17,13 +17,18 @@ asarUnpack:
 files:
   # Main process + its plain-node modules
   - main.js
+  - main/*.js
   - preload.js
+  - configEdit.js
+  - configLayout.js
+  - configOptions.js
   - configValidation.js
   - gamelog.js
   - scancodeSender.js
   - comboPolicy.js
   - settings.js
   - settingsPreload.js
+  - editorPreload.js
   - actionmaps.js
   - telemetry.js
   - telemetrySchema.js

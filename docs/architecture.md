@@ -41,7 +41,10 @@ Default-Look.
 ### Dateien
 ```
 sc-deck/
-├── main.js                Electron Main-Prozess (siehe „main.js“ unten)
+├── main.js                Electron Main-Prozess: Start und Verdrahtung
+├── main/                  Module des Main-Prozesses (docs/adr/0023):
+│                          windows, configStore, configEditor, files,
+│                          keyDispatch, sources
 ├── preload.js             contextBridge: getConfig, sendHotkey, quitApp,
 │                          getDeckState, saveDeckState (v2.12),
 │                          onConfigChanged, onGameEvent, onInputEvent,
@@ -63,6 +66,10 @@ sc-deck/
 ├── settings.js            Persönliche Einstellungen: prüfen, über die Config
 │                          legen; Update der deployten Config (docs/adr/0014)
 ├── settingsPreload.js     Bridge des Einstellungsfensters
+├── configEdit.js          Änderungen des Editors an der Config (docs/adr/0025)
+├── configOptions.js       davon die weiteren Felder eines Widgets: Halten, Live-Werte, Breite ...
+├── configLayout.js        davon der Aufbau: verschieben, löschen, IDs (docs/adr/0026)
+├── editorPreload.js       Bridge des Editorfensters
 ├── actionmaps.js          NEU v2.16: actionmaps.xml parsen, Joystick-Buttons
 │                          je Aktion (Electron-frei, getestet; docs/inputs.md)
 ├── gamelog.js             Game.log-Parser + Polling-Tailer + Pipeline
@@ -79,13 +86,14 @@ sc-deck/
 │                          (Namensschema <Klasse>_NN.jpg, vom Nutzer)
 ├── src/
 │   ├── main.jsx           React-Entry, ShipThemeProvider
-│   ├── store.js           Zustand-Store: pages, currentPageIndex,
-│   │                      toggleStates, currentVehicleId/-Class/-Name,
-│   │                      vehicleMemory, gameStatus, gamelogState,
-│   │                      gamelogCursor + init/Event-Queue/Snapshot-
-│   │                      Speichern (v2.12), themePreview (Dev),
-│   │                      handleGameEvent, triggerButton/-Toggle,
-│   │                      resetToggles, correctToggle
+│   ├── deckPages.js       pure: Spalten einer Seite, Seite nach dem Neuladen
+│   ├── editor/            Editorfenster (editor.html): Editor, WidgetList,
+│   │                      Widget-/NewWidget-/Panel-/PageForm, FormParts, OptionFields, KeysField,
+│   │                      ActionField, ConfirmDialog; pure: draft, structure, drag, newWidget, options, telemetryList,
+│   │                      consequences, keyCapture, gameActionList
+│   ├── store.js           der eine Zustand-Store, setzt store/ zusammen
+│   ├── store/             Teile des Stores (docs/adr/0024): config, gamelog,
+│   │                      telemetry, input, widgets, persistence, notice
 │   ├── joystick.js        NEU v2.15: Gamepad-API-Polling, pure
 │   │                      Button-Diff (1-basiert wie SC) + ID-Parser
 │   ├── inputActions.js    NEU v2.16: pure: Eingabe → Aktion (Matcher),
@@ -148,7 +156,7 @@ sc-deck/
   das inzwischen am `SendInput`-Rückgabewert und meldet es als Fehler in
   die StatusBar).
 
-## main.js: zentrale Design-Entscheidungen
+## main.js und main/: zentrale Design-Entscheidungen
 
 - **Fenster ist `focusable: false`** (docs/adr/0001): Beenden deshalb über den
   globalen Shortcut **Ctrl+Alt+Q** oder den Quit-Button (Long-Press-gesichert).
@@ -170,16 +178,23 @@ sc-deck/
   Kopie ohne `config.base` (vor v2.24) wird gesichert und ersetzt.
 - **Einstellungsfenster**: eigenes, fokussierbares Fenster (docs/adr/0014), geöffnet mit langem Druck
   auf ⚙. `settings-save` schreibt `settings.json` und lädt alle Quellen neu.
+- **Editorfenster** (docs/adr/0025): geöffnet mit „Edit deck…“ im Einstellungsfenster. `editor-apply` nimmt
+  einzelne Änderungen an, `main/configEditor.js` vergleicht die Revision (Hash der Datei), prüft das Ergebnis und
+  schreibt. Neu geladen wird allein über den Config-Hot-Reload, der auch dem Editor Bescheid gibt. Vor der ersten
+  Änderung je Fenster entsteht `config.json.backup-<Zeit>`, Undo reicht 50 Schritte zurück und endet mit dem Fenster.
+  Klicks laufen im Fenster nacheinander, jeder rechnet mit dem dann aktuellen Stand. Mit `editor-show-page` blättert
+  das Deck zur Seite des gewählten Elements.
+  Das Fenster hat kein Menü, sonst fingen dessen Kürzel die Tastenaufnahme ab.
 - **Config-Hot-Reload**: `fs.watch` auf dem **Verzeichnis** (nicht der
   Datei – Editoren wie Notepad++ speichern per Rename-Replace, ein
   Datei-Watcher hinge sonst an einem toten Handle), debounced →
   `config-changed` an den Renderer; behält Seite + Toggle-Zustände.
-  Derselbe Debounce startet auch den **Game.log-Watcher neu**.
+  Derselbe Debounce startet den **Game.log-Watcher neu**, wenn sich `gamelog` geändert hat.
 - **Config-Validierung**: Key-Namen werden gegen `SCANCODE_KEY_NAMES`
   geprüft – plattformunabhängig, Config-Editieren auf einer Dev-Maschine
   validiert identisch zum Zielsystem.
 - **Game.log-Watcher-Lifecycle**: Start bei **jedem** `did-finish-load`
-  (auch Reload) und bei jedem Config-Hot-Reload – jedes Mal **Replay ab
+  (auch Reload) und bei jeder Änderung des Abschnitts `gamelog` – jedes Mal **Replay ab
   Zeile 1**; der Renderer überspringt bereits Verarbeitetes per Cursor
   (docs/gamelog.md). Events als `game-event` per IPC an den Renderer,
   Konsolen-Log `[gamelog] …` fürs Debugging von Pattern-Drift. Stop in
@@ -191,7 +206,7 @@ sc-deck/
 - **Monitor-Hotplug**: `display-added`/`display-removed` → Fenster zieht
   auf den Xeneon Edge (2560×720, sonst Fallback Sekundärmonitor).
 - **Sicherheit**: `sandbox: true`, kein Fenster darf navigieren oder Fenster öffnen, CSP ohne Netz
-  (`vite.config.mjs`, nur Build). `handleDeck`/`handleSettings` prüfen, dass ein IPC-Aufruf aus dem
+  (`vite.config.mjs`, nur Build). `handleDeck`/`handleSettings`/`handleEditor` prüfen, dass ein IPC-Aufruf aus dem
   Hauptframe des richtigen Fensters kommt. Gesendet werden nur Kombinationen aus der Config
   (docs/adr/0015), höchstens 32 Aufträge warten. `ELECTRON_START_URL` gilt nur ungepackt.
 

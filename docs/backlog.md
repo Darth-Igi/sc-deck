@@ -8,23 +8,25 @@ Offene Aufgaben ohne festen Termin. Was als Nächstes ansteht, steht in `Handove
 - **DOORS LOCKED:** Button am 2026-12-28 entfernt. `v_lock_all_doors`/`v_unlock_all_doors` wirken im Spiel nicht, auch nicht
   über das Stream Deck, und `doors.lock_state` ändert sich nicht. Bei jedem Patch neu prüfen; wirkt die Aktion, den
   Toggle wieder ins Panel SHIP aufnehmen (Aktion je Zustand, Bindung an `doors.lock_state`, siehe `docs/telemetry.md`).
-- **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007).
+- **Precision Mode:** keine Aktion in der Liste, auch nicht im Build 5.0.205.51942 (2026-12-29). Bei jedem Patch
+  `npm run telemetry:actions` laufen lassen und nach `precision` suchen (`docs/telemetry.md`).
+- **Pips/Slots:** ebenso, nach Pip-/Slot-Feldern suchen (docs/adr/0007). Erst dann das Power Management ausbauen;
+  ein Power-Dreieck mit geschätzten Werten kommt nicht (Nutzer, 2026-12-29).
 
 ## Sicherheit
 
 Stand je Fund: `docs/security-review-2026-12.md`.
 
-- **S10:** Git-Historie von Spielername, Installationspfad und „client node“-ID bereinigen (Nutzer, Force-Push).
-- **S13, Rest:** `tar`, `minimatch` und `semver` unter `electron-builder` (1 hoch, 7 mittel). Nur beim Paketbau aktiv, ein Fix kommt
-  erst mit einer neuen Version von electron-builder. Kein `npm audit fix --force`: Das stuft electron-builder auf 24 zurück.
+- **S13, Rest:** `tar`, `minimatch` und `semver` unter `electron-builder` (1 hoch, 7 mittel). Nur beim Paketbau aktiv. Für `tar`
+  meldet npm seit 2026-12-29 einen Fix ohne Major-Sprung: einzeln anheben, danach `npm run dist` prüfen. Die anderen beiden
+  brauchen eine neue Version von electron-builder. Kein `npm audit fix --force`: Das stuft electron-builder auf 24 zurück.
 - **`safeStorage`:** Die synchronen Funktionen sind in Electron 45 veraltet, auf die `…Async`-Varianten umstellen.
 
 ## Features
 
-- Formular-basierter Editier-Modus in der App (schreibt `config.json`).
+- **Editor nach Stufe 2:** `autoPage` an der Seite einstellen („öffnet sich bei Mining“), Warnlampen auswählen, ganze
+  Stapel verschieben. `effects` bleibt JSON (docs/adr/0026).
 - Waffen-Preset anzeigen (Felder `preset_name`/`preset_index` gibt es schon in 4.10). Vorschlag vom 2026-11-26, nicht abgenommen.
-- Power-Dreieck/Slider-Widget („Could have“).
-- Schiffsdarstellung: Panel-Linien werden mit sinkendem Rumpfwert lückenhaft (`stroke-dasharray`).
 - Schiffsdarstellung: Trefferrichtung als Näherung (Seite auf 0, kurz danach fällt `health` → Rumpfkante
   dieser Seite leuchtet kurz). Erst wenn die Reihenfolge der Schildseiten gemessen ist.
 - Passphrase aus `GameTelemetryPassphrase` in `attributes.xml` (neben `actionmaps.xml`) übernehmen, per

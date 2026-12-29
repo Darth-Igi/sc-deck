@@ -76,8 +76,17 @@ with sync_playwright() as p:
     silhouette = lambda: sattr("data-silhouette")
     animated = lambda: shield.evaluate(
         "r => [...r.querySelectorAll('*')].some(e => getComputedStyle(e).animationName !== 'none')")
+    # panel lines ([data-detail]) are dashed by the hull value, they do not count here
     dashed = lambda: shield.evaluate("""r => [...r.querySelectorAll('*')].some(e => {
+        if (e.hasAttribute('data-detail')) return false;
         const d = getComputedStyle(e).strokeDasharray; return !!d && d !== 'none'; })""")
+    # the panel lines of the silhouette all have the wanted dash pattern, the contour never has one
+    def check_lines(where, want):
+        for attr, expected in (("data-contour", "none"), ("data-detail", want)):
+            got = shield.locator(f"[{attr}]").evaluate_all(
+                "l => l.map(e => [!!e.closest('[data-silhouette]'), getComputedStyle(e).strokeDasharray])")
+            assert got, (where, f"no path with {attr}")
+            assert all(g == [True, expected] for g in got), (where, attr, expected, got)
     def arc_length(side):
         return shield.locator(f"[data-face='{side}']").evaluate(
             "e => (e.getTotalLength ? e : e.querySelector('path')).getTotalLength()")
@@ -253,6 +262,7 @@ with sync_playwright() as p:
     assert sattr("data-lights") == "true", sattr("data-lights")
     assert not active("data-hit"), "the first values of a ship are no hit"
     assert animated(), "critical hull: the contour pulses"
+    check_lines("hull 0.2", "1.2px, 4.8px")
     full_arc = arc_length("all")
     check_ring_text("Wolf, bubble", check_circle("Wolf, bubble"))
 
@@ -313,15 +323,24 @@ with sync_playwright() as p:
     assert sattr("data-hull-level") == "ok"
     page.wait_for_timeout(700)
     assert not animated(), "hull ok, gear down, no hit: nothing pulses"
+    check_lines("hull 0.9", "none")
     send({V + "health": 0.6})
     assert active("data-hull-hit"), "hull hit"
     assert active("data-hull-loss"), "hull loss"
     wait_off("data-hull-hit")
     wait_off("data-hull-loss", 3000)
+    check_lines("hull 0.6", "3.6px, 2.4px")
     send({V + "health": 0.4})
     assert sattr("data-hull-level") == "damaged"
     wait_off("data-hull-hit")
     wait_off("data-hull-loss", 3000)
+    check_lines("hull 0.4", "2.4px, 3.6px")
+    # hull unknown, shield known: solid panel lines
+    send({V + "health": None})
+    page.wait_for_timeout(100)
+    check_lines("hull unknown", "none")
+    send({V + "health": 0.4})
+    page.wait_for_timeout(100)
 
     # gear: moving blinks, retracted shows no symbol; lights off
     send({V + "flight.state.gear": DEPLOY + "RETRACTING"})

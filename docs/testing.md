@@ -63,10 +63,31 @@ test/
 ├── gameActions.test.mjs      4 Unit-Tests: Auslöser je Toggle-Zustand
 ├── trigger.render.test.py   UI: Aktion statt Taste, Halten, Ablehnung
 ├── comboPolicy.test.js       8 Unit-Tests: erlaubte Tastenkombinationen
+├── mainWiring.test.js        12 Tests: main.js mit nachgebautem Electron (IPC, Config, Quellen, Beenden)
+├── keyDispatch.test.js       50 Unit-Tests: Warteschlangen, Halten, Watchdog; keyDispatchRelease.test.js: 2 zum
+│                             schnellen Loslassen und Drücken
 ├── keySender.test.js         19 Unit-Tests: Versand, Fehler, releaseAll
 ├── securityFixes.test.js     6 Unit-Tests: Regressionen aus der Sicherheitsprüfung
 ├── hardening.test.js         18 Unit-Tests: Config-Pfade, Patterns, Tailer
 ├── settings.render.test.py   Einstellungsfenster mit gemockter Bridge
+├── configEdit.test.js        55 Unit-Tests: Änderungen des Editors, Felder je Typ, Dateistil
+├── configEditDelete.test.js  27 Unit-Tests: Löschen mit Verweisen, leeren Panels und Seiten
+├── configStoreEditor.test.js 50 Unit-Tests: Speichern, Konflikt, Backup, Undo, Zurücksetzen
+├── keyCapture.test.mjs       26 Unit-Tests: Tastendruck → Key-Name; gameActionList.test.mjs: 2
+├── configEditStructure.test.js 68 Unit-Tests: Widgets, Panels und Seiten verschieben und löschen, IDs, Folgen
+├── deckPages.test.mjs        10 Unit-Tests: Spalten, Seite nach dem Neuladen; editorStructure.test.mjs: 14 zu
+│                             Klick → Änderung
+├── configEditAdd.test.js     27 Unit-Tests: Widgets, Panels und Seiten anlegen; editorAdd.test.mjs: 27 zu Formular → Änderung
+├── configEditOptions.test.js  Unit-Tests: weitere Felder eines Widgets; editorOptions.test.mjs: Formular → Änderung,
+│                             Live-Werte gegen das Schema
+├── editor.options.render.test.py  „More options“ im Editorfenster, spaceBefore im Deck
+├── configEditorWrite.test.js 3 Unit-Tests: Der Editor schreibt nichts, was die App nicht wieder lesen kann
+├── requires.render.test.py   Toggles mit `requires`: gesperrt, solange der Master aus ist
+├── editorDrag.test.mjs       Unit-Tests: Ablegen in der Liste → Änderung; editor.drag.render.test.py: Ziehen mit der Maus
+├── editor.add.render.test.py Anlegen im Editorfenster mit gemockter Bridge, 23 Prüfungen
+├── editor.structure.render.test.py  Umbau im Editorfenster mit gemockter Bridge, 59 Prüfungen
+├── editor.render.test.py     Editorfenster mit gemockter Bridge, 74 Prüfungen;
+│                             einzeln: python test/editor.render.test.py <prüfung ...>
 ├── scancode.test.js          10 Unit-Tests (Mapping, Flags,
 │                             Sequenz + Timing, Namensstabilität,
 │                             Struct-Layout)

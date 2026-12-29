@@ -40,7 +40,7 @@
   wie Toggles (`useTapOrHold`, 600 ms). **Tap** feuert beim Loslassen und
   sendet die Keys normal (~30 ms). **Halten** sendet `hold.keys` (Default:
   dieselben Keys) **`hold.holdMs` lang gedrückt** (Default 800 ms,
-  `DEFAULT_BUTTON_HOLD_MS` in `store.js`) – so löst SC die Hold-Aktion aus
+  `DEFAULT_BUTTON_HOLD_MS` in `src/store/widgets.js`) – so löst SC die Hold-Aktion aus
   (+1 = F5 tippen, MAX = F5 halten). Rahmen lädt sich dabei amber auf.
   Buttons **ohne** `hold` feuern unverändert auf pointerdown.
   **Im Spiel bestätigt (2026-10-08):** 800 ms Halten löst MAX/MIN aus.

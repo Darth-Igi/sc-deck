@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
-// Content-Security-Policy of both pages: only bundled files, no network.
+// Content-Security-Policy of all pages: only bundled files, no network.
 // Inline styles are needed by emotion (MUI). Build only - the dev server
 // injects inline scripts and talks over a websocket.
 const CSP = [
@@ -43,7 +43,7 @@ export default defineConfig({
     outDir: "../dist",
     emptyOutDir: true,
     modulePreload: { polyfill: false }, // Electron's Chromium has it built in
-    rolldownOptions: { input: ["src/index.html", "src/settings.html"] },
+    rolldownOptions: { input: ["src/index.html", "src/settings.html", "src/editor.html"] },
   },
   server: {
     port: 5173,

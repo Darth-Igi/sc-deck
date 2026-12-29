@@ -515,6 +515,20 @@ function validateConfig(config, keyEnum) {
     });
   });
 
+  // Only a warning: older versions accepted these configs, the editor renames
+  // them with the next change (configLayout.js: makeIdsUnique)
+  const pageList = config.pages.filter(Boolean);
+  const panelList = pageList.flatMap((p) => (Array.isArray(p.panels) ? p.panels : [])).filter(Boolean);
+  for (const [kind, items] of [["page", pageList], ["panel", panelList]]) {
+    const seen = new Set();
+    const twice = new Set();
+    for (const { id } of items) {
+      if (id && seen.has(id)) twice.add(id);
+      seen.add(id);
+    }
+    for (const id of twice) warnings.push(`duplicate ${kind} id "${id}".`);
+  }
+
   // One level only: a master must not require another toggle itself
   const masters = new Map(requiring.map(([, w]) => [w.id, w.requires]));
   for (const [wRef, w] of requiring) {
@@ -570,4 +584,4 @@ function validateConfig(config, keyEnum) {
   return { errors, warnings };
 }
 
-module.exports = { validateConfig };
+module.exports = { MAX_CYCLE_STATES, isActionName, isTelemetryPath, isWindowsKey, validateConfig };
